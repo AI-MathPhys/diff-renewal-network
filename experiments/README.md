@@ -1,6 +1,6 @@
 # Paper Experiments (`experiments/`)
 
-Every experiment script in this directory builds directly on the standalone `diff_renewal` package (`src/diff_renewal/`) and reads/writes SHA-256-tracked JSON summaries under `results/archived/`.
+Every experiment script in this directory builds directly on the `diff_renewal` package (`src/diff_renewal/`) and reads/writes SHA-256-tracked JSON summaries under `results/archived/`.
 
 ## Quick Commands (run from repository root)
 
