@@ -9,6 +9,7 @@ analytical zero-shot survivor conditioning and simplex mass conservation.
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import sys
 from time import perf_counter
@@ -32,7 +33,7 @@ from diff_renewal import (  # noqa: E402
     multinomial_nll,
 )
 
-CACHE = Path("/tmp/drn_sleep_cache")
+CACHE = Path(os.environ.get("DRN_SLEEP_DIR", "/tmp/drn_sleep_cache"))
 SLEEP_SUMS = "1bc88e19e2e921f7851d7cf61e31ceb8f6d670211ca546a323e9db5a77525edf"
 BASE_URL = "https://physionet.org/files/sleep-edfx/1.0.0/"
 

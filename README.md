@@ -263,19 +263,36 @@ python -m twine upload dist/*
 
 ---
 
-## Public Empirical Datasets
+## Public Empirical Datasets & Data-Download Script
 
-All real-world evaluations analyze publicly released, checksum-verified datasets:
+Raw third-party datasets are **not** bundled or redistributed in this MIT-licensed repository because they remain governed by their respective upstream licenses and terms of use. Full license terms, attribution requirements, and restrictions are documented in **[`DATA_LICENSES.md`](DATA_LICENSES.md)** and checked by **[`experiments/fetch_data.py`](experiments/fetch_data.py)**:
 
-- **MOOC Student Interaction Network (*V* = 98):** 7,047 students, 411,749 interactions, 1,355 sparse edges (Kumar et al., *KDD*, 2019).
-- **StackOverflow Badge Awards (*V* = 22):** 2,203 users, 142,777 badge events, official EasyTPP splits (Mei & Eisner, *NeurIPS*, 2017).
-- **Multi-Chain DeFi Quiet-Pool Panels (BSC & Base, Jan–Jul 2025):** 16 panels across 35 pools, 183,881 windows (`164,376` test windows), SHA-256 pinned in `results/archived/r7_defi_neural_clock.json`.
-- **IT Helpdesk Event Log (*V* = 5):** 4,576 tickets, MD5 `a91d74377c55be5cbdfda05dae69db30` (Polato, 4TU.ResearchData, 2017; DOI `10.4121/uuid:0c60edf1-6f83-4e75-9367-4c63b3e9d5bb`).
-- **1978 English Boarding School Influenza Outbreak:** Daily prevalence counts, *N* = 763 boys over 14 days (Anonymous, *BMJ*, 1978).
-- **Human Hematopoiesis FACS (*V* = 7):** 78 samples across 10 bone-marrow donors over Days 1–7 (Bast et al., *iScience*, 2021).
-- **Mouse Embryonic Stem-Cell Differentiation (`ESC → EPI → NPC`):** R1 cell line (Stumpf et al., *Cell Systems*, 2017; Pélissier et al., *Briefings in Bioinformatics*, 2026).
-- ***E. coli* Mother-Machine Lineages:** Si et al. (*Current Biology*, 2019; 9,449 cycles) and Tanouchi et al. (*Scientific Data*, 2017; 18,972 cycles).
-- **Human Multi-Night Sleep Staging:** Sleep-EDF Expanded (Kemp et al., *IEEE TBME*, 2000; 75 subjects), BIDSleep (Song et al., *IEEE TBME*, 2026; 253 nights), and Ying et al. (*Scientific Data*, 2025; 58 recordings).
+```bash
+# Inspect all 12 datasets, sizes, access tiers, and verified upstream licenses
+python -m experiments.fetch_data --list
+python -m experiments.fetch_data --licenses
+
+# Download ONLY permissively licensed datasets (CC0 / CC BY / Apache-2.0 / ODC-By 1.0)
+python -m experiments.fetch_data --all-auto --only-permissive --accept-licenses
+
+# Download all 7 automatically fetchable datasets (explicitly acknowledging upstream terms)
+python -m experiments.fetch_data --all-auto --accept-licenses
+
+# Wire every experiment script to data_cache/
+eval "$(python -m experiments.fetch_data --env)"
+```
+
+> **Note on PhysioNet & restricted datasets:** Both PhysioNet datasets (`sleep-edfx` v1.0.0 and `bidsleep-dataset` v1.0.1) are **Open Access** (no credentialed DUA required) under **ODC-By 1.0** (attribution required; only tiny sleep-stage annotation files are fetched, never multi-GB raw PSG waveforms). By contrast, **Hematopoiesis FACS** (Bast et al., 2021) is under **CC BY-NC-ND 4.0** (no `LICENSE` file in its GitHub repo), ***E. coli* Si et al. (2019)** is under the non-commercial **Elsevier Open-Access User License v1.0** (manual download only), **IT Helpdesk** carries the fallback **4TU General Terms of Use**, and **MOOC** carries no explicit open license. `experiments/fetch_data.py` refuses to download any external dataset without `--accept-licenses`.
+
+- **MOOC Student Interaction Network (*V* = 98):** 7,047 students, 411,749 interactions, 1,355 sparse edges (Kumar et al., *KDD*, 2019) — *no explicit license specified (academic/research release)*.
+- **StackOverflow Badge Awards (*V* = 22):** 2,203 users, 142,777 badge events, official EasyTPP splits (Mei & Eisner, *NeurIPS*, 2017) — *Apache-2.0 packaging; underlying Stack Exchange dump CC BY-SA*.
+- **Multi-Chain DeFi Quiet-Pool Panels (BSC & Base, Jan–Jul 2025):** 16 panels across 35 pools, 183,881 windows (`164,376` test windows), SHA-256 pinned in `results/archived/r7_defi_neural_clock.json` — *public EVM logs + Binance reference prices (subject to Binance Terms)*.
+- **IT Helpdesk Event Log (*V* = 5):** 4,576 tickets, MD5 `a91d74377c55be5cbdfda05dae69db30` (Polato, 4TU.ResearchData, 2017; DOI `10.4121/uuid:0c60edf1-6f83-4e75-9367-4c63b3e9d5bb`) — *4TU General Terms of Use*.
+- **1978 English Boarding School Influenza Outbreak:** Daily prevalence counts, *N* = 763 boys over 14 days (Anonymous, *BMJ*, 1978) — *built-in factual historical count table*.
+- **Human Hematopoiesis FACS (*V* = 7):** 78 samples across 10 bone-marrow donors over Days 1–7 (Bast et al., *iScience*, 2021) — *CC BY-NC-ND 4.0 article; no repo LICENSE (non-commercial)*.
+- **Mouse Embryonic Stem-Cell Differentiation (`ESC → EPI → NPC`):** R1 cell line (Stumpf et al., *Cell Systems*, 2017; Pélissier et al., *Briefings in Bioinformatics*, 2026) — *CC BY 4.0 (built-in pilot proportions)*.
+- ***E. coli* Mother-Machine Lineages:** Tanouchi et al. (*Scientific Data*, 2017; 18,972 cycles; *CC0 1.0*) and Si et al. (*Current Biology*, 2019; 9,449 cycles; *Elsevier OA User License v1.0, manual download*).
+- **Human Multi-Night Sleep Staging:** Sleep-EDF Expanded v1.0.0 (Kemp et al., *IEEE TBME*, 2000; 75 subjects; *PhysioNet Open Access, ODC-By 1.0*), BIDSleep v1.0.1 (Song et al., *IEEE TBME*, 2026; 253 nights; *PhysioNet Open Access, ODC-By 1.0*), and Ying et al. (*Scientific Data*, 2025; 58 recordings; *OSF `gx36m` data CC0 1.0, article CC BY-NC-ND 4.0*).
 
 ---
 
@@ -300,6 +317,7 @@ diff-renewal-network/
 ├── output/tables/          # 17 generated LaTeX benchmark tables (.tex)
 ├── manuscript/             # Compiled manuscript PDF snapshot
 ├── CITATION.cff            # Structured software/paper citation metadata
+├── DATA_LICENSES.md        # Verified upstream dataset licenses, PhysioNet & NC notes
 ├── REPRODUCIBILITY.md      # Complete claim/figure/table-to-script-and-archive map
 ├── pyproject.toml          # PEP 621 pip package definition
 └── LICENSE                 # MIT License

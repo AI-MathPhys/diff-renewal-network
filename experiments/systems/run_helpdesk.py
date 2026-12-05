@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 import urllib.request
@@ -82,9 +83,11 @@ FRESH_STARTS = (0, 1, 2, 3)
 AGED_STARTS = (1, 2, 3)
 
 
-def ensure_helpdesk_csv(cache_dir: Path) -> Path:
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    csv_path = cache_dir / "finale.csv"
+def ensure_helpdesk_csv(cache_dir: Path | None = None) -> Path:
+    env_dir = os.environ.get("DRN_HELPDESK_DIR")
+    target_dir = Path(env_dir) if env_dir else (Path("/tmp/drn_helpdesk") if cache_dir is None else cache_dir)
+    target_dir.mkdir(parents=True, exist_ok=True)
+    csv_path = target_dir / "finale.csv"
     if not csv_path.exists():
         urllib.request.urlretrieve(HELPDESK_URL, csv_path)
     md5 = hashlib.md5(csv_path.read_bytes()).hexdigest()

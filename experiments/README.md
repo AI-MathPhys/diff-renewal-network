@@ -29,6 +29,7 @@ python -m experiments.run_suite --script biology/run_influenza_mean_field.py
 | Folder / Script | Paper Scope |
 | :--- | :--- |
 | `reproduce_all.py` | SHA-256 audit of all 46 archived JSONs + Erlang-16 & stem-cell deterministic replays |
+| `fetch_data.py` | License-aware, checksum-verified downloader for all public empirical datasets (see [`../DATA_LICENSES.md`](../DATA_LICENSES.md)) |
 | `verify_theory.py` | Symbolic & numerical verification of Theorems 1–7, Propositions 1–5, and Corollary 1 |
 | `build_paper_assets.py` | Deterministic generator for Figures 1–6 (`PDF`/`PNG`/`SVG`) and Tables 1–4, A1–A13 (`.tex`) |
 | `run_suite.py` | Unified CLI dispatcher across all experiment groups |

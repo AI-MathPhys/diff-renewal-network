@@ -8,6 +8,14 @@ All 46 archived JSON checksums are recorded in [`results/manifest.json`](results
 python -m experiments.run_suite --group reproduce   # <3 s
 ```
 
+To download and checksum-verify raw public datasets before re-running individual benchmarks (with explicit license review covering PhysioNet ODC-By 1.0, CC BY-NC-ND 4.0, 4TU Terms of Use, etc.), see [`DATA_LICENSES.md`](DATA_LICENSES.md) and run:
+
+```bash
+python -m experiments.fetch_data --list
+python -m experiments.fetch_data --all-auto --accept-licenses
+eval "$(python -m experiments.fetch_data --env)"
+```
+
 ---
 
 ## 1. Theoretical Verification (`experiments/verify_theory.py`)

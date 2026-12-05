@@ -20,6 +20,7 @@ with exact held-out longitudinal waiting-time ground truth:
 
 from hashlib import md5, sha256
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -50,7 +51,7 @@ from diff_renewal import (  # noqa: E402
     survivor_phases,
 )
 
-CACHE = Path("/tmp/drn_real_data_cache")
+CACHE = Path(os.environ.get("DRN_ECOLI_DIR", "/tmp/drn_real_data_cache"))
 SLEEP_SUMS = "1bc88e19e2e921f7851d7cf61e31ceb8f6d670211ca546a323e9db5a77525edf"
 TANOUCHI_META = {
     25: "56db1c7c9e91e53f859c211e442413a9",
@@ -449,10 +450,11 @@ def run_ecoli_continuous_benchmark(records: list[dict]) -> dict:
 # ---------------------------------------------------------------------------
 def parse_sleep_edf_sequences() -> dict[str, list[list[tuple[int, int]]]]:
     """Parse 30s-epoch continuous hypnograms for all 75 paired-night participants."""
-    manifest = CACHE / "SHA256SUMS.txt"
+    sleep_dir = Path(os.environ.get("DRN_SLEEP_DIR", str(CACHE)))
+    manifest = sleep_dir / "SHA256SUMS.txt"
     assert sha256(manifest.read_bytes()).hexdigest() == SLEEP_SUMS
     files = [
-        (CACHE / name, checksum)
+        (sleep_dir / name, checksum)
         for checksum, name in (r.split() for r in manifest.read_text().splitlines())
         if name.startswith("sleep-cassette/") and name.endswith("-Hypnogram.edf")
     ]

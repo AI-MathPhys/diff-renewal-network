@@ -14,6 +14,7 @@ Tests:
 
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import sys
 import urllib.request
@@ -42,7 +43,9 @@ from diff_renewal import (  # noqa: E402
 
 HEMA_URL = "https://raw.githubusercontent.com/marrlab/HematopoiesisModelComparison/master/MATLAB/model_comparison_analysis/data/hematopoiesis_FACS_2019_07_data.txt"
 HEMA_SHA256 = "6cc247fa32e41a021d07c20ea75e5ecc59fde2de5a4a0fc506713162e02dd17e"
-CACHE_FILE = Path("/tmp/drn_hema_cache/hematopoiesis_FACS_2019_07_data.txt")
+CACHE_FILE = Path(
+    os.environ.get("DRN_HEMA_FILE", "/tmp/drn_hema_cache/hematopoiesis_FACS_2019_07_data.txt")
+)
 
 COMPARTMENTS = ["HSC", "MPP", "MLP", "CMP", "GMP", "MEP", "reifeZellen"]
 COMP_LABELS = ["HSC", "MPP", "MLP", "CMP", "GMP", "MEP", "Mature"]
