@@ -1,0 +1,16 @@
+\begin{tabular}{llrrrr}
+\toprule
+Benchmark & Method \& Design & Rate / Mean $\downarrow$ & Shape RMS $\downarrow$ & Joint Hits $\uparrow$ & Gain / Scaling $\uparrow$ \\
+\midrule
+6-regime Gamma & PH (Uniform) & 1.50\% & 7.70\% & 42/60 & --- \\
+($n=60$, 10k cells) & \textbf{PH (Fisher)} & \textbf{1.42\%} & \textbf{4.52\%} & \textbf{59/60} & \textbf{19.32$\times$ cold} \\
+ & NoMaSS (Fisher) & 2.22\% & 7.69\% & 46/60 & 1.00$\times$ ref. \\
+\midrule
+Persistent trait & PH (Uniform) & 2.89\% & 10.40\% & 3/10 & --- \\
+($n=10$, 41 levels) & \textbf{PH (Fisher)} & \textbf{1.60\%} & \textbf{5.90\%} & \textbf{9/10} & \textbf{38.12$\times$ CPU} \\
+ & NoMaSS (Fisher) & 1.73\% & 8.84\% & \textbf{9/10} & 1.00$\times$ ref. \\
+\midrule
+High-dim Gamma & \textbf{Compiled PH} & \textbf{1.04\%} & \textbf{4.85\%} & \textbf{15/15} & \textbf{8.3$\times$ states} \\
+($V{=}12$, 48p; all $V$) & MC search (DE+Powell) & 18.85\% & 35.48\% & 0/15 & fails ($>26\%$) \\
+\bottomrule
+\end{tabular}

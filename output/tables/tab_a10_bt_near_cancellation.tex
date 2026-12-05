@@ -1,0 +1,30 @@
+\begin{tabular}{lcrrrr}
+\toprule
+Network ($D_{\mathrm{st}} \to d_{\mathrm{red}}$) & $\delta$ / Pos. & $\sigma_{r+1}$ & Fwd Err. $\downarrow$ & Sens. $L_2$ (reb / fz) & Distortion / Cost \\
+\midrule
+Sym. $K{=}4$ ($12 \to 9$) & $10^{-5}$ & 1.76e-07 & 2.66e-07 & 1.07e-02 / 1.12e-01 & 40,080$\times$ / 419,251$\times$ \\
+ & $10^{-4}$ & 1.76e-06 & 2.66e-06 & 1.07e-02 / 1.12e-01 & 4,008$\times$ / 41,926$\times$ \\
+ & $10^{-3}$ & 1.75e-05 & 2.66e-05 & 1.07e-02 / 1.12e-01 & 400$\times$ / 4,194$\times$ \\
+ & $10^{-2}$ & 1.75e-04 & 2.66e-04 & 1.06e-02 / 1.11e-01 & 40$\times$ / 418$\times$ \\
+\midrule
+Sym. $K{=}6$ ($18 \to 13$) & $10^{-5}$ & 1.81e-07 & 3.53e-07 & 1.66e-02 / 1.68e-01 & 47,031$\times$ / 477,131$\times$ \\
+ & $10^{-4}$ & 1.77e-06 & 3.45e-06 & 1.54e-02 / 1.66e-01 & 4,453$\times$ / 48,044$\times$ \\
+ & $10^{-3}$ & 1.11e-05 & 2.21e-05 & 3.62e-03 / 4.77e-02 & 164$\times$ / 2,157$\times$ \\
+ & $10^{-2}$ & 1.11e-05 & 2.22e-05 & 2.89e-04 / 1.81e-02 & 13$\times$ / 815$\times$ \\
+\midrule
+Het. $[4,3,3]$ ($10 \to 9$) & $10^{-5}$ & 1.39e-10 & 2.10e-10 & 6.59e-06 / 8.60e-04 & 31,418$\times$ / 4,098,691$\times$ \\
+ & $10^{-4}$ & 1.05e-09 & 2.10e-09 & 6.64e-06 / 8.64e-04 & 3,158$\times$ / 410,777$\times$ \\
+ & $10^{-3}$ & 1.09e-08 & 2.17e-08 & 7.22e-06 / 9.12e-04 & 333$\times$ / 42,028$\times$ \\
+ & $10^{-2}$ & 1.51e-07 & 3.01e-07 & 1.60e-05 / 1.67e-03 & 53$\times$ / 5,533$\times$ \\
+\midrule
+Real Hematop. ($97 \to 13$ BT) & neg. & 1.50e-02 & 7.66e-04 & 6.87e-03 / 2.99e-03 & 9.0$\times$ / 3.9$\times$ \\
+Real Hematop. ($97 \to 25$ BT) & $\ge 0$ & 5.28e-08 & 2.95e-12 & 3.72e-12 / 3.86e-06 & 1.3$\times$ / 1,307,324$\times$ \\
+Real Hematop. ($97 \to 49$ BT) & $\ge 0$ & 2.19e-16 & 8.75e-15 & ill-cond. / 1.18e-06 & ill-cond. (26.8\,ms Lyap.) \\
+\textbf{Real Hematop. (Pos-Sens 49)} & $\ge 0$ & --- & 2.37e-03 & 8.20e-04 & 0.35$\times$ (0\,ms Lyap.) \\
+\midrule
+Real Helpdesk ($69 \to 13$ BT) & neg. & 5.66e-02 & 4.47e-02 & 2.20e-02 / 3.08e-02 & 0.49$\times$ / 0.69$\times$ \\
+Real Helpdesk ($69 \to 17$ BT) & $\ge 0$ & 4.89e-04 & 9.21e-05 & 1.97e-04 / 5.03e-03 & 2.1$\times$ / 54.6$\times$ \\
+Real Helpdesk ($69 \to 21$ BT) & $\ge 0$ & 9.27e-06 & 1.58e-06 & 1.76e-06 / 1.41e-04 & 1.1$\times$ / 89.0$\times$ \\
+\textbf{Real Helpdesk (Hyp-Pos 37)} & $\ge 0$ & --- & 5.42e-03 & 2.78e-03 & 0.51$\times$ (0\,ms Lyap.) \\
+\bottomrule
+\end{tabular}

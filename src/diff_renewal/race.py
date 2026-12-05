@@ -77,7 +77,7 @@ def hyper_race_state_size(n_edges: int, branches: int, stages: int) -> int:
 
 
 def hyper_erlang_race(branch_logits_mix, branch_means, branch_stage_logits):
-    """Compile d competing M-branch Hyper-Erlang clocks (Proposition 3).
+    """Compile d competing M-branch Hyper-Erlang clocks (Proposition 2).
 
     Eliminates the K**d Cartesian phase explosion for multi-rate (CV > 1, heavy-tailed,
     or bimodal) Hyper-Erlang clocks: reduces (M*K)**d joint tensor states to

@@ -1,0 +1,26 @@
+\begin{tabular}{llrrrr}
+\toprule
+System & Architecture & States (P) & Primary KL $\downarrow$ & 0-Shot / Extrap. $\downarrow$ & Chrono (7d/14d) $\downarrow$ \\
+\midrule
+Helpdesk & \textbf{Edge-Mem DRN} & 151 (174) & $0.0227\pm.001$ & \textbf{0.0397}$\,\pm\,.004$ & \textbf{0.134} (.039/.069) \\
+(4,576) & \textbf{Hyper-Pos-Sens} & 37 (25) & $0.0328\pm.002$ & $0.0468\pm.003$ & 0.190 (\textbf{.035}/\textbf{.043}) \\
+ & Renewal DRN & 50 (63) & $0.0333\pm.002$ & $0.0694\pm.005$ & 0.237 (.041/.070) \\
+ & Univ. Pos-Sens & 33 (17) & $0.0561\pm.004$ & $0.1050\pm.006$ & 0.291 (---) \\
+ & CTMC & 5 (9) & $0.1556\pm.009$ & $0.1556\pm.009$ & 0.338 (.160/.190) \\
+ & Neural-CR & --- (384) & --- & --- & --- (1.853/3.332) \\
+ & 1-Jump Hawkes & --- (177) & --- & --- & --- (1.610/1.396) \\
+ & Mamba SSM & 15 (444) & \textbf{0.0056}$\,\pm\,.001$ & $0.2490\pm.011$ & 0.615 (.166/.478) \\
+ & LTC ODE & 11 (450) & $0.0123\pm.001$ & $0.2428\pm.023$ & 0.588 (.157/.251) \\
+ & S4D ODE & 15 (454) & $0.0061\pm.001$ & $0.2525\pm.023$ & 0.587 (.190/.347) \\
+ & Neural-CME$(t)$ & 5 (289) & $0.0117\pm.001$ & $0.2764\pm.015$ & 0.612 (.232/.292) \\
+ & Latent ODE & 11 (489) & $0.0098\pm.002$ & $0.2500\pm.008$ & 0.581 (.196/.419) \\
+\midrule
+Influenza & \textbf{MeanFieldDRN} & 38 (9) & 0.0060 & \textbf{0.0168} / \textbf{0.0107} & \textbf{29.8} boys \\
+(763 boys) & Markov SEICR & 5 (6) & 0.0170 & 0.0573 / 0.0458 & 59.9 boys \\
+ & Mamba SSM ($L_2$) & 9 (144) & 0.0045 & 0.2730 / 0.2017 & 136.9 boys \\
+ & LTC ODE ($L_2$) & 7 (166) & 0.0024 & 0.4955 / 0.1330 & 206.2 boys \\
+ & S4D ODE ($L_2$) & 9 (148) & 0.0014 & 0.2692 / 0.1366 & 147.8 boys \\
+ & Neural-CME$(t)$ ($L_2$) & 3 (168) & \textbf{0.0002} & 0.0393 / 0.0465 & 33.5 boys \\
+ & Latent ODE ($L_2$) & 7 (232) & 0.0008 & 0.7007 / 0.1236 & 220.9 boys \\
+\bottomrule
+\end{tabular}

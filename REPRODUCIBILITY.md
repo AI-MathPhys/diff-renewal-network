@@ -1,0 +1,115 @@
+# Reproducibility Guide & Artifact-to-Paper Map
+
+This document maps every theoretical claim (**Theorems 1–7, Propositions 1–5, Corollary 1**), main publication figure (**Figures 1–6**), and LaTeX benchmark table (**Tables 1–4, A1–A13**) to its executable script under `experiments/` and its SHA-256-verified archive under `results/archived/`.
+
+All 46 archived JSON checksums are recorded in [`results/manifest.json`](results/manifest.json) and verified automatically by:
+
+```bash
+python -m experiments.run_suite --group reproduce   # <3 s
+```
+
+---
+
+## 1. Theoretical Verification (`experiments/verify_theory.py`)
+
+Run independent symbolic (`SymPy`) and float64 numerical (`JAX` / `SciPy`) verification:
+
+```bash
+python -m experiments.run_suite --group verify
+```
+
+| Result | Statement | Verification Module / Script | Output Archive |
+| :--- | :--- | :--- | :--- |
+| **Prop. 1** | Exact mixed-Erlang marked-race compilation (`K^d → 1 + d(K−1)`) | `experiments/verify_theory.py` (`diff_renewal.race`) | `results/theory_verification.json` |
+| **Prop. 2** | Exact multi-rate Hyper-Erlang marked-race compilation | `experiments/verify_theory.py` (`diff_renewal.race`) | `results/theory_verification.json` |
+| **Prop. 3** | Single-visit indistinguishability & lag-*l* cross-visit covariance | `experiments/verify_theory.py` (`diff_renewal.memory`) | `results/theory_verification.json` |
+| **Prop. 4** | Nonlinear `MeanFieldDRN` simplex invariance & mass conservation | `experiments/verify_theory.py` (`diff_renewal.mean_field`) | `results/theory_verification.json` |
+| **Prop. 5** | `Talbot-DRN` stiffness-independent convergence & sector half-angle | `experiments/theory/run_talbot_and_ssm_pruning.py` | `r10_theory_talbot_and_ssm_pruning.json` |
+| **Thms. 1–2** | Occupation dimension via balanced invisible fluxes & survival-zero GCD | `experiments/verify_theory.py` | `results/theory_verification.json` |
+| **Thm. 3** | Multiplicity-sharp sensitivity dimension (33-vs-48 separation & heterogeneous cycles) | `experiments/verify_theory.py` | `results/theory_verification.json` |
+| **Thms. 4–5** | `Pos-Sens` Fisher bias bound & Aldous–Shepp Markov-positivity *W*<sub>2</sub> lower bound | `experiments/verify_theory.py` (`diff_renewal.reduction`) | `results/theory_verification.json` |
+| **Thm. 6** | Near-cancellation balanced-truncation *O*(δ) forward vs. Ω(1) sensitivity obstruction | `experiments/theory/run_bt_separation.py`, `experiments/theory/run_real_bt_failure.py` | `r7_theory_bt_separation.json`, `r8_real_bt_failure.json` |
+| **Cor. 1** | Differentiable diagonal S4D SSM modal pruning obstruction & live Adam stalling | `experiments/theory/run_talbot_and_ssm_pruning.py` | `r10_theory_talbot_and_ssm_pruning.json` |
+| **Thm. 7** | Constructive two-preparation exponential-snapshot Laplace inversion | `experiments/verify_theory.py` | `two_preparation_inverse.json` |
+
+---
+
+## 2. Publication Figures (`experiments/build_paper_assets.py`)
+
+Rebuild all 6 figures (`PDF`, `PNG`, `SVG` in `figures/`) and 17 LaTeX tables (`output/tables/`):
+
+```bash
+python -m experiments.run_suite --group figures
+```
+
+| Asset | File | Source Archives (`results/archived/`) |
+| :--- | :--- | :--- |
+| **Figure 1** | `figures/fig1_architecture_and_separation.{pdf,png,svg}` | Exact analytical replay (`expm_frechet` on 48-vs-33 Erlang-16 cycle) |
+| **Figure 2** | `figures/fig2_compression_and_sensitivity.{pdf,png,svg}` | `evidence.json`, `sensitivity_evidence.json`, `positive_sensitivity_summary.json`, `r6_integrity_fixes.json` |
+| **Figure 3** | `figures/fig3_stemcells_and_fisher_benchmark.{pdf,png,svg}` | `stem_cells_pilot.json`, `trainable_ph_stem_cells.json`, `evidence.json`, `fisher_full_cohort_analysis.json`, `graph_scaling_summary.json` |
+| **Figure 4** | `figures/fig4_neural_clocks_and_transfer.{pdf,png,svg}` | `neural_memory_summary.json`, `neural_memory_pulse.json`, `modern_neural_baselines.json`, `r7_mamba_thp_baselines.json`, `renewal_transfer_summary.json` |
+| **Figure 5** | `figures/fig5_persistence_and_sleep_calibration.{pdf,png,svg}` | `real_visit_memory.json`, `real_visit_carry.json`, `n2_fisher_recordings_compact.json`, `n2_scorer_pooling.json` |
+| **Figure 6** | `figures/fig6_bt_and_largescale_networks.{pdf,png,svg}` | `r7_theory_bt_separation.json`, `r8_real_bt_failure.json`, `r8_temporal_networks_upgraded.json`, `r8_defi_upgraded.json`, `r10_theory_talbot_and_ssm_pruning.json` |
+
+---
+
+## 3. Benchmark Scripts → Archived JSONs
+
+| Group | Script (`experiments/...`) | Primary Output Archive (`results/archived/...`) |
+| :--- | :--- | :--- |
+| `theory` | `theory/run_bt_separation.py` | `r7_theory_bt_separation.json` |
+| `theory` | `theory/run_real_bt_failure.py` | `r8_real_bt_failure.json` |
+| `theory` | `theory/run_talbot_and_ssm_pruning.py` | `r10_theory_talbot_and_ssm_pruning.json` |
+| `compression` | `compression/run_positive_sensitivity.py` | `positive_sensitivity_summary.json` |
+| `scaling` | `scaling/run_graph_scaling.py` | `graph_scaling_summary.json` |
+| `scaling` | `scaling/run_sparse_large_graph.py` | `sparse_large_graph_scaling.json` |
+| `scaling` | `scaling/run_sparse_e2e_memory.py` | `sparse_e2e_and_memory.json` |
+| `scaling` | `scaling/run_sparse_converged.py` | `sparse_r5_converged.json` |
+| `neural` | `neural_clocks/run_modern_baselines.py` | `modern_neural_baselines.json` |
+| `neural` | `neural_clocks/run_neural_cme.py` | `modern_neural_baselines.json` |
+| `neural` | `neural_clocks/run_mamba_and_thp.py` | `r7_mamba_thp_baselines.json` |
+| `biology` | `biology/run_hematopoiesis.py` | `hematopoiesis_branching_summary.json` |
+| `biology` | `biology/run_hematopoiesis_donor_extrap.py` | `hematopoiesis_donor_extrap.json` |
+| `biology` | `biology/run_sleep_continuous.py` | `real_continuous_benchmarks.json` |
+| `biology` | `biology/run_sleep_edge_memory.py` | `edge_memory_sleep_summary.json` |
+| `biology` | `biology/run_sleep_extended.py` | `sleep_extended_baselines.json` |
+| `biology` | `biology/run_influenza_mean_field.py` | `mean_field_epidemic_summary.json` |
+| `biology` | `biology/run_bio_influenza_suite.py` | `bio_influenza_r5_complete.json` |
+| `systems` | `systems/run_helpdesk.py` | `helpdesk_systems_summary.json` |
+| `systems` | `systems/run_helpdesk_extended.py` | `helpdesk_extended_baselines.json` |
+| `systems` | `systems/run_helpdesk_suite.py` | `helpdesk_r5_complete.json` |
+| `systems` | `systems/run_temporal_networks.py` | `r7_temporal_networks.json` |
+| `systems` | `systems/run_temporal_networks_talbot.py` | `r8_temporal_networks_upgraded.json` |
+| `systems` | `systems/run_warmstart_and_bootstraps.py` | `r10_zeroshot_warmstart_and_bootstraps.json` |
+| `defi` | `defi/run_defi_neural_clock.py` | `r7_defi_neural_clock.json` |
+| `defi` | `defi/run_defi_multihorizon.py` | `r8_defi_upgraded.json` |
+| `defi` | `defi/run_defi_mamba_hybrid.py` | `r10_defi_mamba_clock.json` |
+| `audits` | `audits/run_integrity_fixes.py` | `r6_integrity_fixes.json` |
+| `audits` | `audits/run_uniformity_closure.py` | `r6_uniformity_closure.json` |
+
+---
+
+## 4. Automated Test & Audit Suite (`tests/`)
+
+```bash
+pytest -q
+```
+
+| Test Module | Coverage |
+| :--- | :--- |
+| `tests/test_high_level_api.py` | `RenewalNetwork`, `TalbotRenewalNetwork`, `calibrate_clock_compressor`, `sensitivity_separation_demo`, arbitrary-stage `moment_matched_logits`, `drn-info --check` CLI |
+| `tests/test_forward_backward_audit.py` | Float64 forward/backward finite-difference gradient audits across core compilers, baselines, `EdgeMemoryHyperDRN`, and `2L-Mamba + M4` hybrid |
+| `tests/test_laplace_solver.py` | `Talbot-DRN`, `Frailty-DRN`, `Coxian` Talbot, overflow-free aged phases, and `SDIRK2` parity |
+| `tests/test_mean_field_and_sparse.py` | `MeanFieldDRN` simplex conservation & `SparseDRN` vs. dense generator gradient parity |
+| `tests/test_phase_type_and_race.py` | Mixed- & Hyper-Erlang moments and marked-race compilation exactness |
+| `tests/test_positive_reduction_and_baselines.py` | `Pos-Sens 33`, universal positive clock, and continuous-time neural baselines |
+| `tests/test_reduction_and_theory.py` | Symmetry reduction, two-sided Laplace interpolation, and resolvent diagnostics |
+| `tests/test_traits_and_design.py` | Custom-JVP shape matching, trait regressions, and convex A-optimal Fisher allocation |
+| `tests/test_paper_reproducibility.py` | End-to-end execution of `experiments/reproduce_all.py` verifying all 46 SHA-256 archives & headline bounds |
+
+---
+
+## 5. LaTeX Tables (`output/tables/`)
+
+All 17 `.tex` tables generated by `experiments/build_paper_assets.py` are snapshotted in `output/tables/`:
+`tab1_compression_summary.tex`, `tab2_fisher_and_traits.tex`, `tab3_neural_and_transfer.tex`, `tab4_real_world_summary.tex`, and `tab_a1_proof_audit.tex` through `tab_a13_r10_warmstart_bootstraps_and_hybrid.tex`.

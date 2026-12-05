@@ -1,0 +1,20 @@
+\begin{tabular}{llrrr}
+\toprule
+Control / Suite & Model / Pair & Col.~A & Col.~B & Summary / $p$ \\
+\midrule
+Helpdesk 5-f. & \textbf{EdgeMem} / \textbf{Hyp-Pos} & Age-0: --- & \textbf{0.0397} / .0468 & Exact analytic \\
+(Warm-start & LTC / Latent ODE & 0.243/0.250 & WS: 0.0522/0.0525 & 1.31--1.32$\times$ worse \\
+$a{=}7\mathrm{d}$) & Mmb/S4D/CME$(t{+}a)$ & 0.252/0.254/0.278 & 0.077/0.080/0.083 & 1.93--2.09$\times$ worse \\
+MOOC $V{=}98$ & \textbf{Talbot} / 2L-Mmb & --- / 1.369 & \textbf{0.2024} / 1.142 & 5.64$\times$ worse (134k) \\
+($a{=}6\mathrm{h}$) & 1L Mmb..CME (5) & 1.778--1.889 & WS: 1.413--1.780 & 7.0--8.8$\times$ worse \\
+\midrule
+MOOC Boot & 2L-Mmb $-$ Talbot & 0-sh: $+1.167$ & Jt: $+0.0017$ & $p<10^{-3}$ / $p{=}0.424$ \\
+(1,082 aged u.) & CTMC/S4D $-$ Tlb & $+1.673$/$+1.584$ & Jt: $+0.494$/$+0.625$ & $p<10^{{-3}}$ (all) \\
+SO Boot & Fr: Tlb/G1 $-$ G3 & $+0.0042$/$+0.0154$ & 0-sh Tlb$-$G1: $+0.067$ & $p<10^{{-3}}$ (401/392 u.) \\
+(401 test u.) & Jt: CT$-$G3/G3$-$1LM & $+0.0042$ & $+0.0139$ & $p{=}0.064$ / $<10^{-3}$ \\
+\midrule
+DeFi Hybrid & 2L-Mmb+M4 (9.1k) & Drf: 0.3262 & $>60$: \textbf{0.0570}/\textbf{0.1317} & ECE .006 / .019 \\
+(Matched 2L & 2L-Mmb Sig (9.1k) & Drf: \textbf{0.3098} & $>60$: 0.0652/0.1421 & ECE .025 / .043 \\
+backbone) & Tab. M4 / 120m & Drf: 0.3142 & ex/cp: 0.576/0.444 & Sig cp: 0.379 \\
+\bottomrule
+\end{tabular}

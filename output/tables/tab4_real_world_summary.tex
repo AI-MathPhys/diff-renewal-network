@@ -1,0 +1,16 @@
+\begin{tabular}{lrrrrr}
+\toprule
+Domain (Task) & Full DRN $\downarrow$ & Univ. Cl. $\downarrow$ & CTMC $\downarrow$ & Best Neural $\downarrow$ & vs.\ Neural \\
+\midrule
+MOOC $V{=}98$ (0-shot) & \textbf{0.2024} & 0.2690 & 1.8756 & 1.3743 (2LM) & \textbf{6.8$\times$} \\
+MOOC (Joint / 24h) & \textbf{0.149} (\textbf{.390}) & 0.152 (.467) & 0.647 (1.09) & 0.152 (.466 2M/1H) & \textbf{1.02$\times$/1.20$\times$} \\
+DeFi (BSC$\to$B/10m) & \textbf{0.313} (\textbf{.433}) & --- & 0.359 (.451) & 0.319 (.434 2LM) & \textbf{\#1 / \#1} \\
+Helpdesk (0-shot) & \textbf{0.0397}$\,\pm\,.004$ & $0.0468\pm.003$ & 0.1556 & 0.2428 (LTC) & \textbf{6.1$\times$} \\
+Helpdesk (Chr./14d) & \textbf{0.134} (.069) & 0.190 (\textbf{.043}) & 0.338 (.190) & 0.581 (.251 LO/LT) & \textbf{4.3$\times$/5.8$\times$} \\
+Influenza (D9--14) & \textbf{0.0168} & --- & 0.0573 & 0.0393 (CME) & \textbf{2.3$\times$} \\
+Hematop. (Pool/D7) & \textbf{0.0082} (.148) & 0.0102 (.151) & 0.0413 (.192) & 0.036 (\textbf{.143} LT/LO) & \textbf{4.4$\times$}/0.97$\times$ \\
+Sleep-EDF (0-shot) & \textbf{0.0622}$\,\pm\,.013$ & $0.0875\pm.017$ & 0.1111 & 0.0844 (CME) & \textbf{1.36$\times$} \\
+\emph{E.\ coli} (0-shot) & \textbf{0.0569}$\,\pm\,.003$ & --- & 0.3247 & 0.4106 (S4D) & \textbf{7.2$\times$} \\
+StackOv. (0-sh./Jnt.) & 0.132 (.067) & 0.153 (.069) & 0.080 (.071) & \textbf{0.066} (\textbf{.053} 1LM) & 0.50$\times$ \\
+\bottomrule
+\end{tabular}

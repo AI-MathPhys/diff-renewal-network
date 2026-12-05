@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this software or reproduce results from the paper, please cite the work below."
+title: "Differentiable renewal networks: when predictive minimality fails parameter learning"
+type: software
+authors:
+  - family-names: "Pélissier"
+    given-names: "Aurélien"
+    orcid: "https://orcid.org/0000-0001-6638-5829"
+repository-code: "https://github.com/AI-MathPhys/diff-renewal-network"
+url: "https://github.com/AI-MathPhys/diff-renewal-network"
+license: MIT
+version: "1.0.0"
+date-released: "2026-12-05"
+preferred-citation:
+  type: article
+  title: "Differentiable renewal networks: when predictive minimality fails parameter learning"
+  authors:
+    - family-names: "Pélissier"
+      given-names: "Aurélien"
+      orcid: "https://orcid.org/0000-0001-6638-5829"
+  year: 2026
+  url: "https://github.com/AI-MathPhys/diff-renewal-network"

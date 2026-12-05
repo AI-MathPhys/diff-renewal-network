@@ -1,0 +1,31 @@
+\begin{tabular}{llrrrr}
+\toprule
+Dataset & Architecture & States (Params) & Primary KL $\downarrow$ & Extrap. / 0-Shot $\downarrow$ & RMSE / Fresh $\downarrow$ \\
+\midrule
+Hematopoiesis & \textbf{Compiled DRN} & 127 (16) & 0.1176 & \textbf{0.0082} ($0.148\pm.13$) & 0.0844 \\
+(7-node tree, & \textbf{Univ. Pos-Sens} & 49 (14) & 0.1203 & 0.0102 ($0.151\pm.12$) & 0.0851 \\
+10 donors) & Memoryless CTMC & 7 (8) & 0.1314 & 0.0413 ($0.192\pm.10$) & 0.0936 \\
+ & LTC ODE & 12 (344) & \textbf{0.1113} & 0.0362 ($0.205\pm.18$) & 0.0838 \\
+ & S4D ODE & 15 (324) & 0.1115 & 0.0730 ($0.205\pm.25$) & 0.0837 \\
+ & Neural-CME$(t)$ & 7 (128) & 0.1150 & 0.1140 ($0.220\pm.26$) & 0.0846 \\
+ & Latent ODE & 12 (273) & 0.1122 & 0.0476 (\textbf{0.143}$\,\pm\,.22$) & \textbf{0.0837} \\
+\midrule
+Sleep-EDF & \textbf{Edge-Mem DRN} & 246 (254) & $0.0221\pm.002$ & \textbf{0.0622}$\,\pm\,.013$ & 0.0124 \\
+(5-node net, & Renewal DRN & 117 (144) & $0.0414\pm.008$ & $0.0703\pm.011$ & 0.0418 \\
+75 adults) & Hyper-Pos-Sens & 45 (36) & $0.0356\pm.004$ & $0.0875\pm.017$ & 0.0337 \\
+ & Univ. Pos-Sens & 40 (26) & $0.1236\pm.012$ & $0.1969\pm.014$ & 0.1009 \\
+ & Memoryless CTMC & 5 (16) & $0.0641\pm.009$ & $0.1111\pm.013$ & 0.0669 \\
+ & Mamba SSM & 15 (556) & \textbf{0.0205}$\,\pm\,.001$ & $0.0878\pm.012$ & 0.0123 \\
+ & LTC ODE & 11 (534) & $0.0210\pm.001$ & $0.0893\pm.014$ & 0.0128 \\
+ & S4D ODE & 15 (545) & $0.0208\pm.001$ & $0.0878\pm.014$ & \textbf{0.0122} \\
+ & Neural-CME$(t)$ & 5 (394) & $0.0246\pm.004$ & $0.0844\pm.013$ & 0.0162 \\
+ & Latent ODE & 11 (540) & $0.0207\pm.002$ & $0.0878\pm.014$ & 0.0123 \\
+\midrule
+\emph{E.\ coli} ring & \textbf{Renewal DRN} & 48 (153) & $0.0400\pm.002$ & \textbf{0.0569}$\,\pm\,.003$ & 0.0469 \\
+(18,972 cyc.) & Memoryless CTMC & 3 (6) & $0.3247\pm.003$ & $0.3247\pm.003$ & 0.1615 \\
+ & LTC ODE & 9 (311) & $0.0378\pm.004$ & $0.4448\pm.005$ & 0.0226 \\
+ & S4D ODE & 11 (263) & $0.0414\pm.014$ & $0.4106\pm.022$ & 0.0234 \\
+ & Neural-CME$(t)$ & 3 (183) & $0.2454\pm.006$ & $0.4139\pm.003$ & 0.1181 \\
+ & Latent ODE & 9 (285) & \textbf{0.0329}$\,\pm\,.001$ & $0.4214\pm.008$ & \textbf{0.0201} \\
+\bottomrule
+\end{tabular}

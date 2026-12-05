@@ -1,0 +1,9 @@
+\begin{tabular}{lrrrr}
+\toprule
+Method (R1 ESC $\to$ EPI $\to$ NPC) & RMSE $\downarrow$ & Rate 1 & Rate 2 & Runtime $\downarrow$ \\
+\midrule
+\textbf{Smooth mixed-Erlang PH} & 0.01545 & 0.03222 & 0.01655 & 0.52\,s (+3.15\,s JIT) \\
+Continuous $\Gamma$ quadrature & 0.01545 & 0.03222 & 0.01655 & \textbf{0.40\,s} \\
+NoMaSS $\Gamma$ (3-seed median) & 0.01787 & 0.03264 & 0.01658 & 68.37\,s \\
+\bottomrule
+\end{tabular}

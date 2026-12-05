@@ -1,0 +1,23 @@
+\begin{tabular}{llrrrr}
+\toprule
+Benchmark & Architecture & St. (P) & Fresh/Drift $\downarrow$ & 0-Sh./X-Ch. $\downarrow$ & Joint/MH $\downarrow$ \\
+\midrule
+MOOC $V{=}98$ & \textbf{Talbot-DRN} & 486 (1,747) & 0.1864 & \textbf{0.2024} & \textbf{0.149} (\textbf{0.390}) \\
+(411k, 1.36k e., & \textbf{Univ. Hyper-Pos} & 874 (1,747) & 0.1872 & 0.2690 & 0.152 (0.467) \\
+$\mathrm{CV}{=}5.54$) & Pure Frailty G3 & 1165 (1,847) & 0.2969 & 0.7081 & 0.278 \\
+ & CTMC / 1J-Hwk & 98 (1.4/3.3k) & 0.4675 & 1.8756 & 0.647 (.466 1H) \\
+ & 1L / 2L-Mamba & 110/226 (12/134k) & 0.272 / \textbf{0.154} & 1.89 / 1.37 & 1.078 / 0.152 \\
+ & S4D/LTC/LO/CME & 110 (9.7--13.4k) & 0.215--0.234 & 1.78--1.86 & 0.639--0.754 \\
+\midrule
+StackOv. $V{=}22$ & \textbf{Pure Frailty G3} & 264 (388) & 0.0219 & 0.1319 & 0.067 \\
+(143k events, & Pure ME G1 ctrl & 88 (320) & 0.0373 & 0.0815 & 0.071 \\
+$\mathrm{CV}{=}1.22$) & Talbot / Univ.-H & 110/198 (364) & 0.026 / 0.026 & 0.149 / 0.153 & 0.068 (.144) \\
+ & CTMC / 1L-Mamba & 22/34 (.3/3.0k) & 0.037 / 0.018 & 0.080 / \textbf{0.066} & 0.071 / \textbf{0.053} \\
+ & S4D/LTC/LO/CME & 34 (2.1--3.1k) & \textbf{0.0175}--0.0188 & 0.0663--0.0680 & 0.054--0.056 \\
+\midrule
+DeFi 183k & \textbf{M4 Neural Clock} & 5 (490) & 0.314 (.089) & \textbf{0.313} / .368 & \textbf{0.433} / .444 \\
+(BSC \& Base, & MLP+$\log(1{+}a)$ & --- (481) & 0.311 (.091) & 0.323 / .341 & 0.435 / .400 \\
+Jan--Jul 2025) & Weibull / Markov & --- (482/457) & 0.322 / .319 & 0.332 / \textbf{.338} & 0.444 / .412 \\
+ & Deep 2L-Mamba & 64 (9,107) & \textbf{0.310} (\textbf{.089}) & 0.319 / .363 & 0.434 / \textbf{.381} \\
+\bottomrule
+\end{tabular}

@@ -1,7 +1,11 @@
 {
   "description": "SHA-256 provenance manifest for all archived Differentiable Renewal Network benchmark summaries.",
-  "count": 31,
+  "count": 46,
   "files": {
+    "results/archived/bio_influenza_r5_complete.json": {
+      "bytes": 3703,
+      "sha256": "9f0d56b5ce20498e1cc3e89fa206b35128a737330fcf3c9113ee6649353881c7"
+    },
     "results/archived/edge_memory_sleep_summary.json": {
       "bytes": 913,
       "sha256": "16ea62f21bcc0845b27cb29cfcd326cfa9efa37d41584bd08e7c1d493dc5b329"
@@ -19,12 +23,16 @@
       "sha256": "f4dac7f5afd5c930fb5674673123e64911f4016af3732c2221f9a70f8731c963"
     },
     "results/archived/helpdesk_extended_baselines.json": {
-      "bytes": 5292,
-      "sha256": "7016016b465a4920cd9836963000be9287c644de398af51995ae97e80017960e"
+      "bytes": 5323,
+      "sha256": "ea6222bb6e23fe613c2232d1ab0529ad3dfc274e39518afbabfb28337918d8eb"
+    },
+    "results/archived/helpdesk_r5_complete.json": {
+      "bytes": 9318,
+      "sha256": "cb31a859ec99283de583d0e0e1799960938e8aee605d791963879cc9a870ad1e"
     },
     "results/archived/helpdesk_systems_summary.json": {
-      "bytes": 10557,
-      "sha256": "4dc26bd358d7e2509f86099aca7d08a44303eb07ce81b8f7b0aa9b9efbd7a657"
+      "bytes": 10553,
+      "sha256": "99d56b306bfd1549d030a31c8c7194464227a58e6677def707acb2fa88447be1"
     },
     "results/archived/hematopoiesis_branching_summary.json": {
       "bytes": 8507,
@@ -61,6 +69,42 @@
     "results/archived/positive_sensitivity_summary.json": {
       "bytes": 23717,
       "sha256": "cba078cf3f51cf3355c7e1d5c0640ef4ab60a014debbe3d13edbe65ba2150966"
+    },
+    "results/archived/r6_integrity_fixes.json": {
+      "bytes": 4786,
+      "sha256": "b6b9f5d243795b1ac0b64633af0d4a07169fa0db9f70955004132770412dbb1d"
+    },
+    "results/archived/r6_uniformity_closure.json": {
+      "bytes": 2285,
+      "sha256": "9af80f8055743e2d9ec40a4820ba1e3f615239373200f7d5f915b20a342396f5"
+    },
+    "results/archived/r7_defi_neural_clock.json": {
+      "bytes": 26072,
+      "sha256": "673b5f608fcf2437458ed1a7ff45a7c48105b3942ea5de916b3b1b9274d265ae"
+    },
+    "results/archived/r7_mamba_thp_baselines.json": {
+      "bytes": 4061,
+      "sha256": "38d1d6994952299f98f916cfae735bec13fc473ad33ce129539c353b23644dba"
+    },
+    "results/archived/r7_temporal_networks.json": {
+      "bytes": 9847,
+      "sha256": "4a507d8af4c7ae2127d05044461ac02528978b5d0d101f735552941d18f63dfd"
+    },
+    "results/archived/r7_theory_bt_separation.json": {
+      "bytes": 20309,
+      "sha256": "62b3d2175c7d50ae3ebc739452085c6b9a633e134bb5b26f25ba2d964872c7bd"
+    },
+    "results/archived/r8_defi_upgraded.json": {
+      "bytes": 45079,
+      "sha256": "62d0acecfa53f54c2802f184e12171f54ff9d98f482a76de11f12ba3d36067e0"
+    },
+    "results/archived/r8_real_bt_failure.json": {
+      "bytes": 11137,
+      "sha256": "e82c5bf8e5c803bddb2908b92a363b5320e5e3b981eafb95806601ebd3e10e24"
+    },
+    "results/archived/r8_temporal_networks_upgraded.json": {
+      "bytes": 15282,
+      "sha256": "de98b06c8b3053815dc1fc0d443114e30b342fd51e6068be237bebe53d1068ec"
     },
     "results/archived/real_continuous_benchmarks.json": {
       "bytes": 2850,
@@ -102,6 +146,10 @@
       "bytes": 2670,
       "sha256": "b0f8338da68e5921e94cde21b595d1167d0d3f13f863125d59968aeaf5462322"
     },
+    "results/archived/sparse_r5_converged.json": {
+      "bytes": 941,
+      "sha256": "8913e63ca75f2c313bfb6478645c8cc1f32916024bf18f9c6561617bf8d2831c"
+    },
     "results/archived/stem_cells_pilot.json": {
       "bytes": 1567,
       "sha256": "b0ed83102805433bf9c01d30b3498b9c1f9519a9ad396754da6d93c083ce3162"
@@ -125,6 +173,18 @@
     "results/archived/zeroshot_age0_control.json": {
       "bytes": 1220,
       "sha256": "66b9dd2c9f303a3cca0541e441dcf0d2937b92ee4fcd479b6bc7d579d177969f"
+    },
+    "results/archived/r10_defi_mamba_clock.json": {
+      "bytes": 17490,
+      "sha256": "93e9ae1894628fbf96dedb9803a961f9762721c80b97957705077d0955c11d38"
+    },
+    "results/archived/r10_zeroshot_warmstart_and_bootstraps.json": {
+      "bytes": 5647,
+      "sha256": "d33d9eb7287b9d264967dcd3aa888865a19cafdaa8be3d7e210a74bd4c10949e"
+    },
+    "results/archived/r10_theory_talbot_and_ssm_pruning.json": {
+      "bytes": 12024,
+      "sha256": "4809c5600a9e44a32b40b67dc9a91f186548ec29c59f1e1c1ca360d099fb1d7d"
     }
   }
 }

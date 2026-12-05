@@ -1,0 +1,20 @@
+\begin{tabular}{llrrr}
+\toprule
+Suite & Regime / Model & Col.~A & Col.~B & Col.~C / Summary \\
+\midrule
+Prop.~\ref{prop:talbot} Stiff. & $\lambda_f/\lambda_s = 10\times$ & $N_{12}$: 9.92e-05 & $N_{24}$: 4.74e-10 & Grad $N_{24}$: 1.21e-09 \\
+($V{=}16, K_s{=}4$) & $\lambda_f/\lambda_s = 10^3\times$ & 8.68e-05 & 4.05e-10 & 9.48e-10 \\
+ & $\lambda_f/\lambda_s = 10^5\times$ & \textbf{8.67e-05} & \textbf{4.06e-10} & \textbf{9.45e-10} \\
+Prop.~\ref{prop:talbot} Sector & Erlang $K{=}2 / 4$ & $\theta$: 60$^\circ$/75$^\circ$ & $N_{12}$: 4.2e-03/.076 & $N_{32}$: 6.1e-08/2.4e-04 \\
+(3-node cycle) & Erlang $K{=}8 / 16$ & 82.5$^\circ$/86.25$^\circ$ & .248 / .443 & 1.4e-02/7.3e-02 \\
+\midrule
+Scaling ($V$) & $V{=}32$ (5$\times$/$10^4\times$) & Tlb: 2.9/3.4 & spLU: 14.7/13.2 & Tsit: 49/94.7k (\textbf{28k$\times$}) \\
+(grad ms; & $V{=}64$ (5$\times$/$10^4\times$) & 9.8/8.3 & 18.9/18.6 & 138/246k (\textbf{29.5k$\times$}) \\
+spLU fwd ms) & $V{=}256 / 512$ (5$\times$) & 152/520 & 44.1/84.2 & 569/1072 (2.1--3.8$\times$) \\
+\midrule
+Live BT Opt. & Full 12 / Reb-BT 9 & Sh.: 0.0/0.00004 & Rt.: 0.0/0.019\% & Reb: $O(D^3)$+neg. \\
+($K{=}4, \delta{=}10^{-3}$) & Frozen-BT 9 & \textbf{0.0990} (22\%) & 0.583\% & 13.9\% stp-0 grad \\
+Cor.~\ref{cor:ssm_pruning} S4D & $\delta{=}10^{-5}$ scaling & Fwd: 1.26e-05 & Sens: 0.7974 & 63.2k$\times$ ($\pm 1.00$) \\
+(Live Adam) & Unpr. / Pruned & Stp-0 $\Delta$: 6.6e-10 & \textbf{6.1e-14} / 0.0210 & $\hat c_2$: 0.650 vs $10^{-4}$ \\
+\bottomrule
+\end{tabular}

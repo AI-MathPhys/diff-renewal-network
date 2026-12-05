@@ -1,0 +1,13 @@
+\begin{tabular}{lrrrrrr}
+\toprule
+Architecture & Params & PH KL $\downarrow$ & Lognorm. KL $\downarrow$ & Pulse Err. $\downarrow$ & 400-Cell KL $\downarrow$ & 8k Adapt KL $\downarrow$ \\
+\midrule
+\textbf{Neural clock} & 185 & \textbf{0.00197} & \textbf{0.00514} & \textbf{1.54\,\text{pp}} & \textbf{0.00844} & \textbf{0.00166} \\
+Moment PH & 18 & 0.01095 & 0.01800 & 2.53\,\text{pp} & --- & --- \\
+Mamba SSM (3-start) & 414 & 0.05232 & 0.08871 & 7.45\,\text{pp} & --- & --- \\
+LTC ODE (3-start) & 378 & 0.05644 & 0.07000 & 7.90\,\text{pp} & --- & --- \\
+S4D ODE (3-start) & 435 & 0.06793 & 0.08120 & 8.51\,\text{pp} & --- & --- \\
+Latent ODE (3-start) & 387 & 0.07982 & 0.07540 & 9.75\,\text{pp} & 0.01087 & 0.00447 \\
+Neural-CME (3-start) & 342 & 0.12854 & 0.14146 & 7.78\,\text{pp} & --- & --- \\
+\bottomrule
+\end{tabular}

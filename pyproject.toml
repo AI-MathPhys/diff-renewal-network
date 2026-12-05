@@ -1,32 +1,95 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "diff-renewal-network"
-version = "0.1.0"
-description = "Differentiable Renewal Networks: Exact Marked-Race Compilation, Sensitivity-Aware Reduction, Conditional Neural Clocks, and Fisher Observation Design in JAX/Diffrax"
+dynamic = ["version"]
+description = "Differentiable Renewal Networks: exact marked-race compilation, sensitivity-aware positive reduction, stiffness-free Laplace-Schur-Talbot solvers, conditional neural clocks, and Fisher experimental design in JAX/Diffrax."
 readme = "README.md"
-license = { text = "MIT" }
-requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [
+  {name = "Aurélien Pélissier"},
+]
+keywords = [
+  "renewal-processes",
+  "semi-markov",
+  "phase-type-distributions",
+  "non-markovian",
+  "differentiable-physics",
+  "model-reduction",
+  "balanced-truncation",
+  "optimal-experimental-design",
+  "fisher-information",
+  "neural-ode",
+  "state-space-models",
+  "jax",
+  "diffrax",
+]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Intended Audience :: Science/Research",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: Scientific/Engineering :: Mathematics",
+  "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
 dependencies = [
-    "jax>=0.4.38",
-    "diffrax>=0.7.0",
-    "numpy>=1.26",
-    "scipy>=1.12",
+  "jax>=0.4.38",
+  "diffrax>=0.7.0",
+  "numpy>=1.26",
+  "scipy>=1.12",
 ]
 
 [project.optional-dependencies]
-dev = [
-    "pytest>=8.0",
-    "matplotlib>=3.8",
-    "sympy>=1.13",
-    "pymupdf>=1.24",
+# Symbolic proof verification (experiments/verify_theory.py).
+theory = [
+  "sympy>=1.13",
 ]
+# Paper benchmark scripts, figure generation, and dataset loaders (experiments/).
+experiments = [
+  "matplotlib>=3.8",
+  "pandas>=2.1",
+  "requests>=2.28",
+  "pymupdf>=1.24",
+]
+# Testing, packaging, and release verification.
+dev = [
+  "pytest>=8.0",
+  "build>=1.2",
+  "twine>=5.0",
+]
+all = ["diff-renewal-network[theory,experiments,dev]"]
+
+[project.scripts]
+drn-info = "diff_renewal.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/AI-MathPhys/diff-renewal-network"
+Repository = "https://github.com/AI-MathPhys/diff-renewal-network"
+Issues = "https://github.com/AI-MathPhys/diff-renewal-network/issues"
+Paper = "https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf"
+Reproducibility = "https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md"
+
+[tool.setuptools.dynamic]
+version = {attr = "diff_renewal.__version__"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+include = ["diff_renewal*"]
+
+[tool.setuptools.package-data]
+diff_renewal = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+python_files = ["test_*.py"]
+pythonpath = ["src", "."]

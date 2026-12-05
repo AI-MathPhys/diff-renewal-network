@@ -6,6 +6,23 @@
     "trajectory_max_abs_error": 7.04192711087348e-10,
     "gradient_relative_l2_error": 4.914769202900149e-08
   },
+  "proposition_5_talbot_stiffness_and_sector": {
+    "stiffness_invariance": {
+      "ratio_10": {
+        "fwd_max_abs_nq20": 3.739839438132719e-09,
+        "grad_rel_l2_nq20": 2.8642846223953147e-08
+      },
+      "ratio_100000": {
+        "fwd_max_abs_nq20": 3.6780150036719306e-09,
+        "grad_rel_l2_nq20": 2.7845548227762257e-08
+      }
+    },
+    "erlang_cycle_max_pole_angle": {
+      "K2_deg": 60.0,
+      "K4_deg": 75.0,
+      "K16_deg": 86.25
+    }
+  },
   "theorems_1_2_hankel_orders": {
     "two_erlang2_alternating": 3,
     "three_erlang3_cycle": 7,
@@ -43,18 +60,18 @@
   },
   "interpolatory_projection_baur2011": {
     "basis_dimension": 33,
-    "span_residual": 4.583026015015012e-16,
-    "anchor_transfer_max_abs": 8.659739592076221e-15,
-    "anchor_sensitivity_max_abs": 1.4998419173295474e-14
+    "span_residual": 4.615197775414678e-16,
+    "anchor_transfer_max_abs": 7.105427357601002e-15,
+    "anchor_sensitivity_max_abs": 1.8485213360008856e-14
   },
   "theorem_4_positive_sensitivity_reduction": {
     "metzler_min_off_diagonal": 0.0,
     "generator_col_sum_max_abs": 3.0057912810219772e-15,
-    "pos33_min_early_probability": 2.585098329015292e-22,
-    "sp33_min_early_probability": -0.00043283972493148883,
-    "fisher_projector_orthonormality_error": 4.9960036108132044e-15,
-    "linearized_fisher_bias": 0.017691310447873265,
-    "fisher_whitened_residual_bound": 0.028540974319557225
+    "pos33_min_early_probability": 2.5850983290152917e-22,
+    "sp33_min_early_probability": -0.000432839724930202,
+    "fisher_projector_orthonormality_error": 2.7627227408466457e-15,
+    "linearized_fisher_bias": 0.017691310447873504,
+    "fisher_whitened_residual_bound": 0.028540974319557405
   },
   "proposition_2_and_universal_pos_sens": {
     "proposition_2_hyper_race_naive_states": 1728,
@@ -64,10 +81,11 @@
     "universal_pos_sens_certificate": {
       "stages_red": 10,
       "stages_full": 16,
+      "cone_min_shape": 3.0,
       "cone_max_shape": 9.5,
-      "sup_survival_abs_error": 0.003978968260087479,
-      "sup_shape_sens_abs_error": 0.018592262532105386,
-      "calibration_seconds": 9.146842980058864
+      "sup_survival_abs_error": 0.0037026443872119064,
+      "sup_shape_sens_abs_error": 0.016828565936705397,
+      "calibration_seconds": 9.663069512927905
     },
     "edge_memory_hyper_metzler_col_sum_err": 1.3322676295501878e-15
   },
@@ -118,6 +136,42 @@
     "proposition_4_mean_field_min_phase": -4.561743538262439e-09,
     "proposition_4_mean_field_max_mass_err": 1.7763568394002505e-15
   },
-  "theorem_6_two_preparation_rank": 2,
+  "heterogeneous_theorem3_and_hyper_pos_sens": {
+    "heterogeneous_distinct_2stage_residue": [
+      "-1/12",
+      "1/12"
+    ],
+    "heterogeneous_partial_gcd_double_root_coeff": [
+      "245/1521",
+      "175/4563",
+      "-70/351"
+    ],
+    "heterogeneous_asymmetric_w_equals_e1_coeff": [
+      "1/12",
+      "-1/12",
+      "0"
+    ],
+    "universal_full_cone_1p4_to_7p8_sup_surv_err": 0.00299,
+    "hyper_pos_sens_metzler_col_sum_err": 4.440892098500626e-16
+  },
+  "theorem_6_quantitative_bt_distortion": {
+    "k4_delta_1e-4_fwd_hinf": 2.661990709548704e-06,
+    "k4_delta_1e-4_err_rebal": 0.010668,
+    "k4_delta_1e-4_err_frozen": 0.111608,
+    "k4_delta_1e-4_ratio_rebal": 4007.6,
+    "k4_delta_1e-4_ratio_frozen": 41926.5,
+    "k4_fwd_log10_slope": 0.99979,
+    "k4_ratio_rebal_log10_slope": -1.00046,
+    "het433_delta_1e-4_ratio_rebal": 3157.9,
+    "het433_delta_1e-4_ratio_frozen": 410776.6
+  },
+  "corollary_1_ssm_modal_pruning": {
+    "delta_1e-5_fwd_hinf": 1.2607099553281976e-05,
+    "sens_l2_floor": 0.797448,
+    "delta_1e-5_ratio": 63253.9,
+    "fwd_log10_slope": 1.0,
+    "ratio_log10_slope": -1.0
+  },
+  "theorem_7_two_preparation_rank": 2,
   "proposition_3_lag2_covariance": 0.5132160000000001
 }

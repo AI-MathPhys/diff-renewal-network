@@ -49,26 +49,39 @@ def _shape_center(shape, stages: int, width: float):
         below = _center_shape(mid, stages, width) < shape
         return jnp.where(below, mid, lo), jnp.where(below, hi, mid)
 
-    lo, hi = jax.lax.fori_loop(
-        0, 60, step, (jnp.ones_like(shape), jnp.full_like(shape, stages - 1.0))
-    )
+    lo_init = jnp.ones_like(shape)
+    # Allow center to reach stages + 1.5 so shape smoothly approaches stages (e.g., 10.5 for K=11)
+    hi_init = jnp.full_like(shape, float(stages) + 1.5)
+    lo, hi = jax.lax.fori_loop(0, 64, step, (lo_init, hi_init))
     return (lo + hi) / 2.0
 
 
 @_shape_center.defjvp
 def _shape_center_jvp(stages: int, width: float, primals, tangents):
     (shape,), (dshape,) = primals, tangents
+    lo_val = jnp.ones_like(shape)
+    hi_val = jnp.full_like(shape, float(stages) + 1.5)
+    s_lo = _center_shape(lo_val, stages, width)
+    s_hi = _center_shape(hi_val, stages, width)
     center = _shape_center(shape, stages, width)
     derivative = jax.grad(_center_shape, argnums=0)(center, stages, width)
-    return center, dshape / derivative
+    in_bounds = (shape > s_lo) & (shape < s_hi)
+    safe_deriv = jnp.where(in_bounds, jnp.maximum(derivative, 1e-12), 1.0)
+    return center, jnp.where(in_bounds, dshape / safe_deriv, 0.0)
 
 
-def moment_matched_logits(shapes):
-    """Differentiable moment matching for the validated 16-phase family on [3, 12]."""
+def moment_matched_logits(shapes, *, stages: int = 16, width: float = 0.5):
+    """Differentiable moment matching for a K-stage smooth mixed-Erlang clock family.
+
+    Defaults to the validated ``stages=16, width=0.5`` family from the manuscript
+    (accurate moment matching on ``[3, 12]``), while supporting arbitrary ``stages >= 2``.
+    """
+    if not isinstance(stages, int) or isinstance(stages, bool) or stages < 2:
+        raise ValueError("stages must be an integer >= 2")
     shapes = jnp.asarray(shapes)
-    centers = jax.vmap(lambda k: _shape_center(k, 16, 0.5))(shapes.reshape(-1))
-    logits = jax.vmap(lambda c: smooth_erlang_logits(c, stages=16, width=0.5))(centers)
-    return logits.reshape(shapes.shape + (16,))
+    centers = jax.vmap(lambda k: _shape_center(k, stages, width))(shapes.reshape(-1))
+    logits = jax.vmap(lambda c: smooth_erlang_logits(c, stages=stages, width=width))(centers)
+    return logits.reshape(shapes.shape + (stages,))
 
 
 def trait_network_probabilities(

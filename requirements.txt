@@ -1,7 +1,7 @@
+# Core runtime dependencies for the `diff_renewal` library.
+# For paper experiments / theory verification, install via:
+#   pip install -e ".[all]"
 jax>=0.4.38
 diffrax>=0.7.0
 numpy>=1.26
 scipy>=1.12
-matplotlib>=3.8
-sympy>=1.13
-pytest>=8.0
