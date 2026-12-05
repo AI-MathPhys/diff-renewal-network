@@ -1,53 +1,107 @@
 # Differentiable Renewal Networks (`diff-renewal-network`)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
-[![JAX + Diffrax](https://img.shields.io/badge/backend-JAX%20%2F%20Diffrax-orange.svg)](pyproject.toml)
-[![Manuscript](https://img.shields.io/badge/Manuscript-PDF-red.svg)](manuscript/Diff_Renewal_Network_manuscript.pdf)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/pyproject.toml)
+[![JAX + Diffrax](https://img.shields.io/badge/backend-JAX%20%2F%20Diffrax-orange.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/pyproject.toml)
+[![Manuscript](https://img.shields.io/badge/Manuscript-PDF-red.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf)
 
-Official Python library (`diff-renewal-network`, imported as `diff_renewal`), complete paper experimental suite (`experiments/`, 32 scripts across 8 topic groups), 46 SHA-256-verified benchmark archives (`results/`), publication figures (`figures/`), and LaTeX benchmark tables (`output/tables/`) accompanying:
+Standalone Python library (`diff-renewal-network`, imported as `diff_renewal`) built on public **JAX**, **Diffrax**, **NumPy**, and **SciPy**, together with the complete paper experimental suite (`experiments/`, 34 scripts), 46 SHA-256-verified benchmark archives (`results/`), publication figures (`figures/`, 5 main + 10 supplementary), and 17 LaTeX tables (`output/tables/`) accompanying:
 
 > **Differentiable renewal networks: when predictive minimality fails parameter learning**  
-> Aurélien Pélissier · [Manuscript PDF](manuscript/Diff_Renewal_Network_manuscript.pdf) · [Reproducibility Map](REPRODUCIBILITY.md)
+> Aurélien Pélissier · [Manuscript PDF (53 pp.)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf) · [Reproducibility Map](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) · [Dataset Licenses](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)
+
+Learning non-Markovian dynamics from population snapshots requires encoding elapsed residence-time memory inside a differentiable forward model, yet states that suffice for trajectory prediction can distort parameter gradients. **Differentiable Renewal Networks (DRNs)** turn structured non-Markovian networks into end-to-end differentiable, probability-conserving master equations—while establishing exact separation laws between predictive minimality and sensitivity preservation, resolving the gap with positive sensitivity-aware compression, scaling via marked-race and Laplace–Schur–Talbot solvers, and generalizing zero-shot to unseen elapsed residence ages and mid-visit interventions.
 
 <p align="center">
-  <img src="figures/fig1_architecture_and_separation.png" width="96%" alt="Differentiable Renewal Networks architecture and exact 33-vs-48 sensitivity separation"/>
+  <img src="https://raw.githubusercontent.com/AI-MathPhys/diff-renewal-network/main/figures/Figure_1_DRN.png" width="94%" alt="Figure 1: Differentiable renewal networks separate prediction from parameter learning"/>
 </p>
 
-*A reduced realization can match every observable trajectory identically across all times and initial conditions while still producing an O(1) gradient error for parameter learning: on the symmetric 3-node Erlang-16 cycle, 15 common-mode poles cancel from the occupation transfer (48 → 33 states), yet every canceled pole is restored by a local clock perturbation.*
+*Figure 1 — Differentiable renewal networks separate prediction from parameter learning. Elapsed residence time shifts future exit probabilities within the same observable state (**a**–**c**). On a symmetric 3-state cycle with identical Erlang-16 clocks (**d**), 15 shared phase modes cancel identically from every observable occupation trajectory (48 → 33 predictive states, error &lt; 10<sup>−12</sup>), yet perturbing a single clock restores all 15 canceled poles in the physical sensitivity transfer (**e**–**f**).*
 
 ---
 
-## Core Contributions & Paper Map
+## Key Results & Manuscript Overview
 
-Many real-world systems—MOOC interaction graphs, on-chain DeFi liquidity pools, IT service queues, epidemic outbreaks, stem-cell and hematopoietic differentiation, bacterial cell cycles, and human sleep stages—remember elapsed residence time inside a state. **Differentiable Renewal Networks (DRNs)** provide an end-to-end differentiable framework built around four pillars:
+1. **Prediction Is Not Learning (Fig. 1; Supplementary Theorems 1–3, 6 &amp; Corollary 1):**
+   - For an irreducible renewal network with duration-independent routing, reduced survival numerators <i>N<sub>i</sub></i>(<i>s</i>), and minimal clock orders <i>n<sub>i</sub></i>, the minimal predictive occupation dimension is <i>d</i><sub>occ</sub> = ∑ <i>n<sub>i</sub></i> − deg gcd(<i>N</i><sub>1</sub>, …, <i>N<sub>V</sub></i>), whereas the minimal sensitivity-preserving dimension is <i>d</i><sub>sens</sub> = ∑ <i>n<sub>i</sub></i>.
+   - Near exact cancellation at parameter displacement δ, balanced truncation yields vanishing <i>O</i>(δ) forward error alongside a non-vanishing Ω(1) sensitivity error, so the sensitivity-to-forward distortion ratio diverges at least as δ<sup>−1</sup>. The same obstruction hits modal pruning in diagonal S4D state-space models, stalling Adam at MSE `0.021` vs. `6.1 × 10⁻¹⁴` unpruned.
 
-1. **Prediction Is Not Learning (Theorems 1–3, 6 & Corollary 1):** Minimal realizations for forward prediction can omit modes that remain essential for parameter derivatives. Near exact pole–zero cancellation, balanced truncation achieves vanishing *O*(δ) forward error alongside a non-vanishing Ω(1) sensitivity error (up to 4.10 × 10<sup>6</sup>× distortion on synthetic networks at δ = 10<sup>−5</sup>; Corollary 1 extends the same obstruction to diagonal S4D state-space model modal pruning, stalling Adam at MSE 0.021 vs. 6.1 × 10<sup>−14</sup> unpruned).
-2. **Sensitivity-Aware Positive Reduction (Theorems 4–5):** Standard signed projections violate probability positivity on real fitted systems (`400/400` early-negative fits on cyclic recovery; down to `−0.0479` on IT Helpdesk). **Pos-Sens** and **Hyper-Pos-Sens** calibrate strictly Metzler positive Coxian chains (`0/400` violations) with uniform survival and shape-sensitivity certificates over the full representable cone *k* ∈ [1.4, 7.8] (`sup |S̃ − S| = 0.00385`).
-3. **Exact Marked-Race, Matrix-Free Sparse & Stiffness-Free Talbot Solvers (Propositions 1–2, 4–5):**
-   - Exact mixed-Erlang (*K*<sup><i>d</i></sup> → 1 + ∑(*K<sub>e</sub>* − 1)) and multi-rate Hyper-Erlang ((*MK*)<sup><i>d</i></sup> → *M*<sup><i>d</i></sup>(1 + *d*(*K* − 1))) marked-race compilation (up to **1,074.4×** state compression at *d* = 4, *K* = 16).
-   - Matrix-free **SparseDRN** scaling exact reverse-mode Diffrax gradients to *V* = 1,024 nodes (`31,744` states, `0.97 MB` operator, `644 MB` peak autodiff RSS, `451.9 ms/grad`).
-   - Stiffness- and stage-count-independent **Talbot-DRN** (`laplace_solver.py`) inverting the Theorem 3 resolvent along a Weideman–Trefethen contour (`4.06e-10` error at 10<sup>5</sup>× stiffness; `29,493×` faster than `Tsit5` at *V* = 64 stiff; `82.3 ms/grad` on real *V* = 98 MOOC vs. `789.5 ms` dense `expm`).
-   - Nonlinear **MeanFieldDRN** with verified Kurtz *O*(*M*<sup>−1/2</sup>) propagation-of-chaos scaling (`slope = −0.532`).
-4. **Conditional Neural Clocks, Incoming-Edge Semi-Markov Memory & Fisher Design (Proposition 3, Theorem 7):** Exact analytical survivor-phase conditioning for unseen residence ages and time-varying interventions, persistent latent-speed **Frailty-DRN**, incoming-edge lifted **EdgeMemoryHyperDRN**, and convex scenario-robust A-optimal Fisher experimental design.
+2. **Sensitivity-Aware Positive Model Compression (Fig. 2; Supplementary Theorems 4–5):**
+   - **Pos-Sens** and **Hyper-Pos-Sens** approximate each waiting-time law with a smaller strictly Metzler positive Coxian chain calibrated jointly against the survival function and its parameter derivatives while preserving the mean residence time.
+   - Across **400 paired snapshot datasets** (10,000 cells each), trajectory-exact symmetry reduction exceeds 14% median relative shape error at heterogeneity ε = 0.15, and signed sensitivity-interpolating reductions produce negative early-time probabilities in **400/400** fits. At the same 33-state dimension, **Pos-Sens** maintains valid probabilities in **400/400** fits (`0/400` negativity), cuts maximum shape-Jacobian defect by **6.3×** vs. Signed 33 and **9.1×** vs. Symmetry 33 at ε = 0.25, matches the full 48-state accuracy for ε ≤ 0.15, and reduces median fit time (`69.5 ms` vs. `89.5 ms`).
 
 <p align="center">
-  <img src="figures/fig2_compression_and_sensitivity.png" width="96%" alt="Sensitivity-aware model compression and parameter recovery"/>
+  <img src="https://raw.githubusercontent.com/AI-MathPhys/diff-renewal-network/main/figures/Figure_2_sensitivity_aware_compression.png" width="88%" alt="Figure 2: Sensitivity-aware compression supports reliable parameter learning"/>
 </p>
+
+*Figure 2 — Near-cancellation balanced-truncation obstruction (**a**), S4D modal pruning failure (**b**), positive sensitivity-aware Coxian clock calibration (**c**), network-level Jacobian fidelity (**d**), paired parameter recovery under phase-type and misspecified Gamma ground truth (**e**, **f**), and fit latency / probability validity across all 400 datasets (**g**).*
+
+3. **Scalable Inference &amp; Fisher Experimental Design (Fig. 3; Supplementary Propositions 1–2, 4–5 &amp; Theorem 7):**
+   - **Exact marked-race compilation** eliminates Cartesian explosion for <i>d</i> competing <i>K</i>-stage mixed-Erlang clocks: <i>K</i><sup><i>d</i></sup> → 1 + <i>d</i>(<i>K</i> − 1) (up to **1,074×** local state reduction; relative gradient error &lt; 4 × 10<sup>−8</sup>), with multi-rate Hyper-Erlang extensions for bursty dynamics.
+   - **Matrix-free `SparseDRN`** scales exact reverse-mode Diffrax gradients to *V* = 1,024 states (4,096 learnable parameters) in **~0.45 s/grad** on CPU with **&lt;1 MB** operator storage (`0.97 MB`, `644 MB` peak autodiff RSS).
+   - **Stiffness-free `Talbot-DRN`** (`laplace_solver.py`) inverts the observable-space Laplace resolvent along a Weideman–Trefethen contour (`4.06 × 10⁻¹⁰` error at 10<sup>5</sup>× stiffness; `29,493×` faster than explicit `Tsit5` at *V* = 64 stiff; **`38.4 ms/grad`** median benchmark on real *V* = 98 MOOC vs. `789.5 ms` dense `expm`).
+   - **Two-preparation identifiability &amp; Fisher allocation** recover Gamma parameters on **59/60** benchmarks at **19.3×** cold speedup over NoMaSS, achieve **15/15** joint recovery for 16–48 unknown parameters (vs. **0/15** Monte Carlo search), and extrapolate human bone-marrow hematopoiesis (Days 1–5 → Day 7, 7 lineages, 10 donors) to **0.0082 nats** pooled KL (vs. `0.0413` Markov, `0.036–0.115` neural).
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/AI-MathPhys/diff-renewal-network/main/figures/Fig3_scalable_inference.png" width="94%" alt="Figure 3: Sensitivity-preserving representations enable scalable inference from population observations"/>
+</p>
+
+*Figure 3 — Gradient scaling of tensor, compiled marked-race, and matrix-free sparse solvers (**a**), paired Fisher-guided shape recovery vs. NoMaSS (**b**), high-dimensional parameter recovery (**c**), and human bone-marrow hematopoiesis Day-7 extrapolation (**d**–**f**).*
+
+4. **Conditional Neural Clocks &amp; Transfer Beyond Training Conditions (Fig. 4):**
+   - Analytical survivor conditioning, Pr(τ &gt; <i>a</i> + <i>t</i> | τ &gt; <i>a</i>) = <i>S</i>(<i>a</i> + <i>t</i>) / <i>S</i>(<i>a</i>), enables models trained exclusively on fresh cohorts (<i>a</i> = 0) to forecast previously unseen aged cohorts zero-shot.
+   - **Conditional neural renewal clocks** map state, traits, and time-varying exposure to flexible phase-type waiting-time laws. On moment-matched clocks (identical mean and variance, distinct early-exit shapes), conditional DRNs reach **0.00197 nats** median excess KL (vs. `0.01095` moment-matched PH and `0.0523–0.1285` across Mamba, LTC, S4D, Latent ODE, and Neural-CME), lower mid-visit pulse RMSE to **1.54 pp** (vs. `7.45–9.75 pp`), and adapt to unseen networks via just **4 coefficients** (`0.00844` nats at 400 target cells; `0.00166` nats at 8,000 cells).
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/AI-MathPhys/diff-renewal-network/main/figures/Fig4_neural_renewal_transfer.png" width="92%" alt="Figure 4: Explicit renewal structure enables transferable neural dynamics"/>
+</p>
+
+*Figure 4 — Moment-matched clocks (**a**), conditional neural clock &amp; analytical age conditioning (**b**), balanced excess KL under phase-type and lognormal-mixture truth (**c**), mid-visit exposure pulse prediction (**d**, **e**), and 4-coefficient few-shot adaptation (**f**).*
+
+5. **Temporal Memory Across Real-World Systems &amp; Neural Complementarity (Fig. 5 &amp; Table 1; Supplementary Proposition 3):**
+   - Zero-shot aged-cohort generalization outperforms fresh-only and elapsed-age warm-started neural baselines on MOOC (`0.2024` vs. `1.3743` 2L-Mamba, **6.8×**; `1.14–1.78` warm-started), IT Helpdesk (`0.0397` vs. `0.2428` LTC, **6.1×**; `0.052–0.083` warm-started), Sleep-EDF (`0.0622` vs. `0.0844`), and *E. coli* cycles (`0.0569` vs. `0.4106`).
+   - Nonlinear occupancy-dependent `MeanFieldDRN` forecasts the 1978 influenza decline (Days 9–14) at **0.0168 nats** KL (vs. `0.0573` Markov, `0.0393` Neural-CME). Multi-visit persistence tests distinguish persistent latent clock speeds (N2 sleep, Si et al. *E. coli*) from near-renewal cycles (Tanouchi et al. *E. coli*).
+   - **Honest regimes where neural sequence models lead:** near-Markovian StackOverflow badges (`0.0658` zero-shot / `0.0527` joint for 1L-Mamba), jointly supervised Helpdesk (`0.0056`), and longer-horizon DeFi panels (`30–120 min`) driven by external volatility—yet replacing a 2L-Mamba output head with an analytical 4-component renewal clock improves deep-age (`&gt;60 min`) cross-chain transfer (BSC → Base NLL **`0.0570`** vs. `0.0652`).
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/AI-MathPhys/diff-renewal-network/main/figures/Fig5_real_world_memory.png" width="92%" alt="Figure 5: Temporal memory improves generalization when residence time is informative"/>
+</p>
+
+*Figure 5 — Zero-shot vs. jointly supervised aged-cohort KL with elapsed-age neural warm starts (**a**), MOOC entry-anchored panel coarsening (**b**), cross-visit persistence test (**c**), 1978 influenza forecast (**d**), multi-horizon DeFi NLL differences (**e**), and matched-encoder Mamba + renewal head vs. sigmoid head cross-chain transfer (**f**).*
+
+---
+
+## Cross-Domain Benchmark Summary (Table 1)
+
+Lower is better (`KL` in nats, except DeFi binary event `NLL` / log-loss). Verified verbatim against `results/claim_ledger.json` by `python -m experiments.run_suite --group reproduce`:
+
+| Domain (Task) | Metric | Full DRN | Univ. Pos-Sens | CTMC | Best Neural (age=0) | Warm-Start Best | Ratio vs. Neural |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **MOOC** (*V* = 98, 0-shot ≥6h) | KL | **0.2024** | 0.2690 | 1.8756 | 1.3743 (`2L-Mamba`) | 1.1419 (`2L-Mamba`) | **6.8×** |
+| **MOOC** (Joint / 24h entry-anch.) | KL | **0.1489** (**0.3897**) | 0.1518 (0.4673) | 0.6467 (1.0851) | 0.1515 (`2L-Mamba`) / 0.4661 (`1-Hawkes`) | — | **1.02× / 1.20×** |
+| **DeFi** (BSC→Base / Δ*t* = 10m) | NLL | **0.3134** (**0.4325**) | — | 0.3592 (0.4512) | 0.3194 (`2L-Mamba`) / 0.4342 (`2L-Mamba`) | — | **#1 / #1** |
+| **DeFi Hybrid** (BSC→Base, &gt;60m) | NLL | **0.0570** (`2L-Mamba+M4`) | — | — | 0.0652 (`2L-Mamba Sigmoid`) | — | **−0.0082 nats** |
+| **IT Helpdesk** (*V* = 5, 0-shot ≥7d) | KL | **0.0397** ± .004 | 0.0468 ± .003 | 0.1556 | 0.2428 (`LTC`) | 0.0522 (`LTC`) | **6.1×** |
+| **IT Helpdesk** (Chrono / Δ*t* = 14d) | KL | **0.1341** (0.0686) | 0.1896 (**0.0434**) | 0.3381 (0.1904) | 0.5807 (`Latent ODE`) / 0.2507 (`LTC`) | — | **4.3× / 5.8×** |
+| **1978 Influenza** (Days 9–14 extrap.) | KL | **0.0168** | — | 0.0573 | 0.0393 (`Neural-CME`) | — | **2.3×** |
+| **Hematopoiesis** (Pooled / Donor D7) | KL | **0.0082** (0.1480) | 0.0102 (0.1506) | 0.0413 (0.1923) | 0.0362 (`LTC`) / **0.1434** (`Latent ODE`) | — | **4.4×** / 0.97× |
+| **Sleep-EDF** (*V* = 5, 0-shot ≥5m) | KL | **0.0622** ± .013 | 0.0875 ± .017 | 0.1111 | 0.0844 (`Neural-CME`) | 0.1115 (`Neural-CME`) | **1.36×** |
+| ***E. coli* Cycle** (*V* = 3, 0-shot) | KL | **0.0569** ± .003 | — | 0.3247 | 0.4106 (`S4D`) | — | **7.2×** |
+| **StackOverflow** (*V* = 22, 0-sh. / Jnt.) | KL | 0.1319 (0.0669) | 0.1531 (0.0691) | 0.0802 (0.0706) | **0.0658** (**0.0527**, `1L-Mamba`) | — | 0.50× |
+
+*(On jointly supervised Helpdesk, `Mamba` attains the lowest KL at `0.0056` nats; on StackOverflow zero-shot, `ME-G1` attains `0.0815` vs. `0.1319` for `Frailty-DRN`.)*
 
 ---
 
 ## Installation (`pip` Package)
 
-Requires **Python 3.10+**. Core dependencies are **JAX**, **Diffrax**, **NumPy**, and **SciPy**.
-
-### Install via `pip`
+Requires **Python 3.10+**. Core runtime dependencies are **JAX**, **Diffrax**, **NumPy**, and **SciPy**.
 
 ```bash
-# Once published to PyPI (see "Building & Publishing the Pip Package" below):
+# Install from PyPI:
 pip install diff-renewal-network
 
-# Or install directly from GitHub right now:
+# Or install directly from GitHub:
 pip install "git+https://github.com/AI-MathPhys/diff-renewal-network.git"
 ```
 
@@ -55,12 +109,12 @@ Optional dependency extras:
 
 ```bash
 pip install "diff-renewal-network[theory]"       # SymPy for symbolic proof verification
-pip install "diff-renewal-network[experiments]"  # matplotlib, pandas, requests, PyMuPDF for benchmarks & figures
+pip install "diff-renewal-network[experiments]"  # matplotlib, pandas, requests, PyMuPDF
 pip install "diff-renewal-network[dev]"          # pytest, build, twine
-pip install "diff-renewal-network[all]"          # everything
+pip install "diff-renewal-network[all]"          # all extras
 ```
 
-### Editable Install for Development & Paper Reproduction
+### Editable Install for Development &amp; Paper Reproduction
 
 ```bash
 git clone https://github.com/AI-MathPhys/diff-renewal-network.git
@@ -72,13 +126,13 @@ python -m pip install -e ".[all]"
 drn-info --check
 ```
 
-> **Precision tip:** Enable 64-bit JAX floats (`jax.config.update("jax_enable_x64", True)`) before running high-accuracy ODE solves, Laplace–Talbot contour inversions, or sensitivity audits.
+> **Precision tip:** Enable 64-bit JAX floats (`jax.config.update("jax_enable_x64", True)`) before running high-accuracy ODE solves, Laplace–Talbot contour inversions, or sensitivity evaluations.
 
 ---
 
 ## Python Library Quickstart (`diff_renewal`)
 
-### 1. Build, Simulate, Differentiate, Fit & Design Experiments (`RenewalNetwork`)
+### 1. Build, Simulate, Differentiate, Fit &amp; Design Experiments (`RenewalNetwork`)
 
 ```python
 import jax
@@ -116,21 +170,21 @@ design = net.optimal_design(fit.means, fit.shapes, preps, ts, budget=4000, inter
 print(f"A-optimal trace: {design['initial_criterion']:.4f} -> {design['criterion']:.4f}")
 ```
 
-### 2. Prediction-vs-Learning Separation & Positive Compression
+### 2. Prediction-vs-Learning Separation &amp; Positive Compression
 
 ```python
 from diff_renewal import calibrate_clock_compressor, sensitivity_separation_demo
 
 rep = sensitivity_separation_demo(n_nodes=3, stages=16, mean=2.0)
 print(f"{rep.full_states} -> {rep.reduced_states} states ({rep.canceled_modes} canceled poles)")
-print(f"Max occupation error       : {rep.max_occupation_error:.2e}")       # ~1.4e-14
-print(f"Max rate sensitivity defect: {rep.max_rate_sensitivity_defect:.4f}") #  0.2620
+print(f"Max occupation error       : {rep.max_occupation_error:.2e}")       # 1.43e-14
+print(f"Max rate sensitivity defect: {rep.max_rate_sensitivity_defect:.4f}") # 0.2620
 
 comp = calibrate_clock_compressor(stages_red=8, stages_full=16, k_min=1.4, k_max=7.8)
 stage_rates, entry = comp.clock(mean=2.0, shape=6.0)  # strictly positive Metzler Coxian chain
 ```
 
-### 3. Stiffness-Free Fresh & Zero-Shot Aged Rollout (`TalbotRenewalNetwork`)
+### 3. Stiffness-Free Fresh &amp; Zero-Shot Aged Rollout (`TalbotRenewalNetwork`)
 
 ```python
 import jax.numpy as jnp
@@ -155,11 +209,11 @@ p_fresh, p_aged = solver.predict(
 )
 ```
 
-Runnable example scripts in [`examples/`](examples/):
-- [`examples/quickstart_drn.py`](examples/quickstart_drn.py) — End-to-end `RenewalNetwork` simulation, Jacobian, L-BFGS-B fitting, and A-optimal Fisher design.
-- [`examples/sensitivity_separation_demo.py`](examples/sensitivity_separation_demo.py) — Exact 48-vs-33 Erlang-16 separation + universal `Pos-Sens` calibration.
-- [`examples/talbot_stiff_network_demo.py`](examples/talbot_stiff_network_demo.py) — Stiff (10,000×) Hyper-Erlang network with simultaneous fresh & aged forecasts and reverse-mode autodiff.
-- [`examples/minimal_renewal_network.py`](examples/minimal_renewal_network.py) — Low-level primitive comparison of `solve_renewal_network` vs. `solve_compact_renewal_network`.
+Runnable example scripts in [`examples/`](https://github.com/AI-MathPhys/diff-renewal-network/tree/main/examples):
+- [`examples/quickstart_drn.py`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/examples/quickstart_drn.py) — End-to-end `RenewalNetwork` simulation, Jacobian, L-BFGS-B fitting, and A-optimal Fisher design.
+- [`examples/sensitivity_separation_demo.py`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/examples/sensitivity_separation_demo.py) — Exact 48-vs-33 Erlang-16 separation + universal `Pos-Sens` calibration.
+- [`examples/talbot_stiff_network_demo.py`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/examples/talbot_stiff_network_demo.py) — Stiff (10,000×) Hyper-Erlang network with simultaneous fresh &amp; aged forecasts and reverse-mode autodiff.
+- [`examples/minimal_renewal_network.py`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/examples/minimal_renewal_network.py) — Low-level comparison of `solve_renewal_network` vs. `solve_compact_renewal_network`.
 
 ---
 
@@ -167,31 +221,31 @@ Runnable example scripts in [`examples/`](examples/):
 
 | Module | Paper Result / Scope | Key Public Exports |
 | :--- | :--- | :--- |
-| [`api.py`](src/diff_renewal/api.py) | High-level ergonomic API | `RenewalNetwork`, `TalbotRenewalNetwork`, `FitResult`, `ClockCompressor`, `SensitivitySeparationReport`, `calibrate_clock_compressor`, `sensitivity_separation_demo` |
-| [`phase_type.py`](src/diff_renewal/phase_type.py) | Mixed-Erlang & Coxian clocks | `erlang_generator`, `coxian_generator`, `smooth_erlang_logits`, `mixed_erlang_components`, `mixed_erlang_moments`, `phase_type_dynamics` |
-| [`renewal.py`](src/diff_renewal/renewal.py) | Sequential chain solver | `solve_erlang_chain` |
-| [`race.py`](src/diff_renewal/race.py) | Propositions 1 & 2 | `mixed_erlang_race`, `hyper_erlang_race`, `compact_network_state_size`, `hyper_race_state_size`, `solve_compact_renewal_network` |
-| [`network.py`](src/diff_renewal/network.py) | Reference *K*<sup><i>d</i></sup> tensor solver | `network_layout`, `network_state_size`, `solve_renewal_network` |
-| [`sparse_network.py`](src/diff_renewal/sparse_network.py) | Matrix-free *O*(*V* + *KE*) `SparseDRN` | `compile_sparse_regular_network`, `apply_sparse_generator`, `solve_sparse_renewal_network` |
-| [`laplace_solver.py`](src/diff_renewal/laplace_solver.py) | Proposition 5 (`Talbot-DRN` & `Frailty-DRN`) | `weideman_talbot_contour`, `hyper_erlang_aged_phases_and_log_surv`, `solve_renewal_talbot`, `solve_frailty_renewal_talbot`, `solve_coxian_hyper_talbot`, `laplace_schur_implicit_solve` |
-| [`mean_field.py`](src/diff_renewal/mean_field.py) | Proposition 4 (`MeanFieldDRN`) | `solve_mean_field_renewal`, `seicr_mean_field_predict`, `simulate_interacting_seicr_gillespie` |
-| [`semi_markov.py`](src/diff_renewal/semi_markov.py) | Incoming-edge lifted DRN | `build_edge_memory_hyper_generator`, `edge_memory_param_size`, `init_edge_memory_params` |
-| [`reduction.py`](src/diff_renewal/reduction.py) | Theorems 1–6 (`Pos-Sens` / `Hyper-Pos-Sens`) | `cycle_symmetry_matrices`, `make_cycle_engine`, `build_interpolatory_basis`, `make_interpolatory_engine`, `calibrate_positive_33_surrogate`, `make_positive_33_engine`, `calibrate_universal_pos_clock`, `universal_pos_clock`, `build_universal_pos_network_generator`, `build_universal_hyper_pos_network_generator`, `resolvent_sensitivity_diagnostic` |
-| [`neural_clock.py`](src/diff_renewal/neural_clock.py) | Conditional Neural Clocks | `ClockNetwork`, `init_clock_network`, `neural_clock`, `survivor_phases` |
-| [`traits.py`](src/diff_renewal/traits.py) | Trait regressions & shape JVP | `trait_mean_shape`, `endpoint_coefficients`, `moment_matched_logits`, `trait_network_probabilities` |
-| [`design.py`](src/diff_renewal/design.py) | Fisher experimental design | `a_optimal_value_gradient`, `optimize_fisher_allocation`, `largest_remainder` |
-| [`diagnostics.py`](src/diff_renewal/diagnostics.py) | Fisher & adjoint accounting | `multinomial_score_design`, `coarsened_fisher`, `efficient_fisher`, `adjoint_residual_estimate`, `adjoint_sensitivity_residual` |
-| [`memory.py`](src/diff_renewal/memory.py) | Proposition 3 (SOE memory) | `MemoryCutoff`, `fit_positive_soe`, `fixed_partition_cutoff`, `static_preserving_cutoff`, `solve_memory` |
-| [`capping.py`](src/diff_renewal/capping.py) | Phase-capping bounds | `cap_mixed_erlang`, `capped_network_tv_bound`, `capped_clock_bank_gradient_bound` |
-| [`observations.py`](src/diff_renewal/observations.py) | Snapshot likelihood | `multinomial_nll` |
-| [`baselines.py`](src/diff_renewal/baselines.py) | Neural ODE/SSM baselines | `init_population_baseline`, `predict_population_baseline`, `make_baseline_engine` (`latent_ode`, `ltc_ode`, `s4d_ode`, `neural_cme`, `mamba_ode`) |
-| [`cli.py`](src/diff_renewal/cli.py) | Diagnostic CLI | `drn-info [--check]` / `python -m diff_renewal [--check]` |
+| [`api.py`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/src/diff_renewal/api.py) | High-level ergonomic API | `RenewalNetwork`, `TalbotRenewalNetwork`, `FitResult`, `ClockCompressor`, `SensitivitySeparationReport`, `calibrate_clock_compressor`, `sensitivity_separation_demo` |
+| [`phase_type.py`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/src/diff_renewal/phase_type.py) | Mixed-Erlang &amp; Coxian clocks | `erlang_generator`, `coxian_generator`, `smooth_erlang_logits`, `mixed_erlang_components`, `mixed_erlang_moments`, `phase_type_dynamics` |
+| [`renewal.py`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/src/diff_renewal/renewal.py) | Sequential chain solver | `solve_erlang_chain` |
+| [`race.py`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/src/diff_renewal/race.py) | Propositions 1 &amp; 2 | `mixed_erlang_race`, `hyper_erlang_race`, `compact_network_state_size`, `hyper_race_state_size`, `solve_compact_renewal_network` |
+| [`network.py`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/src/diff_renewal/network.py) | Reference <i>K</i><sup><i>d</i></sup> tensor solver | `network_layout`, `network_state_size`, `solve_renewal_network` |
+| [`sparse_network.py`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/src/diff_renewal/sparse_network.py) | Matrix-free <i>O</i>(<i>V</i> + <i>KE</i>) `SparseDRN` | `compile_sparse_regular_network`, `apply_sparse_generator`, `solve_sparse_renewal_network` |
+| [`laplace_solver.py`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/src/diff_renewal/laplace_solver.py) | Proposition 5 (`Talbot-DRN` &amp; `Frailty-DRN`) | `weideman_talbot_contour`, `hyper_erlang_aged_phases_and_log_surv`, `solve_renewal_talbot`, `solve_frailty_renewal_talbot`, `solve_coxian_hyper_talbot`, `laplace_schur_implicit_solve` |
+| [`mean_field.py`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/src/diff_renewal/mean_field.py) | Proposition 4 (`MeanFieldDRN`) | `solve_mean_field_renewal`, `seicr_mean_field_predict`, `simulate_interacting_seicr_gillespie` |
+| [`semi_markov.py`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/src/diff_renewal/semi_markov.py) | Incoming-edge lifted DRN | `build_edge_memory_hyper_generator`, `edge_memory_param_size`, `init_edge_memory_params` |
+| [`reduction.py`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/src/diff_renewal/reduction.py) | Theorems 1–6 (`Pos-Sens` / `Hyper-Pos-Sens`) | `cycle_symmetry_matrices`, `make_cycle_engine`, `build_interpolatory_basis`, `make_interpolatory_engine`, `calibrate_positive_33_surrogate`, `make_positive_33_engine`, `calibrate_universal_pos_clock`, `universal_pos_clock`, `build_universal_pos_network_generator`, `build_universal_hyper_pos_network_generator`, `resolvent_sensitivity_diagnostic` |
+| [`neural_clock.py`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/src/diff_renewal/neural_clock.py) | Conditional Neural Clocks | `ClockNetwork`, `init_clock_network`, `neural_clock`, `survivor_phases` |
+| [`traits.py`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/src/diff_renewal/traits.py) | Trait regressions &amp; shape JVP | `trait_mean_shape`, `endpoint_coefficients`, `moment_matched_logits`, `trait_network_probabilities` |
+| [`design.py`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/src/diff_renewal/design.py) | Fisher experimental design | `a_optimal_value_gradient`, `optimize_fisher_allocation`, `largest_remainder` |
+| [`diagnostics.py`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/src/diff_renewal/diagnostics.py) | Fisher &amp; adjoint accounting | `multinomial_score_design`, `coarsened_fisher`, `efficient_fisher`, `adjoint_residual_estimate`, `adjoint_sensitivity_residual` |
+| [`memory.py`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/src/diff_renewal/memory.py) | Proposition 3 (SOE memory) | `MemoryCutoff`, `fit_positive_soe`, `fixed_partition_cutoff`, `static_preserving_cutoff`, `solve_memory` |
+| [`capping.py`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/src/diff_renewal/capping.py) | Phase-capping bounds | `cap_mixed_erlang`, `capped_network_tv_bound`, `capped_clock_bank_gradient_bound` |
+| [`observations.py`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/src/diff_renewal/observations.py) | Snapshot likelihood | `multinomial_nll` |
+| [`baselines.py`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/src/diff_renewal/baselines.py) | Neural ODE/SSM baselines | `init_population_baseline`, `predict_population_baseline`, `make_baseline_engine` (`latent_ode`, `ltc_ode`, `s4d_ode`, `neural_cme`, `mamba_ode`) |
+| [`cli.py`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/src/diff_renewal/cli.py) | Diagnostic CLI | `drn-info [--check]` / `python -m diff_renewal [--check]` |
 
 ---
 
-## Reproducing Paper Experiments & Figures (`experiments/`)
+## Reproducing Paper Experiments &amp; Assets (`experiments/`)
 
-All 32 paper scripts live in [`experiments/`](experiments/) and build directly on `diff_renewal`. Use the unified dispatcher `experiments/run_suite.py`:
+All 34 scripts in [`experiments/`](https://github.com/AI-MathPhys/diff-renewal-network/tree/main/experiments) build directly on `diff_renewal`. Use the unified dispatcher `experiments/run_suite.py`:
 
 ```bash
 # List every group and script
@@ -203,10 +257,10 @@ python -m experiments.run_suite --group reproduce
 # Independent symbolic (SymPy) + float64 proof suite (Theorems 1–7, Propositions 1–5, Corollary 1)
 python -m experiments.run_suite --group verify
 
-# Rebuild all 6 publication figures (figures/) and 17 LaTeX tables (output/tables/)
+# Rebuild all 17 LaTeX tables (output/tables/) and diagnostic figure panels (output/figures/)
 python -m experiments.run_suite --group figures
 
-# Run any topic group or single experiment
+# Run any topic group
 python -m experiments.run_suite --group theory        # BT near-cancellation, real BT failure, Talbot & S4D pruning
 python -m experiments.run_suite --group compression   # 400-dataset cyclic Pos-Sens 33 benchmark
 python -m experiments.run_suite --group scaling       # Marked-race & SparseDRN scaling (up to V = 1,024)
@@ -214,61 +268,22 @@ python -m experiments.run_suite --group neural        # Multi-start Latent ODE, 
 python -m experiments.run_suite --group biology       # Hematopoiesis FACS, Sleep-EDF, E. coli, 1978 Influenza
 python -m experiments.run_suite --group systems       # IT Helpdesk, MOOC (V = 98), StackOverflow (V = 22), warm-starts
 python -m experiments.run_suite --group defi          # 183,881-window multi-pool DeFi & 2L-Mamba+M4 hybrid
-python -m experiments.run_suite --group audits        # Integrity fixes & cross-domain uniformity controls
+python -m experiments.run_suite --group audits        # Cross-domain uniformity & baseline controls
 
-# Run the full pytest test suite (unit tests, float64 FD gradient audits, API & reproducibility)
+# Run the full pytest test suite (10 test modules, 31 tests)
 pytest -q
 ```
 
-See [`REPRODUCIBILITY.md`](REPRODUCIBILITY.md) for the complete claim-by-claim, figure-by-figure, and table-by-table mapping to scripts and SHA-256 archives.
+See [`REPRODUCIBILITY.md`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) for the complete claim-by-claim, figure-by-figure (Figs. 1–5 &amp; S1–S10), and table-by-table mapping to scripts and SHA-256 archives.
 
 ---
 
-## Headline Cross-Domain Summary (`results/claim_ledger.json`)
+## Public Empirical Datasets &amp; Data-Download Script
 
-Lower is better (`KL` in nats, except DeFi binary event `NLL` / log-loss). All figures below are verified verbatim by `python -m experiments.run_suite --group reproduce`:
-
-| Domain (Task) | Metric | Full DRN | Univ. Pos-Sens | CTMC | Best Neural (age=0) | Warm-Start Best | Ratio vs. Neural |
-| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **MOOC** (*V* = 98, 0-shot ≥6h) | KL | **0.2024** | 0.2690 | 1.8756 | 1.3743 (`2L-Mamba`) | 1.1419 (`2L-Mamba`) | **6.8×** |
-| **MOOC** (Joint / 24h entry-anch.) | KL | **0.1489** (**0.3897**) | 0.1518 (0.4673) | 0.6467 (1.0851) | 0.1515 (`2L-Mamba`) / 0.4661 (`1-Hawkes`) | — | **1.02× / 1.20×** |
-| **DeFi** (BSC→Base / Δ*t* = 10m) | NLL | **0.3134** (**0.4325**) | — | 0.3592 (0.4512) | 0.3194 (`2L-Mamba`) / 0.4351 (`MLP+Age`) | — | **#1 / #1** |
-| **DeFi Hybrid** (BSC→Base, >60m) | NLL | **0.0570** (`2L-Mamba+M4`) | — | — | 0.0652 (`2L-Mamba Sigmoid`) | — | **−0.0082 nats** |
-| **IT Helpdesk** (*V* = 5, 0-shot ≥7d) | KL | **0.0397** ± .004 | 0.0468 ± .003 | 0.1556 | 0.2428 (`LTC`) | 0.0522 (`LTC`) | **6.1×** |
-| **IT Helpdesk** (Chrono / Δ*t* = 14d) | KL | **0.1341** (0.0686) | 0.1896 (**0.0434**) | 0.3381 (0.1904) | 0.5807 (`Latent ODE`) / 0.2507 (`LTC`) | — | **4.3× / 5.8×** |
-| **1978 Influenza** (Days 9–14 extrap.) | KL | **0.0168** | — | 0.0573 | 0.0393 (`Neural-CME`) | — | **2.3×** |
-| **Hematopoiesis** (Pooled / Donor D7) | KL | **0.0082** (0.1480) | 0.0102 (0.1506) | 0.0413 (0.1923) | 0.0362 (`LTC`) / **0.1434** (`Latent ODE`) | — | **4.4× / 0.97×** |
-| **Sleep-EDF** (*V* = 5, 0-shot ≥5m) | KL | **0.0622** ± .013 | 0.0875 ± .017 | 0.1111 | 0.0844 (`Neural-CME`) | 0.1115 (`Neural-CME`) | **1.36×** |
-| ***E. coli* Cycle** (*V* = 3, 0-shot) | KL | **0.0569** ± .003 | — | 0.3247 | 0.4106 (`S4D`) | — | **7.2×** |
-| **StackOverflow** (*V* = 22, neg. ctrl) | KL | 0.1319 (`Frailty`) / 0.0815 (`ME-G1`) | 0.1531 | 0.0802 | **0.0658** (`1L-Mamba`) | — | 0.50× |
-
-<p align="center">
-  <img src="figures/fig6_bt_and_largescale_networks.png" width="96%" alt="Near-cancellation balanced truncation obstruction and large-scale temporal network benchmarks"/>
-</p>
-
----
-
-## Building & Publishing the `pip` Package
-
-The repository is configured with PEP 621 metadata (`pyproject.toml`), dynamic versioning (`diff_renewal.__version__`), and PEP 561 typing (`py.typed`). The built wheel contains **only** `src/diff_renewal/` (~64 KB); `experiments/`, `results/`, `figures/`, and `manuscript/` stay outside the installed wheel.
+Raw third-party datasets are **not** bundled or redistributed in this MIT-licensed repository because they remain governed by their respective upstream licenses and terms of use. Full license terms, attribution requirements, and restrictions are documented in **[`DATA_LICENSES.md`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)** and checked by **[`experiments/fetch_data.py`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/experiments/fetch_data.py)**:
 
 ```bash
-# Build sdist (.tar.gz) and universal wheel (.whl) locally and validate metadata
-python -m build
-python -m twine check --strict dist/*
-
-# Upload to PyPI (or TestPyPI with --repository testpypi)
-python -m twine upload dist/*
-```
-
----
-
-## Public Empirical Datasets & Data-Download Script
-
-Raw third-party datasets are **not** bundled or redistributed in this MIT-licensed repository because they remain governed by their respective upstream licenses and terms of use. Full license terms, attribution requirements, and restrictions are documented in **[`DATA_LICENSES.md`](DATA_LICENSES.md)** and checked by **[`experiments/fetch_data.py`](experiments/fetch_data.py)**:
-
-```bash
-# Inspect all 12 datasets, sizes, access tiers, and verified upstream licenses
+# Inspect all 12 datasets, sizes, access tiers, and upstream licenses
 python -m experiments.fetch_data --list
 python -m experiments.fetch_data --licenses
 
@@ -282,11 +297,11 @@ python -m experiments.fetch_data --all-auto --accept-licenses
 eval "$(python -m experiments.fetch_data --env)"
 ```
 
-> **Note on PhysioNet & restricted datasets:** Both PhysioNet datasets (`sleep-edfx` v1.0.0 and `bidsleep-dataset` v1.0.1) are **Open Access** (no credentialed DUA required) under **ODC-By 1.0** (attribution required; only tiny sleep-stage annotation files are fetched, never multi-GB raw PSG waveforms). By contrast, **Hematopoiesis FACS** (Bast et al., 2021) is under **CC BY-NC-ND 4.0** (no `LICENSE` file in its GitHub repo), ***E. coli* Si et al. (2019)** is under the non-commercial **Elsevier Open-Access User License v1.0** (manual download only), **IT Helpdesk** carries the fallback **4TU General Terms of Use**, and **MOOC** carries no explicit open license. `experiments/fetch_data.py` refuses to download any external dataset without `--accept-licenses`.
+> **Note on PhysioNet &amp; restricted datasets:** Both PhysioNet datasets (`sleep-edfx` v1.0.0 and `bidsleep-dataset` v1.0.1) are **Open Access** (no credentialed DUA required) under **ODC-By 1.0** (attribution required; only small sleep-stage annotation files are fetched, never multi-GB raw PSG waveforms). By contrast, **Hematopoiesis FACS** (Bast et al., 2021) carries **CC BY-NC-ND 4.0** (no `LICENSE` file in its GitHub repo), ***E. coli* Si et al. (2019)** carries the non-commercial **Elsevier Open-Access User License v1.0** (manual download only), **IT Helpdesk** carries the fallback **4TU General Terms of Use**, and **MOOC** carries no explicit open license. `experiments/fetch_data.py` refuses to download any external dataset without `--accept-licenses`.
 
 - **MOOC Student Interaction Network (*V* = 98):** 7,047 students, 411,749 interactions, 1,355 sparse edges (Kumar et al., *KDD*, 2019) — *no explicit license specified (academic/research release)*.
-- **StackOverflow Badge Awards (*V* = 22):** 2,203 users, 142,777 badge events, official EasyTPP splits (Mei & Eisner, *NeurIPS*, 2017) — *Apache-2.0 packaging; underlying Stack Exchange dump CC BY-SA*.
-- **Multi-Chain DeFi Quiet-Pool Panels (BSC & Base, Jan–Jul 2025):** 16 panels across 35 pools, 183,881 windows (`164,376` test windows), SHA-256 pinned in `results/archived/r7_defi_neural_clock.json` — *public EVM logs + Binance reference prices (subject to Binance Terms)*.
+- **StackOverflow Badge Awards (*V* = 22):** 2,203 users, 142,777 badge events, official EasyTPP splits (Mei &amp; Eisner, *NeurIPS*, 2017) — *Apache-2.0 packaging; underlying Stack Exchange dump CC BY-SA*.
+- **Multi-Chain DeFi Quiet-Pool Panels (BSC &amp; Base, Jan–Jul 2025):** 16 panels across 35 pools, 183,881 windows (`164,376` test windows), SHA-256 pinned in `results/archived/r7_defi_neural_clock.json` — *public EVM logs + Binance reference prices (subject to Binance Terms)*.
 - **IT Helpdesk Event Log (*V* = 5):** 4,576 tickets, MD5 `a91d74377c55be5cbdfda05dae69db30` (Polato, 4TU.ResearchData, 2017; DOI `10.4121/uuid:0c60edf1-6f83-4e75-9367-4c63b3e9d5bb`) — *4TU General Terms of Use*.
 - **1978 English Boarding School Influenza Outbreak:** Daily prevalence counts, *N* = 763 boys over 14 days (Anonymous, *BMJ*, 1978) — *built-in factual historical count table*.
 - **Human Hematopoiesis FACS (*V* = 7):** 78 samples across 10 bone-marrow donors over Days 1–7 (Bast et al., *iScience*, 2021) — *CC BY-NC-ND 4.0 article; no repo LICENSE (non-commercial)*.
@@ -296,12 +311,27 @@ eval "$(python -m experiments.fetch_data --env)"
 
 ---
 
+## Building &amp; Publishing the `pip` Package
+
+The repository uses PEP 621 metadata (`pyproject.toml`), dynamic versioning (`diff_renewal.__version__`), and PEP 561 typing (`py.typed`). The built wheel contains **only** `src/diff_renewal/` (~64 KB); `experiments/`, `results/`, `figures/`, and `manuscript/` stay outside the installed wheel.
+
+```bash
+# Build sdist (.tar.gz) and universal wheel (.whl) and validate metadata
+python -m build
+python -m twine check --strict dist/*
+
+# Upload to PyPI (or TestPyPI with --repository testpypi)
+python -m twine upload dist/*
+```
+
+---
+
 ## Repository Structure
 
 ```text
 diff-renewal-network/
 ├── src/diff_renewal/       # Standalone JAX/Diffrax pip library (19 modules + py.typed)
-├── experiments/            # Paper experiments, proof verifier, asset builders & run_suite.py
+├── experiments/            # Paper experiments, data fetcher, proof verifier & run_suite.py
 │   ├── theory/             # Theorem 6 BT separation, real BT failure, Prop. 5 Talbot & Cor. 1 S4D
 │   ├── compression/        # 400-dataset Pos-Sens 33 calibration & parameter recovery
 │   ├── scaling/            # Marked-race & SparseDRN scaling up to V = 1,024 nodes
@@ -309,15 +339,15 @@ diff-renewal-network/
 │   ├── biology/            # Hematopoiesis FACS, Sleep-EDF, E. coli & 1978 Influenza
 │   ├── systems/            # IT Helpdesk, MOOC (V = 98), StackOverflow (V = 22) & warm-starts
 │   ├── defi/               # 183,881-window multi-pool DeFi & 2L-Mamba+M4 hybrid
-│   └── audits/             # Integrity fixes & cross-domain uniformity controls
+│   └── audits/             # Cross-domain uniformity & baseline controls
 ├── examples/               # 4 standalone runnable library quickstarts
-├── tests/                  # Pytest unit, float64 gradient-audit, API & reproducibility suite
+├── tests/                  # Pytest unit, float64 gradient, API, fetcher & reproducibility suite (31 tests)
 ├── results/                # manifest.json, claim_ledger.json, theory_verification.json & 46 archives
-├── figures/                # 6 publication figures (PDF / PNG / SVG)
+├── figures/                # 5 main (PNG/PDF) + 10 supplementary (PDF) manuscript figures
 ├── output/tables/          # 17 generated LaTeX benchmark tables (.tex)
-├── manuscript/             # Compiled manuscript PDF snapshot
+├── manuscript/             # Compiled 53-page manuscript PDF snapshot
 ├── CITATION.cff            # Structured software/paper citation metadata
-├── DATA_LICENSES.md        # Verified upstream dataset licenses, PhysioNet & NC notes
+├── DATA_LICENSES.md        # Upstream dataset licenses, PhysioNet & non-commercial notes
 ├── REPRODUCIBILITY.md      # Complete claim/figure/table-to-script-and-archive map
 ├── pyproject.toml          # PEP 621 pip package definition
 └── LICENSE                 # MIT License
@@ -338,8 +368,8 @@ If you use `diff-renewal-network` or reproduce results from the manuscript, plea
 }
 ```
 
-Machine-readable citation metadata is also provided in [`CITATION.cff`](CITATION.cff).
+Machine-readable citation metadata is also provided in [`CITATION.cff`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/CITATION.cff).
 
 ## License
 
-Released under the [MIT License](LICENSE).
+Released under the [MIT License](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/LICENSE).

@@ -1,6 +1,6 @@
 # Reproducibility Guide & Artifact-to-Paper Map
 
-This document maps every theoretical claim (**Theorems 1–7, Propositions 1–5, Corollary 1**), main publication figure (**Figures 1–6**), and LaTeX benchmark table (**Tables 1–4, A1–A13**) to its executable script under `experiments/` and its SHA-256-verified archive under `results/archived/`.
+This document maps every theoretical claim (**Theorems 1–7, Propositions 1–5, Corollary 1**), main & supplementary publication figure (**Figures 1–5, Supplementary Figures S1–S10**), and LaTeX benchmark table (**Tables 1–4, A1–A13**) to its executable script under `experiments/` and its SHA-256-verified archive under `results/archived/`.
 
 All 46 archived JSON checksums are recorded in [`results/manifest.json`](results/manifest.json) and verified automatically by:
 
@@ -42,22 +42,23 @@ python -m experiments.run_suite --group verify
 
 ---
 
-## 2. Publication Figures (`experiments/build_paper_assets.py`)
+## 2. Publication Figures (`figures/`) & LaTeX Tables (`experiments/build_paper_assets.py`)
 
-Rebuild all 6 figures (`PDF`, `PNG`, `SVG` in `figures/`) and 17 LaTeX tables (`output/tables/`):
+`figures/` contains the 5 main manuscript figures (`Figure_1_DRN.png`, `Figure_2_sensitivity_aware_compression.{pdf,png}`, `Fig3_scalable_inference.{pdf,png}`, `Fig4_neural_renewal_transfer.{pdf,png}`, `Fig5_real_world_memory.{pdf,png}`) and 10 supplementary vector figures (`FigS1`–`FigS10`). To rebuild all 17 LaTeX tables (`output/tables/`) and compact programmatic diagnostic panels (`output/figures/`):
 
 ```bash
 python -m experiments.run_suite --group figures
 ```
 
-| Asset | File | Source Archives (`results/archived/`) |
+| Main Figure | File (`figures/...`) | Primary Source Archives (`results/archived/`) |
 | :--- | :--- | :--- |
-| **Figure 1** | `figures/fig1_architecture_and_separation.{pdf,png,svg}` | Exact analytical replay (`expm_frechet` on 48-vs-33 Erlang-16 cycle) |
-| **Figure 2** | `figures/fig2_compression_and_sensitivity.{pdf,png,svg}` | `evidence.json`, `sensitivity_evidence.json`, `positive_sensitivity_summary.json`, `r6_integrity_fixes.json` |
-| **Figure 3** | `figures/fig3_stemcells_and_fisher_benchmark.{pdf,png,svg}` | `stem_cells_pilot.json`, `trainable_ph_stem_cells.json`, `evidence.json`, `fisher_full_cohort_analysis.json`, `graph_scaling_summary.json` |
-| **Figure 4** | `figures/fig4_neural_clocks_and_transfer.{pdf,png,svg}` | `neural_memory_summary.json`, `neural_memory_pulse.json`, `modern_neural_baselines.json`, `r7_mamba_thp_baselines.json`, `renewal_transfer_summary.json` |
-| **Figure 5** | `figures/fig5_persistence_and_sleep_calibration.{pdf,png,svg}` | `real_visit_memory.json`, `real_visit_carry.json`, `n2_fisher_recordings_compact.json`, `n2_scorer_pooling.json` |
-| **Figure 6** | `figures/fig6_bt_and_largescale_networks.{pdf,png,svg}` | `r7_theory_bt_separation.json`, `r8_real_bt_failure.json`, `r8_temporal_networks_upgraded.json`, `r8_defi_upgraded.json`, `r10_theory_talbot_and_ssm_pruning.json` |
+| **Figure 1** | `Figure_1_DRN.png` | Exact analytical replay (`expm_frechet` on 48-vs-33 Erlang-16 cycle) |
+| **Figure 2** | `Figure_2_sensitivity_aware_compression.{pdf,png}` | `r7_theory_bt_separation.json`, `r10_theory_talbot_and_ssm_pruning.json`, `evidence.json`, `sensitivity_evidence.json`, `positive_sensitivity_summary.json`, `r6_integrity_fixes.json` |
+| **Figure 3** | `Fig3_scalable_inference.{pdf,png}` | `graph_scaling_summary.json`, `sparse_large_graph_scaling.json`, `fisher_full_cohort_analysis.json`, `hematopoiesis_branching_summary.json`, `hematopoiesis_donor_extrap.json` |
+| **Figure 4** | `Fig4_neural_renewal_transfer.{pdf,png}` | `neural_memory_summary.json`, `neural_memory_pulse.json`, `modern_neural_baselines.json`, `r7_mamba_thp_baselines.json`, `renewal_transfer_summary.json` |
+| **Figure 5** | `Fig5_real_world_memory.{pdf,png}` | `r8_temporal_networks_upgraded.json`, `r10_zeroshot_warmstart_and_bootstraps.json`, `helpdesk_systems_summary.json`, `real_visit_memory.json`, `mean_field_epidemic_summary.json`, `r8_defi_upgraded.json`, `r10_defi_mamba_clock.json` |
+
+Supplementary vector PDFs in `figures/`: `FigS1_clock_calibration.pdf`, `FigS2_exact_race_compilation.pdf`, `FigS3_compression_controls.pdf`, `FigS4_near_cancellation_robustness.pdf`, `FigS5_scalability_and_stiffness.pdf`, `FigS6_fisher_experimental_design.pdf`, `FigS7_neural_clock_ablations.pdf`, `FigS8_biological_dynamics.pdf`, `FigS9_temporal_transfer_controls.pdf`, `FigS10_financial_transfer.pdf`.
 
 ---
 
@@ -113,6 +114,7 @@ pytest -q
 | `tests/test_positive_reduction_and_baselines.py` | `Pos-Sens 33`, universal positive clock, and continuous-time neural baselines |
 | `tests/test_reduction_and_theory.py` | Symmetry reduction, two-sided Laplace interpolation, and resolvent diagnostics |
 | `tests/test_traits_and_design.py` | Custom-JVP shape matching, trait regressions, and convex A-optimal Fisher allocation |
+| `tests/test_fetch_data.py` | Offline license-gate, registry completeness, 16-panel DeFi manifest, and CLI tests for `experiments/fetch_data.py` |
 | `tests/test_paper_reproducibility.py` | End-to-end execution of `experiments/reproduce_all.py` verifying all 46 SHA-256 archives & headline bounds |
 
 ---

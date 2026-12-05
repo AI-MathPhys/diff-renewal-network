@@ -14,7 +14,7 @@ python -m experiments.run_suite --group reproduce
 # Full independent symbolic (SymPy) + float64 proof suite (Theorems 1–7, Propositions 1–5, Corollary 1)
 python -m experiments.run_suite --group verify
 
-# Rebuild all 6 publication figures (figures/*.pdf|png|svg) and 17 LaTeX tables (output/tables/*.tex)
+# Rebuild all 17 LaTeX tables (output/tables/*.tex) and diagnostic figure panels
 python -m experiments.run_suite --group figures
 
 # Run a single topic group or single script
@@ -31,7 +31,7 @@ python -m experiments.run_suite --script biology/run_influenza_mean_field.py
 | `reproduce_all.py` | SHA-256 audit of all 46 archived JSONs + Erlang-16 & stem-cell deterministic replays |
 | `fetch_data.py` | License-aware, checksum-verified downloader for all public empirical datasets (see [`../DATA_LICENSES.md`](../DATA_LICENSES.md)) |
 | `verify_theory.py` | Symbolic & numerical verification of Theorems 1–7, Propositions 1–5, and Corollary 1 |
-| `build_paper_assets.py` | Deterministic generator for Figures 1–6 (`PDF`/`PNG`/`SVG`) and Tables 1–4, A1–A13 (`.tex`) |
+| `build_paper_assets.py` | Deterministic generator for diagnostic figure panels (`PDF`/`PNG`/`SVG`) and Tables 1–4, A1–A13 (`.tex`) |
 | `run_suite.py` | Unified CLI dispatcher across all experiment groups |
 | `theory/` | Theorem 6 balanced-truncation near-cancellation, real-network BT failure, Prop. 5 Talbot scaling & Cor. 1 S4D pruning |
 | `compression/` | 400-dataset cyclic `Pos-Sens 33` calibration & parameter-recovery suite |
