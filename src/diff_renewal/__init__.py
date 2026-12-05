@@ -9,7 +9,7 @@ clocks, nonlinear mean-field renewal ODEs, matrix-free sparse graph solvers,
 conditional neural clocks, and differentiable A-optimal Fisher design.
 """
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 from .api import (
     ClockCompressor,

@@ -1,6 +1,7 @@
 # Differentiable Renewal Networks (`diff-renewal-network`)
 
 [![PyPI](https://img.shields.io/pypi/v/diff-renewal-network.svg)](https://pypi.org/project/diff-renewal-network/)
+[![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24872996.svg)](https://doi.org/10.5281/zenodo.24872996)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/pyproject.toml)
 [![JAX + Diffrax](https://img.shields.io/badge/backend-JAX%20%2F%20Diffrax-orange.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/pyproject.toml)
@@ -9,7 +10,7 @@
 Python library (`diff-renewal-network`) built on **JAX**, **Diffrax**, **NumPy**, and **SciPy** for modeling, differentiating, compressing, and inferring non-Markovian renewal and semi-Markov networks from population snapshots. Includes the complete experimental suite (`experiments/`), 46 SHA-256-verified result archives (`results/`), publication figures (`figures/`), and 17 LaTeX tables (`output/tables/`) accompanying:
 
 > **Differentiable renewal networks: when predictive minimality fails parameter learning**  
-> Aurélien Pélissier · [Manuscript PDF (53 pp.)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf) · [Reproducibility Map](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) · [Dataset Licenses](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)
+> Aurélien Pélissier · [Manuscript PDF (53 pp.)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf) · [Zenodo Archive (`10.5281/zenodo.24872996`)](https://doi.org/10.5281/zenodo.24872996) · [Reproducibility Map](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) · [Dataset Licenses](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/AI-MathPhys/diff-renewal-network/main/figures/Figure_1_DRN.png" width="92%" alt="Figure 1: Differentiable renewal networks separate prediction from parameter learning"/>
@@ -297,6 +298,7 @@ diff-renewal-network/
   title   = {Differentiable renewal networks: when predictive minimality fails parameter learning},
   author  = {P{\'e}lissier, Aur{\'e}lien},
   year    = {2026},
+  doi     = {10.5281/zenodo.24872996},
   url     = {https://github.com/AI-MathPhys/diff-renewal-network}
 }
 ```
