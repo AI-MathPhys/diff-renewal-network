@@ -6,7 +6,7 @@ List all registered paper experiments and groups::
 
     python -m experiments.run_suite --list
 
-Verify all 46 SHA-256 archived JSONs + deterministic theorem/pilot replays (~2 s)::
+Verify all 51 SHA-256 archived JSONs + deterministic theorem/pilot replays (~2 s)::
 
     python -m experiments.run_suite --group reproduce
 
@@ -14,7 +14,7 @@ Run full symbolic + float64 proof verification (Theorems 1-7, Props. 1-5, Cor. 1
 
     python -m experiments.run_suite --group verify
 
-Rebuild all 6 publication figures (PDF/PNG/SVG) and 17 LaTeX tables::
+Rebuild all publication figures (PDF/PNG/SVG) and LaTeX tables::
 
     python -m experiments.run_suite --group figures
 
@@ -35,21 +35,24 @@ REPO_ROOT = EXP_ROOT.parent
 
 GROUPS: dict[str, list[tuple[str, str]]] = {
     "reproduce": [
-        ("reproduce_all.py", "Verify all 46 SHA-256 archives + replay Erlang-16 & stem-cell claims (~2 s)"),
+        ("reproduce_all.py", "Verify all 51 SHA-256 archives + replay Erlang-16 & stem-cell claims (~2 s)"),
     ],
     "verify": [
         ("verify_theory.py", "Independent SymPy + float64 JAX/SciPy proof suite (Thms. 1-7, Props. 1-5, Cor. 1)"),
     ],
     "figures": [
-        ("build_paper_assets.py", "Rebuild all 6 publication figures (figures/) and 17 LaTeX tables (output/tables/)"),
+        ("build_paper_assets.py", "Rebuild base paper figures (figures/) and 17 LaTeX tables (output/tables/)"),
+        ("build_nmi_figures.py", "Rebuild 4-figure main manuscript layout, Figs. S11-S13, and Tables A14-A17"),
     ],
     "theory": [
         ("theory/run_bt_separation.py", "Theorem 6 near-cancellation balanced-truncation sweeps (K=3,4,6 & het [4,3,3])"),
         ("theory/run_real_bt_failure.py", "Real-network BT vs. Universal Pos-Sens on Hematopoiesis & IT Helpdesk"),
         ("theory/run_talbot_and_ssm_pruning.py", "Prop. 5 Talbot stiffness/crossover & Cor. 1 diagonal S4D pruning"),
+        ("theory/run_ssm_adaptation_benchmark.py", "Trained 24-mode (48-state) S4D pruning & regime-shift adaptation (10 seeds)"),
     ],
     "compression": [
         ("compression/run_positive_sensitivity.py", "400-dataset cyclic Pos-Sens 33 calibration & recovery benchmark"),
+        ("compression/run_possens_multiscale_benchmark.py", "Multiscale two-rate Hyper-Erlang compression (D=63->27, 30 paired datasets)"),
     ],
     "scaling": [
         ("scaling/run_graph_scaling.py", "Marked-race state/gradient scaling + high-dim Gamma recovery (V=4,8,12)"),
@@ -61,11 +64,14 @@ GROUPS: dict[str, list[tuple[str, str]]] = {
         ("neural_clocks/run_modern_baselines.py", "3-start Latent ODE, LTC, S4D baselines on 10 paired seeds (PH & Lognormal)"),
         ("neural_clocks/run_neural_cme.py", "3-start Time-Inhomogeneous Neural-CME baseline"),
         ("neural_clocks/run_mamba_and_thp.py", "Selective-SSM (Mamba) & Transformer Hawkes Process (THP) baselines"),
+        ("neural_clocks/run_neural_semi_markov_baselines.py", "Matched neural/Weibull/lognormal Volterra semi-Markov baselines + Talbot scaling"),
     ],
     "biology": [
         ("biology/run_hematopoiesis.py", "Human hematopoiesis FACS 7-node branching benchmark (Bast et al., 2021)"),
         ("biology/run_hematopoiesis_donor_extrap.py", "Strict 5-fold donor-held-out Day-6/7 extrapolation"),
         ("biology/run_sleep_continuous.py", "Continuous E. coli cycle & 5-node Sleep-EDF benchmarks"),
+        ("biology/run_ecoli_mechanism_validation.py", "E. coli & Sleep-EDF longitudinal PDF/survival/hazard validation, sparsity & LOTO"),
+        ("biology/run_bio_uncertainty_and_proliferation.py", "Biological bootstrap 95% CIs & growth-aware birth-transition hematopoiesis DRN"),
         ("biology/run_sleep_edge_memory.py", "EdgeMemoryHyperDRN on Sleep-EDF (75 subjects, 5-fold CV)"),
         ("biology/run_sleep_extended.py", "Extended Sleep-EDF baselines (Universal Pos-Sens, LTC, S4D)"),
         ("biology/run_influenza_mean_field.py", "1978 Influenza MeanFieldDRN + Kurtz finite-M convergence"),

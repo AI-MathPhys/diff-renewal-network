@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this software or reproduce results from the paper, please cite the work below."
-title: "Differentiable renewal networks: when predictive minimality fails parameter learning"
+title: "Differentiable renewal networks for learning interpretable non-Markovian dynamics"
 type: software
 authors:
   - family-names: "Pélissier"
@@ -14,7 +14,7 @@ doi: "10.5281/zenodo.24872996"
 date-released: "2026-12-05"
 preferred-citation:
   type: article
-  title: "Differentiable renewal networks: when predictive minimality fails parameter learning"
+  title: "Differentiable renewal networks for learning interpretable non-Markovian dynamics"
   authors:
     - family-names: "Pélissier"
       given-names: "Aurélien"

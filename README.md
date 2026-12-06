@@ -7,16 +7,16 @@
 [![JAX + Diffrax](https://img.shields.io/badge/backend-JAX%20%2F%20Diffrax-orange.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/pyproject.toml)
 [![Manuscript](https://img.shields.io/badge/Manuscript-PDF-red.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf)
 
-Python library (`diff-renewal-network`) built on **JAX**, **Diffrax**, **NumPy**, and **SciPy** for modeling, differentiating, compressing, and inferring non-Markovian renewal and semi-Markov networks from population snapshots. Includes the complete experimental suite (`experiments/`), 46 SHA-256-verified result archives (`results/`), publication figures (`figures/`), and 17 LaTeX tables (`output/tables/`) accompanying:
+Python library (`diff-renewal-network`) built on **JAX**, **Diffrax**, **NumPy**, and **SciPy** for modeling, differentiating, compressing, and inferring non-Markovian renewal and semi-Markov networks from population snapshots. Includes the complete experimental suite (`experiments/`, 40 scripts), 51 SHA-256-verified result archives (`results/`), publication figures (`figures/`), and 21 LaTeX tables (`output/tables/`) accompanying:
 
-> **Differentiable renewal networks: when predictive minimality fails parameter learning**  
-> Aurélien Pélissier · [Manuscript PDF (53 pp.)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf) · [Zenodo Archive (`10.5281/zenodo.24872996`)](https://doi.org/10.5281/zenodo.24872996) · [Reproducibility Map](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) · [Dataset Licenses](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)
+> **Differentiable renewal networks for learning interpretable non-Markovian dynamics**  
+> Aurélien Pélissier · [Manuscript PDF (59 pp.)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf) · [Zenodo Archive (`10.5281/zenodo.24872996`)](https://doi.org/10.5281/zenodo.24872996) · [Reproducibility Map](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) · [Dataset Licenses](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/AI-MathPhys/diff-renewal-network/main/figures/Figure_1_DRN.png" width="92%" alt="Figure 1: Differentiable renewal networks separate prediction from parameter learning"/>
+  <img src="https://raw.githubusercontent.com/AI-MathPhys/diff-renewal-network/main/figures/Fig1_nmi_architecture.png" width="94%" alt="Figure 1: Differentiable renewal networks learn interpretable non-Markovian dynamics"/>
 </p>
 
-*Figure 1 — Differentiable renewal networks encode waiting-time memory via latent exponential stages inside a probability-conserving master equation (**a**–**c**). On a symmetric 3-state Erlang-16 cycle (**d**), 15 shared modes cancel from every observable occupation trajectory (48 → 33 states, error &lt; 10<sup>−12</sup>), yet perturbing a single clock restores all 15 canceled poles in the parameter sensitivity transfer (**e**–**f**). All 5 main figures and 10 supplementary figures are available in [`figures/`](https://github.com/AI-MathPhys/diff-renewal-network/tree/main/figures).*
+*Figure 1 — Differentiable renewal networks encode residence-age memory via learnable phase-type clocks (**a**–**b**) inside a probability-conserving master equation fitted end-to-end from population snapshots (**c**), supporting analytical age conditioning, mid-visit interventions (**d**), and distinct within-visit, incoming-edge, and persistent-speed memory mechanisms (**e**). All 4 main figures (`Fig1_nmi_*`–`Fig4_nmi_*`) and 13 supplementary figures (`FigS1`–`FigS13`) are available in [`figures/`](https://github.com/AI-MathPhys/diff-renewal-network/tree/main/figures).*
 
 ---
 
@@ -192,13 +192,13 @@ All 34 scripts in [`experiments/`](https://github.com/AI-MathPhys/diff-renewal-n
 ### Step 1 — Verify Archived Claims, Proofs &amp; Unit Tests (No Downloads Required)
 
 ```bash
-# Fast (<3 s): verify all 46 SHA-256 archived JSONs + deterministic replays -> results/claim_ledger.json
+# Fast (<3 s): verify all 51 SHA-256 archived JSONs + deterministic replays -> results/claim_ledger.json
 python -m experiments.run_suite --group reproduce
 
 # Symbolic (SymPy) + float64 proof suite (Theorems 1–7, Propositions 1–5, Corollary 1)
 python -m experiments.run_suite --group verify
 
-# Rebuild all 17 LaTeX tables (output/tables/) and diagnostic panels (output/figures/)
+# Rebuild publication figures (figures/) and all 21 LaTeX tables (output/tables/)
 python -m experiments.run_suite --group figures
 
 # Run the full test suite (10 test modules, 31 tests)
@@ -233,13 +233,13 @@ eval "$(python -m experiments.fetch_data --env)"
 python -m experiments.run_suite --list
 
 # Run by topic group
-python -m experiments.run_suite --group theory        # BT near-cancellation, real BT failure, Talbot & S4D pruning
-python -m experiments.run_suite --group compression   # 400-dataset cyclic Pos-Sens 33 benchmark (Fig. 2)
+python -m experiments.run_suite --group theory        # BT near-cancellation, real BT failure, Talbot & trained 24-mode S4D pruning
+python -m experiments.run_suite --group compression   # 400-dataset cyclic Pos-Sens 33 & multiscale D=63->27 benchmarks (Fig. 2)
 python -m experiments.run_suite --group scaling       # Marked-race & SparseDRN scaling to V = 1,024 (Fig. 3)
-python -m experiments.run_suite --group neural        # Conditional neural clocks vs. Mamba/S4D/LTC/Latent ODE (Fig. 4)
-python -m experiments.run_suite --group biology       # Hematopoiesis FACS, Sleep-EDF, E. coli, 1978 Influenza (Figs. 3 & 5)
-python -m experiments.run_suite --group systems       # IT Helpdesk, MOOC (V = 98), StackOverflow (V = 22), warm-starts (Fig. 5)
-python -m experiments.run_suite --group defi          # 183,881-window multi-pool DeFi & 2L-Mamba+M4 hybrid (Fig. 5)
+python -m experiments.run_suite --group neural        # Conditional neural clocks vs. Volterra semi-Markov & Mamba/S4D/LTC/ODE (Fig. 3)
+python -m experiments.run_suite --group biology       # E. coli longitudinal validation, hematopoiesis UQ/growth, Sleep-EDF, Influenza (Fig. 4)
+python -m experiments.run_suite --group systems       # IT Helpdesk, MOOC (V = 98), StackOverflow (V = 22), warm-starts (Fig. 4)
+python -m experiments.run_suite --group defi          # 183,881-window multi-pool DeFi & 2L-Mamba+M4 hybrid (Fig. S10)
 python -m experiments.run_suite --group audits        # Cross-domain uniformity & baseline controls
 
 # Or run a single script
@@ -275,13 +275,13 @@ Lower is better (`KL` in nats; DeFi binary event `NLL`). All values are verified
 ```text
 diff-renewal-network/
 ├── src/diff_renewal/       # Core JAX/Diffrax library (19 modules + py.typed)
-├── experiments/            # 34 scripts: benchmarks, fetch_data.py, verify_theory.py, run_suite.py
+├── experiments/            # 40 scripts: benchmarks, fetch_data.py, verify_theory.py, run_suite.py
 ├── examples/               # 4 runnable library quickstarts
 ├── tests/                  # Pytest unit, float64 gradient, API, fetcher & reproducibility suite (31 tests)
-├── results/                # manifest.json, claim_ledger.json, theory_verification.json & 46 archives
-├── figures/                # 5 main (PNG/PDF) + 10 supplementary (PDF) manuscript figures
-├── output/tables/          # 17 generated LaTeX benchmark tables (.tex)
-├── manuscript/             # Compiled 53-page manuscript PDF snapshot
+├── results/                # manifest.json, claim_ledger.json, theory_verification.json & 51 archives
+├── figures/                # 4 main (`Fig1_nmi_*`–`Fig4_nmi_*`) + 13 supplementary (`FigS1`–`FigS13`) figures
+├── output/tables/          # 21 generated LaTeX benchmark tables (.tex)
+├── manuscript/             # Compiled 59-page manuscript PDF snapshot
 ├── CITATION.cff            # Structured citation metadata
 ├── DATA_LICENSES.md        # Upstream dataset licenses, DOIs & terms of use
 ├── REPRODUCIBILITY.md      # Complete claim/figure/table-to-script-and-archive map
@@ -295,7 +295,7 @@ diff-renewal-network/
 
 ```bibtex
 @article{pelissier2026drn,
-  title   = {Differentiable renewal networks: when predictive minimality fails parameter learning},
+  title   = {Differentiable renewal networks for learning interpretable non-Markovian dynamics},
   author  = {P{\'e}lissier, Aur{\'e}lien},
   year    = {2026},
   doi     = {10.5281/zenodo.24872996},

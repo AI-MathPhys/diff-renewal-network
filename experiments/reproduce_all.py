@@ -1,7 +1,7 @@
 """Audit SHA-256 provenance and replay core Differentiable Renewal Network trajectories.
 
 Verifies:
-1. Cryptographic SHA-256 digests of all 46 archived benchmark summaries.
+1. Cryptographic SHA-256 digests of all 51 archived benchmark summaries.
 2. Live pure Erlang-16 48-vs-33 trajectory equality (< 1e-12) and rate-derivative divergence.
 3. Live JAX/Diffrax R1 mouse embryonic stem-cell (ESC -> EPI -> NPC) trajectory replay
    against the archived continuous-shape optimum (discrepancy < 1e-9).
@@ -125,6 +125,11 @@ def verify_headline_numbers() -> dict:
     r10d = json.loads((ARCH / "r10_defi_mamba_clock.json").read_text(encoding="utf-8"))
     r10w = json.loads((ARCH / "r10_zeroshot_warmstart_and_bootstraps.json").read_text(encoding="utf-8"))
     r10t = json.loads((ARCH / "r10_theory_talbot_and_ssm_pruning.json").read_text(encoding="utf-8"))
+    eco = json.loads((ARCH / "nmi_ecoli_mechanism_validation.json").read_text(encoding="utf-8"))
+    nsm = json.loads((ARCH / "nmi_neural_semi_markov_baselines.json").read_text(encoding="utf-8"))
+    ms_c = json.loads((ARCH / "nmi_possens_multiscale_compression.json").read_text(encoding="utf-8"))
+    ssm = json.loads((ARCH / "nmi_ssm_trained_adaptation.json").read_text(encoding="utf-8"))
+    bio_u = json.loads((ARCH / "nmi_bio_uncertainty_and_proliferation.json").read_text(encoding="utf-8"))
 
     # Finding 1: Compression, sensitivity interpolation, and Pos-Sens 33
     joint_primary = [sens["overall"]["primary"][m]["joint"] for m in ("full48", "sym33", "sp33", "sp18")]
@@ -393,6 +398,23 @@ def verify_headline_numbers() -> dict:
             "defi_mamba_sig_bsc2base_gt60_logloss": round(r10d["regime_c_bsc_to_base_young"]["mamba_2l_sigmoid"]["gt60"]["logloss"], 4),
             "defi_mamba_m4_base2bsc_gt60_logloss": round(r10d["regime_c_base_to_bsc_young"]["mamba_2l_m4_clock"]["gt60"]["logloss"], 4),
             "defi_mamba_sig_base2bsc_gt60_logloss": round(r10d["regime_c_base_to_bsc_young"]["mamba_2l_sigmoid"]["gt60"]["logloss"], 4),
+        },
+        "extended_validation_and_baselines": {
+            "ecoli_25c_frailty_ks": round(eco["ecoli_5fold_cv_and_bootstrap"]["25"]["frailty_drn"]["ks"]["mean"], 4),
+            "ecoli_27c_frailty_ks": round(eco["ecoli_5fold_cv_and_bootstrap"]["27"]["frailty_drn"]["ks"]["mean"], 4),
+            "ecoli_27c_frailty_shape": round(eco["ecoli_5fold_cv_and_bootstrap"]["27"]["frailty_drn"]["pred_shape"]["mean"], 2),
+            "ecoli_37c_frailty_ks": round(eco["ecoli_5fold_cv_and_bootstrap"]["37"]["frailty_drn"]["ks"]["mean"], 4),
+            "ecoli_loto_27c_frailty_ks": round(eco["ecoli_loto_transfer"]["holdout_27C"]["frailty_drn"]["ks"], 4),
+            "neural_smm_volterra_ph_bal_kl": round(nsm["studies"]["primary"]["neural_smm_volterra"]["summary"]["balanced_kl"]["median"], 5),
+            "neural_smm_volterra_ph_pulse_pp": round(nsm["studies"]["primary"]["neural_smm_volterra"]["summary"]["pulse_effect_rmse_pp"]["median"], 2),
+            "talbot_vs_volterra_v128_speedup": nsm["scaling_comparison"][-1]["speedup_talbot_over_volterra"],
+            "multiscale_possens_27_neg": ms_c["recovery_summary"]["hyper_pos_sens_27"]["early_negativity_count"],
+            "multiscale_bt_27_neg": ms_c["recovery_summary"]["balanced_trunc_27"]["early_negativity_count"],
+            "multiscale_plain_me_trunc_hits": ms_c["recovery_summary"]["plain_me_trunc_27"]["joint_success_15pct_count"],
+            "ssm_24mode_r12_hankel_postB_mse": round(ssm["full_finetune_by_budget"]["12"]["hankel_pruned"]["final_mse_B"]["median"], 5),
+            "ssm_24mode_r12_omp_postB_mse": round(ssm["full_finetune_by_budget"]["12"]["sens_omp_pruned"]["final_mse_B"]["median"], 5),
+            "hema_growth_mpp_to_mlp": round(bio_u["hematopoiesis"]["growth_aware_birth_transition_drn"]["point_p_mpp_to_mlp"], 3),
+            "influenza_k_i_point": round(bio_u["influenza_1978"]["parameters"]["k_I"]["point"], 2),
         },
     }
 

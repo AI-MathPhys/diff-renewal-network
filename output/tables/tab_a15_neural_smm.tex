@@ -1,0 +1,20 @@
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Model} & \textbf{Params} & \textbf{PH Bal.\ KL} & \textbf{PH Pulse (pp)} & \textbf{PH $\Delta F(0.5)$} & \textbf{LN Bal.\ KL} & \textbf{LN Pulse (pp)} \\
+\midrule
+\textbf{Conditional DRN} & 185 & \textbf{0.00197} & \textbf{1.54} & \textbf{6.91} & \textbf{0.00514} & \textbf{2.34} \\
+Neural-SMM (Volterra) & 181 & 0.00373 & 3.65 & 6.19 & 0.00607 & 4.30 \\
+Moment-PH DRN & 18 & 0.01095 & 2.53 & 1.19 & 0.01800 & 3.63 \\
+LogNormal-SMM (Volterra) & 24 & 0.02406 & 4.32 & 1.10 & 0.02824 & 4.91 \\
+Weibull-SMM (Volterra) & 24 & 0.06025 & 8.51 & 1.26 & 0.20058 & 11.44 \\
+Mamba (selective SSM) & 414 & 0.05232 & 7.45 & -- & 0.08871 & 11.10 \\
+LTC ODE (3-start) & 378 & 0.05644 & 7.90 & -- & 0.07000 & 7.84 \\
+\midrule
+\multicolumn{7}{@{}l}{\emph{Reverse-mode gradient latency \& state footprint: Talbot-DRN ($1000\times$ stiff, $N_{\mathrm{q}}{=}12$) vs.\ Volterra ($\Delta t{=}0.05$)}} \\
+\textbf{States $V$} & \textbf{Talbot (ms)} & \textbf{Volterra (ms)} & \textbf{Speedup} & \textbf{DRN entries} & \textbf{Volt.\ mild} & \textbf{Volt.\ $1000\times$} \\
+$V=8$ & 0.39 & 2.72 & \textbf{6.9$\times$} & 40 & 728 & 18,008 \\
+$V=32$ & 3.54 & 75.25 & \textbf{21.2$\times$} & 160 & 2,912 & 72,032 \\
+$V=64$ & 10.40 & 218.26 & \textbf{21.0$\times$} & 320 & 5,824 & 144,064 \\
+$V=128$ & 34.62 & 845.55 & \textbf{24.4$\times$} & 640 & 11,648 & 288,128 \\
+\bottomrule
+\end{tabular}

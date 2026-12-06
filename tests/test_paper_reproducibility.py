@@ -17,7 +17,7 @@ def test_reproduce_all_script():
     )
     summary = json.loads(proc.stdout)
     assert summary["status"] == "PASSED"
-    assert summary["verified_archive_files"] == 46
+    assert summary["verified_archive_files"] == 51
     assert summary["erlang16_replay"]["nominal_max_error"] < 1e-12
     assert summary["stem_cell_replay"]["abs_drift"] < 1e-8
     assert summary["headline_claims"]["mooc_v98_real_sparse_drn"]["sparse_hyper_drn_0shot_aged_kl"] < 0.35
@@ -48,3 +48,14 @@ def test_reproduce_all_script():
     assert r10["so_boot_fresh_talbot_minus_frailty_p"] == 0.0
     assert r10["defi_mamba_m4_bsc2base_gt60_logloss"] < r10["defi_mamba_sig_bsc2base_gt60_logloss"]
     assert r10["defi_mamba_m4_base2bsc_gt60_logloss"] < r10["defi_mamba_sig_base2bsc_gt60_logloss"]
+    ext = summary["headline_claims"]["extended_validation_and_baselines"]
+    assert ext["ecoli_25c_frailty_ks"] < 0.05
+    assert ext["ecoli_27c_frailty_ks"] < 0.06 and 25.0 < ext["ecoli_27c_frailty_shape"] < 30.0
+    assert ext["ecoli_37c_frailty_ks"] < 0.07
+    assert ext["neural_smm_volterra_ph_bal_kl"] > 0.003
+    assert ext["talbot_vs_volterra_v128_speedup"] > 20.0
+    assert ext["multiscale_possens_27_neg"] == 0 and ext["multiscale_bt_27_neg"] == 18
+    assert ext["multiscale_plain_me_trunc_hits"] == 0
+    assert ext["ssm_24mode_r12_omp_postB_mse"] < ext["ssm_24mode_r12_hankel_postB_mse"]
+    assert 0.70 < ext["hema_growth_mpp_to_mlp"] < 0.85
+    assert 11.5 < ext["influenza_k_i_point"] < 12.0

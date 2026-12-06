@@ -1,6 +1,6 @@
 {
   "description": "SHA-256 provenance manifest for all archived Differentiable Renewal Network benchmark summaries.",
-  "count": 46,
+  "count": 51,
   "files": {
     "results/archived/bio_influenza_r5_complete.json": {
       "bytes": 3703,
@@ -66,9 +66,41 @@
       "bytes": 50049,
       "sha256": "f5a8e73521903535f80f3dea6bce5797552239ebe3ee9db42c4f0f9b2eca0bc2"
     },
+    "results/archived/nmi_bio_uncertainty_and_proliferation.json": {
+      "bytes": 17731,
+      "sha256": "c0b341fe736f683905fe21293cdc3b87d875b3d2ae9fbc7601ca17aa6aa5000c"
+    },
+    "results/archived/nmi_ecoli_mechanism_validation.json": {
+      "bytes": 313015,
+      "sha256": "88f678d76a7dd9ede9563d1df87d90a9ef96d21851e6e3ab082314e845687d9b"
+    },
+    "results/archived/nmi_neural_semi_markov_baselines.json": {
+      "bytes": 84344,
+      "sha256": "ad3462297b79d528bb23fb4fe12e4d2283e30c3ea7fa4b8ad48e2d4252e7f130"
+    },
+    "results/archived/nmi_possens_multiscale_compression.json": {
+      "bytes": 105176,
+      "sha256": "168aaac5c62a66146a4dfee4e89734ea6205e2efae22a2db3eb557e7de1b2d3e"
+    },
+    "results/archived/nmi_ssm_trained_adaptation.json": {
+      "bytes": 83282,
+      "sha256": "09a7d68b988d2604d0ee318701035983a34c8e9c5c5d58139b1b40282599dc00"
+    },
     "results/archived/positive_sensitivity_summary.json": {
       "bytes": 23717,
       "sha256": "cba078cf3f51cf3355c7e1d5c0640ef4ab60a014debbe3d13edbe65ba2150966"
+    },
+    "results/archived/r10_defi_mamba_clock.json": {
+      "bytes": 17490,
+      "sha256": "93e9ae1894628fbf96dedb9803a961f9762721c80b97957705077d0955c11d38"
+    },
+    "results/archived/r10_theory_talbot_and_ssm_pruning.json": {
+      "bytes": 12024,
+      "sha256": "4809c5600a9e44a32b40b67dc9a91f186548ec29c59f1e1c1ca360d099fb1d7d"
+    },
+    "results/archived/r10_zeroshot_warmstart_and_bootstraps.json": {
+      "bytes": 5647,
+      "sha256": "d33d9eb7287b9d264967dcd3aa888865a19cafdaa8be3d7e210a74bd4c10949e"
     },
     "results/archived/r6_integrity_fixes.json": {
       "bytes": 4786,
@@ -173,18 +205,6 @@
     "results/archived/zeroshot_age0_control.json": {
       "bytes": 1220,
       "sha256": "66b9dd2c9f303a3cca0541e441dcf0d2937b92ee4fcd479b6bc7d579d177969f"
-    },
-    "results/archived/r10_defi_mamba_clock.json": {
-      "bytes": 17490,
-      "sha256": "93e9ae1894628fbf96dedb9803a961f9762721c80b97957705077d0955c11d38"
-    },
-    "results/archived/r10_zeroshot_warmstart_and_bootstraps.json": {
-      "bytes": 5647,
-      "sha256": "d33d9eb7287b9d264967dcd3aa888865a19cafdaa8be3d7e210a74bd4c10949e"
-    },
-    "results/archived/r10_theory_talbot_and_ssm_pruning.json": {
-      "bytes": 12024,
-      "sha256": "4809c5600a9e44a32b40b67dc9a91f186548ec29c59f1e1c1ca360d099fb1d7d"
     }
   }
 }

@@ -1,0 +1,23 @@
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\multicolumn{8}{@{}l}{\emph{Panel A: Multiscale two-rate Hyper-Erlang network ($D{=}63{\to}27$, ratio $12\times$, 30 paired datasets, 9,990 cells)}} \\
+\textbf{Model} & \textbf{Dim} & \textbf{Mean (\%)} & \textbf{Shape (\%)} & \textbf{Wt.\ $\alpha$ (\%)} & \textbf{KL (nats)} & \textbf{Hits / Neg.} & \textbf{Time (ms)} \\
+\midrule
+Full Hyper-Erlang & 63 & 3.1 & 13.5 & 4.7 & 0.00028 & 21/30\ /\ 0/30 & 1494.9 \\
+\textbf{Hyper-Pos-Sens} & 27 & 3.8 & 13.9 & 5.5 & 0.00030 & 16/30\ /\ 0/30 & 200.3 \\
+Hyper-Pos-Fwd & 27 & 3.3 & 14.4 & 4.6 & 0.00027 & 21/30\ /\ 0/30 & 202.6 \\
+Balanced truncation & 27 & 4.1 & 16.6 & 4.7 & 0.00041 & 12/30\ /\ 18/30 & 236.0 \\
+Plain-ME truncation & 27 & 103.6 & 58.9 & 90.8 & 0.00543 & 0/30\ /\ 0/30 & 305.3 \\
+Plain-ME moment-match & 27 & 25.2 & 21.3 & 37.8 & 0.02240 & 0/30\ /\ 0/30 & 504.4 \\
+\midrule
+\multicolumn{8}{@{}l}{\emph{Panel B: Trained 24-mode (48-real-state, 4-ch) S4D SSM pruning \& Regime-B adaptation (10 seeds, median MSE)}} \\
+\textbf{Pruning rule} & \textbf{$r{=}6$ B-MSE} & \textbf{$r{=}8$ B-MSE} & \textbf{$r{=}12$ $\Delta_A$} & \textbf{$r{=}12$ B-MSE} & \textbf{$r{=}16$ B-MSE} & \textbf{PEFT $r{=}10$} & \textbf{Uses B probe?} \\
+\midrule
+Unpruned (24 modes) & 0.00043 & 0.00043 & 0.00e+00 & 0.00043 & 0.00043 & 0.00490 & No \\
+Hankel (energy) & 0.02854 & 0.01946 & 3.74e-04 & 0.00819 & 0.00175 & 0.02119 & No \\
+Spectral coverage & 0.02329 & 0.01618 & 3.79e-02 & 0.00646 & 0.00302 & 0.03308 & No (0-shot) \\
+Marginal residue grad. & 0.02449 & 0.01738 & 2.40e-04 & 0.00866 & 0.00331 & 0.02172 & 4 seqs \\
+\textbf{Orthog.\ Fisher (OMP)} & 0.01941 & 0.01257 & 4.35e-02 & 0.00482 & 0.00230 & 0.01901 & 4 seqs \\
+Random uniform & 0.01941 & 0.01354 & 3.60e-02 & 0.00541 & 0.00213 & 0.02855 & No \\
+\bottomrule
+\end{tabular}
