@@ -17,7 +17,7 @@ def test_reproduce_all_script():
     )
     summary = json.loads(proc.stdout)
     assert summary["status"] == "PASSED"
-    assert summary["verified_archive_files"] == 51
+    assert summary["verified_archive_files"] == 54
     assert summary["erlang16_replay"]["nominal_max_error"] < 1e-12
     assert summary["stem_cell_replay"]["abs_drift"] < 1e-8
     assert summary["headline_claims"]["mooc_v98_real_sparse_drn"]["sparse_hyper_drn_0shot_aged_kl"] < 0.35
@@ -59,3 +59,16 @@ def test_reproduce_all_script():
     assert ext["ssm_24mode_r12_omp_postB_mse"] < ext["ssm_24mode_r12_hankel_postB_mse"]
     assert 0.70 < ext["hema_growth_mpp_to_mlp"] < 0.85
     assert 11.5 < ext["influenza_k_i_point"] < 12.0
+    aud = summary["headline_claims"]["protocol_and_uq_audit"]
+    assert aud["ecoli_zero_cluster_overlap"] is True
+    assert 27.0 < aud["ecoli_inst_obs_27c_shape"] < 29.5
+    assert aud["ecoli_inst_obs_37c_ks"] < 0.05
+    assert aud["ecoli_sparse_drn_ks_wins_of_9"] == 9
+    assert aud["ecoli_sparse_drn_haz_wins_of_9"] == 9
+    assert aud["volterra_dt00125_oracle_fresh_kl"] < 1e-5
+    assert aud["volterra_dt00125_fit_bal_kl"] > 0.003
+    assert aud["volterra_dt00125_pulse_pp"] > 3.0
+    assert aud["volterra_ln_dt0025_bal_kl"] > 0.0055
+    assert aud["influenza_all_mles_in_profile_ci"] is True
+    assert aud["influenza_k_i_quasi_low"] > 4.0
+    assert aud["influenza_gillespie_waves"] == 100

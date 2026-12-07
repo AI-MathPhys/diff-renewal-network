@@ -1,6 +1,6 @@
 {
   "status": "PASSED",
-  "verified_archive_files": 51,
+  "verified_archive_files": 54,
   "erlang16_replay": {
     "nominal_max_error": 1.2434497875801753e-14,
     "rate_sensitivity_defect": 0.26196690222597196
@@ -173,6 +173,25 @@
       "ssm_24mode_r12_omp_postB_mse": 0.00482,
       "hema_growth_mpp_to_mlp": 0.781,
       "influenza_k_i_point": 11.84
+    },
+    "protocol_and_uq_audit": {
+      "ecoli_zero_cluster_overlap": true,
+      "ecoli_inst_obs_27c_shape": 28.21,
+      "ecoli_inst_obs_37c_ks": 0.0477,
+      "ecoli_sparse_drn_ks_wins_of_9": 9,
+      "ecoli_sparse_drn_haz_wins_of_9": 9,
+      "volterra_dt00125_oracle_fresh_kl": 8.09e-06,
+      "volterra_dt00125_fit_bal_kl": 0.00345,
+      "volterra_dt00125_pulse_pp": 3.55,
+      "volterra_ln_dt0025_bal_kl": 0.00634,
+      "influenza_quasi_phi": 6.772,
+      "influenza_all_mles_in_profile_ci": true,
+      "influenza_k_i_quasi_low": 4.741,
+      "influenza_m_c_quasi_ci": [
+        1.082,
+        1.491
+      ],
+      "influenza_gillespie_waves": 100
     }
   }
 }

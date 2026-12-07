@@ -1,7 +1,7 @@
 """Audit SHA-256 provenance and replay core Differentiable Renewal Network trajectories.
 
 Verifies:
-1. Cryptographic SHA-256 digests of all 51 archived benchmark summaries.
+1. Cryptographic SHA-256 digests of all 54 archived benchmark summaries.
 2. Live pure Erlang-16 48-vs-33 trajectory equality (< 1e-12) and rate-derivative divergence.
 3. Live JAX/Diffrax R1 mouse embryonic stem-cell (ESC -> EPI -> NPC) trajectory replay
    against the archived continuous-shape optimum (discrepancy < 1e-9).
@@ -130,6 +130,9 @@ def verify_headline_numbers() -> dict:
     ms_c = json.loads((ARCH / "nmi_possens_multiscale_compression.json").read_text(encoding="utf-8"))
     ssm = json.loads((ARCH / "nmi_ssm_trained_adaptation.json").read_text(encoding="utf-8"))
     bio_u = json.loads((ARCH / "nmi_bio_uncertainty_and_proliferation.json").read_text(encoding="utf-8"))
+    eco_aud = json.loads((ARCH / "nmi_ecoli_protocol_audit.json").read_text(encoding="utf-8"))
+    vol_conv = json.loads((ARCH / "nmi_volterra_convergence.json").read_text(encoding="utf-8"))
+    flu_aud = json.loads((ARCH / "nmi_influenza_uq_audit.json").read_text(encoding="utf-8"))
 
     # Finding 1: Compression, sensitivity interpolation, and Pos-Sens 33
     joint_primary = [sens["overall"]["primary"][m]["joint"] for m in ("full48", "sym33", "sp33", "sp18")]
@@ -415,6 +418,34 @@ def verify_headline_numbers() -> dict:
             "ssm_24mode_r12_omp_postB_mse": round(ssm["full_finetune_by_budget"]["12"]["sens_omp_pruned"]["final_mse_B"]["median"], 5),
             "hema_growth_mpp_to_mlp": round(bio_u["hematopoiesis"]["growth_aware_birth_transition_drn"]["point_p_mpp_to_mlp"], 3),
             "influenza_k_i_point": round(bio_u["influenza_1978"]["parameters"]["k_I"]["point"], 2),
+        },
+        "protocol_and_uq_audit": {
+            "ecoli_zero_cluster_overlap": bool(eco_aud["leakage_audit"]["train_test_cluster_overlap_verified_zero"]),
+            "ecoli_inst_obs_27c_shape": round(eco_aud["part1_5fold_protocol_comparison_T17"]["27"]["instant_tertiles_with_obs_model"]["pred_shape"]["mean"], 2),
+            "ecoli_inst_obs_37c_ks": round(eco_aud["part1_5fold_protocol_comparison_T17"]["37"]["instant_tertiles_with_obs_model"]["ks"]["mean"], 4),
+            "ecoli_sparse_drn_ks_wins_of_9": sum(
+                1
+                for g in ("T5", "T9", "T17")
+                for nb in ("250", "1000", "4000")
+                if eco_aud["part2_sparse_finite_vs_nonparametric"][g][nb]["frailty_drn_instant_obs"]["ks"]["median"]
+                < eco_aud["part2_sparse_finite_vs_nonparametric"][g][nb]["nonparam_pava_pchip"]["ks"]["median"]
+            ),
+            "ecoli_sparse_drn_haz_wins_of_9": sum(
+                1
+                for g in ("T5", "T9", "T17")
+                for nb in ("250", "1000", "4000")
+                if eco_aud["part2_sparse_finite_vs_nonparametric"][g][nb]["frailty_drn_instant_obs"]["haz_rel_rmse"]["median"]
+                < eco_aud["part2_sparse_finite_vs_nonparametric"][g][nb]["nonparam_pava_pchip"]["haz_rel_rmse"]["median"]
+            ),
+            "volterra_dt00125_oracle_fresh_kl": round(vol_conv["primary_ph_convergence"]["0.0125"]["oracle_exact_hazard_discretization"]["fresh"]["kl"], 8),
+            "volterra_dt00125_fit_bal_kl": round(vol_conv["primary_ph_convergence"]["0.0125"]["summary"]["balanced_kl"]["median"], 5),
+            "volterra_dt00125_pulse_pp": round(vol_conv["primary_ph_convergence"]["0.0125"]["summary"]["pulse_effect_rmse_pp"]["median"], 2),
+            "volterra_ln_dt0025_bal_kl": round(vol_conv["lognormal_dt0025_check"]["summary"]["balanced_kl"]["median"], 5),
+            "influenza_quasi_phi": round(flu_aud["reference_bounded_k12"]["quasi_overdispersion_phi"], 3),
+            "influenza_all_mles_in_profile_ci": all(v["mle_in_ci"] for v in flu_aud["profile_likelihood_k12"].values()),
+            "influenza_k_i_quasi_low": round(flu_aud["profile_likelihood_k12"]["k_I"]["profile_ci95_quasi_overdispersed"][0], 3),
+            "influenza_m_c_quasi_ci": flu_aud["profile_likelihood_k12"]["m_C_days"]["profile_ci95_quasi_overdispersed"],
+            "influenza_gillespie_waves": int(flu_aud["gillespie_stochastic_epidemic_bootstrap"]["n_major_outbreak_waves"]),
         },
     }
 

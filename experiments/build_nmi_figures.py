@@ -744,10 +744,10 @@ def build_fig3_inference() -> None:
     draw_arrow(ax_a, (0.33, 0.77), (0.38, 0.77), color=PAL["blue"], ms=5.8)
     draw_arrow(ax_a, (0.65, 0.77), (0.70, 0.77), color=PAL["teal"], ms=5.8)
     draw_box(
-        ax_a, 0.06, 0.14, 0.88, 0.32,
-        "Fisher-guided allocation (pilot → 10,000 cells)",
+        ax_a, 0.04, 0.14, 0.92, 0.32,
+        "Fisher-guided allocation (pilot → 10k cells)",
         r"$I(\theta)=\sum_a n_a J_a^\top \mathrm{diag}(p_a)^{-1} J_a$  (min $\mathrm{tr}[W I(\theta)^{-1}]$)",
-        fc="#F1EDF6", ec=PAL["violet"], title_fs=5.45, sub_fs=4.75,
+        fc="#F1EDF6", ec=PAL["violet"], title_fs=4.95, sub_fs=4.55,
     )
     draw_arrow(ax_a, (0.84, 0.60), (0.76, 0.48), color=PAL["ochre"], lw=0.85, ms=5.5)
     draw_arrow(ax_a, (0.24, 0.48), (0.17, 0.60), color=PAL["violet"], lw=0.85, ls="--", ms=5.5)
@@ -819,8 +819,8 @@ def build_fig3_inference() -> None:
     ax_d1.annotate(
         r"$\Delta F(0.5)=8.10$ pp",
         xy=(0.30, 0.25),
-        xytext=(0.04, 1.07),
-        fontsize=4.5,
+        xytext=(0.02, 1.19),
+        fontsize=4.45,
         color=PAL["teal"],
         fontweight="bold",
         arrowprops=dict(arrowstyle="->", color=PAL["teal"], lw=0.65),
@@ -829,7 +829,7 @@ def build_fig3_inference() -> None:
     ax_d1.set_ylabel("PDF $f(t)$")
     ax_d1.set_title("Moment-matched laws", fontsize=6.6, pad=6)
     ax_d1.set_xlim(0, 2.35)
-    ax_d1.set_ylim(0, 1.32)
+    ax_d1.set_ylim(0, 1.40)
     style_grid(ax_d1)
     ax_d1.legend(loc="upper right", fontsize=4.55, handlelength=1.0)
     panel_label(ax_d1, "d", dx=-0.24, dy=1.12)
@@ -984,15 +984,24 @@ def build_fig4_real_world() -> None:
     ax_b.bar(xb, fr_k, width=bw, color=PAL["blue"], alpha=0.92, label="Frailty-DRN (95% CI)")
     ax_b.errorbar(xb, fr_k, yerr=[fr_k_lo, fr_k_hi], fmt="none", ecolor="black", elinewidth=0.7, capsize=1.8)
     ax_b.bar(xb + bw, raw_old_k, width=bw, color=PAL["rose"], alpha=0.60, hatch="///", edgecolor=PAL["rose"], lw=0.4, label="Raw-crossing (prior)")
+    # Overlay strictly snapshot-only instantaneous log(L) tertile + obs matrix shape (zero L_div!)
+    aud_p = ARCH / "nmi_ecoli_protocol_audit.json"
+    if aud_p.is_file():
+        aud_d = load_json("nmi_ecoli_protocol_audit.json")["part1_5fold_protocol_comparison_T17"]
+        inst_k = [aud_d[t]["instant_tertiles_with_obs_model"]["pred_shape"]["mean"] for t in temps_s]
+        ax_b.scatter(xb, inst_k, s=26, marker="D", color=PAL["teal"], edgecolor="white", lw=0.55, zorder=6, label="Strict snap. (no $L_{\\mathrm{div}}$)")
     for i, t in enumerate(temps_s):
         ks_fr = cv_e[t]["frailty_drn"]["ks"]["mean"]
-        ax_b.text(i, max(emp_k[i] + emp_k_hi[i], fr_k[i] + fr_k_hi[i]) + 1.3, f"KS={ks_fr:.3f}", ha="center", fontsize=4.65, color=PAL["blue"], fontweight="bold")
+        top_b = max(emp_k[i] + emp_k_hi[i], fr_k[i] + fr_k_hi[i])
+        if aud_p.is_file():
+            top_b = max(top_b, inst_k[i])
+        ax_b.text(i, top_b + 1.3, f"KS={ks_fr:.3f}", ha="center", fontsize=4.65, color=PAL["blue"], fontweight="bold")
     ax_b.set_xticks(xb, ["25 °C\n(m: 67.2/67.7)", "27 °C\n(m: 52.9/53.4)", "37 °C\n(m: " + f"{cv_e['37']['frailty_drn']['pred_mean']['mean']:.1f}/{eco['raw_vs_monotonic_diagnosis']['37']['true_mean_min']:.1f})"], fontsize=5.0)
     ax_b.set_ylabel("Cycle shape $k = m^2/\\sigma^2$")
     ax_b.set_title("5-fold longitudinal validation", fontsize=6.6, pad=6)
-    ax_b.set_ylim(0, max(max(emp_k) + max(emp_k_hi), max(fr_k) + max(fr_k_hi)) * 1.24)
+    ax_b.set_ylim(0, max(max(emp_k) + max(emp_k_hi), max(fr_k) + max(fr_k_hi)) * 1.29)
     style_grid(ax_b)
-    ax_b.legend(loc="upper left", fontsize=4.6, handlelength=1.1)
+    ax_b.legend(loc="upper left", fontsize=4.25, handlelength=1.05, labelspacing=0.16)
     panel_label(ax_b, "b", dx=-0.22, dy=1.06)
 
     # ---- Panel c: Zero-shot LOTO unseen 27 °C distribution transfer ----
@@ -1051,7 +1060,7 @@ def build_fig4_real_world() -> None:
     p_gmp_c = hc["bootstrap_p_cmp_to_gmp"]
     p_gmp_g = hg["bootstrap_p_cmp_to_gmp"]
     ax_d.text(
-        0.31, 0.88,
+        0.25, 0.905,
         f"Norm: {100*p_mlp_c['median']:.1f}% [{100*p_mlp_c['ci_low']:.1f}, {100*p_mlp_c['ci_high']:.1f}]\n"
         f"Growth: {100*p_mlp_g['median']:.1f}% [{100*p_mlp_g['ci_low']:.1f}, {100*p_mlp_g['ci_high']:.1f}]",
         transform=ax_d.transAxes, ha="center", va="center", fontsize=4.1, color=PAL["teal"], fontweight="bold",
@@ -1065,7 +1074,7 @@ def build_fig4_real_world() -> None:
         transform=ax_d.transAxes, ha="center", va="center", fontsize=3.75, color="#2B323A",
         bbox=dict(boxstyle="round,pad=0.15", fc="#F5F7FA", ec="#CBD2D9", lw=0.45),
     )
-    panel_label(ax_d, "d", dx=-0.01, dy=1.06)
+    panel_label(ax_d, "d", dx=-0.02, dy=1.11)
 
     # ---- Panel e: Cross-visit persistence + Sleep-EDF longitudinal bout validation ----
     gs_e = gridspec.GridSpecFromSubplotSpec(2, 1, subplot_spec=gs_bot[0, 1], height_ratios=[1.05, 1.0], hspace=0.72)
@@ -1106,20 +1115,23 @@ def build_fig4_real_world() -> None:
     style_grid(ax_e2)
     ax_e2.legend(loc="upper right", fontsize=4.3, handlelength=0.9)
 
-    # ---- Panel f: 1978 Influenza mean-field SEICR with 95% bootstrap CIs ----
+    # ---- Panel f: 1978 Influenza mean-field SEICR with exact quasi-profile 95% CIs ----
     ax_f = fig.add_subplot(gs_bot[0, 2])
     ax_f.set_axis_off()
-    ax_f.set_title("1978 Influenza (95% CI)", fontsize=6.4, pad=6)
-    ip = bio["influenza_1978"]["parameters"]
+    ax_f.set_title("1978 Influenza (prof. CI)", fontsize=6.4, pad=6)
+    flu_aud = load_json("nmi_influenza_uq_audit.json")
+    ip_pt = flu_aud["reference_bounded_k12"]["parameters"]
+    ip_q = flu_aud["profile_likelihood_k12"]
+    ip_g = flu_aud["gillespie_stochastic_epidemic_bootstrap"]["parameters"]
     nodes_i = [
-        (0.51, 0.87, "S (susceptible)", f"β = {ip['beta']['point']:.2f} [{ip['beta']['ci_low']:.2f}, {ip['beta']['ci_high']:.2f}] d⁻¹", PAL["slate"], "#F1F3F5", 0.13),
-        (0.51, 0.655, "E (exposed)", f"m = {ip['m_E_days']['point']:.2f} [{ip['m_E_days']['ci_low']:.2f}, {ip['m_E_days']['ci_high']:.2f}] d\nk = {ip['k_E']['point']:.2f} [{ip['k_E']['ci_low']:.2f}, {ip['k_E']['ci_high']:.2f}]", PAL["ochre"], "#FBF0E6", 0.165),
-        (0.51, 0.425, "I (in bed)", f"m = {ip['m_I_days']['point']:.2f} [{ip['m_I_days']['ci_low']:.2f}, {ip['m_I_days']['ci_high']:.2f}] d\nk = {ip['k_I']['point']:.1f} [{ip['k_I']['ci_low']:.1f}, {ip['k_I']['ci_high']:.1f}]", PAL["coral"], "#FDEEE8", 0.165),
-        (0.51, 0.195, "C (convalescent)", f"m = {ip['m_C_days']['point']:.2f} [{ip['m_C_days']['ci_low']:.2f}, {ip['m_C_days']['ci_high']:.2f}] d\nk = {ip['k_C']['point']:.2f} [{ip['k_C']['ci_low']:.2f}, {ip['k_C']['ci_high']:.2f}]", PAL["teal"], "#EAF4F2", 0.165),
-        (0.51, 0.030, "R (recovered)", f"R₀ = {ip['R0_implied']['point']:.1f} [{ip['R0_implied']['ci_low']:.1f}, {ip['R0_implied']['ci_high']:.1f}] | N=763", PAL["blue"], "#EEF3F7", 0.105),
+        (0.51, 0.895, "S (susceptible)", f"β = {ip_pt['beta']:.2f} [{ip_q['beta']['profile_ci95_quasi_overdispersed'][0]:.2f}, 4.70*] d⁻¹", PAL["slate"], "#F1F3F5", 0.125),
+        (0.51, 0.688, "E (exposed)", f"m = {ip_pt['m_E_days']:.2f} [{ip_q['m_E_days']['profile_ci95_quasi_overdispersed'][0]:.2f}, {ip_q['m_E_days']['profile_ci95_quasi_overdispersed'][1]:.2f}] d\nk = {ip_pt['k_E']:.2f} [1.00†, {ip_q['k_E']['profile_ci95_quasi_overdispersed'][1]:.2f}]", PAL["ochre"], "#FBF0E6", 0.158),
+        (0.51, 0.466, "I (in bed)", f"m = {ip_pt['m_I_days']:.2f} [{ip_q['m_I_days']['profile_ci95_quasi_overdispersed'][0]:.2f}, {ip_q['m_I_days']['profile_ci95_quasi_overdispersed'][1]:.2f}] d\nk = {ip_pt['k_I']:.1f} [{ip_q['k_I']['profile_ci95_quasi_overdispersed'][0]:.1f}, 12.0*]", PAL["coral"], "#FDEEE8", 0.158),
+        (0.51, 0.244, "C (convalescent)", f"m = {ip_pt['m_C_days']:.2f} [{ip_q['m_C_days']['profile_ci95_quasi_overdispersed'][0]:.2f}, {ip_q['m_C_days']['profile_ci95_quasi_overdispersed'][1]:.2f}] d\nk = {ip_pt['k_C']:.2f} [1.00†, {ip_q['k_C']['profile_ci95_quasi_overdispersed'][1]:.2f}]", PAL["teal"], "#EAF4F2", 0.158),
+        (0.51, 0.068, "R (recovered)", f"R₀ = {ip_pt['R0_implied']:.1f} (Gillespie [{ip_g['R0_implied']['pct_ci_low']:.1f}, {ip_g['R0_implied']['pct_ci_high']:.1f}])", PAL["blue"], "#EEF3F7", 0.102),
     ]
     for i, (px, py, t1, t2, ec, fc, h_b) in enumerate(nodes_i):
-        box = FancyBboxPatch((0.10, py - h_b / 2), 0.84, h_b, boxstyle="round,pad=0.005,rounding_size=0.022", fc=fc, ec=ec, lw=0.85, transform=ax_f.transAxes, zorder=2)
+        box = FancyBboxPatch((0.10, py - h_b / 2), 0.84, h_b, boxstyle="round,pad=0.005,rounding_size=0.022", fc=fc, ec=ec, lw=0.85, transform=ax_f.transAxes, zorder=2, clip_on=False)
         ax_f.add_patch(box)
         if "\n" in t2:
             ax_f.text(0.52, py + h_b * 0.28, t1, transform=ax_f.transAxes, ha="center", va="center", fontsize=4.75, fontweight="bold", color=ec, zorder=3)
@@ -1132,9 +1144,9 @@ def build_fig4_real_world() -> None:
             nh = nodes_i[i + 1][6]
             draw_arrow(ax_f, (0.52, py - h_b / 2 - 0.004), (0.52, ny + nh / 2 + 0.004), color=ec, lw=0.85, ms=4.4)
     # Clean orthogonal feedback arrow I -> S->E along left gutter
-    ax_f.plot([0.095, 0.035, 0.035, 0.49], [0.425, 0.425, 0.768, 0.768], color=PAL["coral"], lw=0.7, ls="--", transform=ax_f.transAxes, zorder=1)
-    draw_arrow(ax_f, (0.45, 0.768), (0.505, 0.768), color=PAL["coral"], lw=0.7, ms=4.0)
-    panel_label(ax_f, "f", dx=-0.06, dy=1.06)
+    ax_f.plot([0.095, 0.035, 0.035, 0.49], [0.466, 0.466, 0.799, 0.799], color=PAL["coral"], lw=0.7, ls="--", transform=ax_f.transAxes, zorder=1)
+    draw_arrow(ax_f, (0.45, 0.799), (0.505, 0.799), color=PAL["coral"], lw=0.7, ms=4.0)
+    panel_label(ax_f, "f", dx=-0.06, dy=1.11)
 
     # ---- Panel g: Age-conditioned transfer (MOOC, Helpdesk, StackOverflow) ----
     ax_g = fig.add_subplot(gs_bot[0, 3])
@@ -1819,27 +1831,63 @@ def build_table_a17_bio_uq() -> None:
         lines.append(
             f"\\quad Net growth $g_{{\\mathrm{{{comp}}}}}$ (day$^{{-1}}$) & {hg['point_net_growth_per_day'][comp]:.2f} & {bg['median']:.2f} & $[{bg['ci_low']:.2f},\\, {bg['ci_high']:.2f}]$ & Donor (100) \\\\"
         )
-    lines += [
-        r"\midrule",
-        r"\multicolumn{5}{@{}l}{\emph{1978 English boarding-school influenza (BMJ 1978; $N{=}763$, 14 daily prevalence snapshots)}} \\",
-    ]
-    for k, lbl in [
-        ("beta", r"Transmission rate $\beta$ (day$^{-1}$)"),
-        ("m_E_days", r"Exposed mean $m_E$ (days)"),
-        ("k_E", r"Exposed shape $k_E$"),
-        ("m_I_days", r"Infectious mean $m_I$ (days)"),
-        ("k_I", r"Infectious shape $k_I$"),
-        ("m_C_days", r"Convalescent mean $m_C$ (days)"),
-        ("k_C", r"Convalescent shape $k_C$"),
-        ("R0_implied", r"Implied $R_0 = \beta m_I$"),
-    ]:
-        r = inf[k]
-        lines.append(
-            f"{lbl} & {r['point']:.2f} & {r['median']:.2f} & [{r['ci_low']:.2f}, {r['ci_high']:.2f}] & Multinomial (100) \\\\"
-        )
+    flu_aud_p = ARCH / "nmi_influenza_uq_audit.json"
+    if flu_aud_p.is_file():
+        fa = load_json("nmi_influenza_uq_audit.json")
+        fg = fa["gillespie_stochastic_epidemic_bootstrap"]["parameters"]
+        fp = fa["profile_likelihood_k12"]
+        phi_q = fa["reference_bounded_k12"]["quasi_overdispersion_phi"]
+        lines += [
+            r"\midrule",
+            f"\\multicolumn{{5}}{{@{{}}l}}{{\\emph{{1978 influenza (BMJ 1978; $N{{=}}763$; $\\hat{{\\phi}}{{=}}{phi_q:.2f}$): Gillespie wave boot.\\ vs.\\ quasi-profile 95\\% CI}}}} \\\\",
+            r"\textbf{Parameter} & \textbf{Point est.} & \textbf{Gillespie 95\% CI} & \textbf{Quasi-profile 95\% CI} & \textbf{Wide ($K{=}20$) MLE} \\",
+        ]
+        fw = fa["widened_ceiling_k20"]["parameters"]
+        for k, lbl, ceil_s, fl_s in [
+            ("beta", r"Transmission rate $\beta$ (day$^{-1}$)", "4.70*", None),
+            ("m_E_days", r"Exposed mean $m_E$ (days)", None, None),
+            ("k_E", r"Exposed shape $k_E$", None, "1.00\\textdagger"),
+            ("m_I_days", r"Infectious mean $m_I$ (days)", None, None),
+            ("k_I", r"Infectious shape $k_I$", "12.00*", None),
+            ("m_C_days", r"Convalescent mean $m_C$ (days)", None, None),
+            ("k_C", r"Convalescent shape $k_C$", None, "1.00\\textdagger"),
+            ("R0_implied", r"Implied $R_0 = \beta m_I$", None, None),
+        ]:
+            g_r = fg[k]
+            if k in fp:
+                ql, qh = fp[k]["profile_ci95_quasi_overdispersed"]
+                ql_s = fl_s if (fl_s and fp[k].get("hits_floor_quasi")) else f"{ql:.2f}"
+                qh_s = ceil_s if (ceil_s and fp[k].get("hits_ceiling_quasi")) else f"{qh:.2f}"
+                q_str = f"[{ql_s}, {qh_s}]"
+            else:
+                q_str = "--"
+            w_tag = f"{fw[k]:.2f}" + ("*" if k in ("beta", "k_I") else "")
+            lines.append(
+                f"{lbl} & {g_r['point']:.2f} & [{g_r['pct_ci_low']:.2f}, {g_r['pct_ci_high']:.2f}] & {q_str} & {w_tag} \\\\"
+            )
+    else:
+        lines += [
+            r"\midrule",
+            r"\multicolumn{5}{@{}l}{\emph{1978 English boarding-school influenza (BMJ 1978; $N{=}763$, 14 daily prevalence snapshots)}} \\",
+        ]
+        for k, lbl in [
+            ("beta", r"Transmission rate $\beta$ (day$^{-1}$)"),
+            ("m_E_days", r"Exposed mean $m_E$ (days)"),
+            ("k_E", r"Exposed shape $k_E$"),
+            ("m_I_days", r"Infectious mean $m_I$ (days)"),
+            ("k_I", r"Infectious shape $k_I$"),
+            ("m_C_days", r"Convalescent mean $m_C$ (days)"),
+            ("k_C", r"Convalescent shape $k_C$"),
+            ("R0_implied", r"Implied $R_0 = \beta m_I$"),
+        ]:
+            r = inf[k]
+            lines.append(
+                f"{lbl} & {r['point']:.2f} & {r['median']:.2f} & [{r['ci_low']:.2f}, {r['ci_high']:.2f}] & Multinomial (100) \\\\"
+            )
     lines += [
         r"\midrule",
         r"\multicolumn{5}{@{}l}{\emph{Sleep-EDF Expanded bout statistics (75 adults, paired nights)}} \\",
+        r"\textbf{Stage / Metric} & \textbf{Point est.} & \textbf{Bootstrap med.} & \textbf{95\% CI} & \textbf{Resampling unit ($B$)} \\",
     ]
     for sn in ("W", "N1", "N2", "N3", "REM"):
         r = slp[sn]
@@ -1852,6 +1900,233 @@ def build_table_a17_bio_uq() -> None:
         )
     lines += [r"\bottomrule", r"\end{tabular}"]
     write_table("tab_a17_bio_uq_proliferation.tex", "\n".join(lines))
+
+
+def build_figS14_protocol_convergence_flu() -> None:
+    """Build Supplementary Fig. S14: E. coli protocol audit, Volterra convergence & Influenza profile UQ."""
+    aud = load_json("nmi_ecoli_protocol_audit.json")
+    vc = load_json("nmi_volterra_convergence.json")
+    fa = load_json("nmi_influenza_uq_audit.json")
+
+    fig = plt.figure(figsize=(W_FULL, 146.0 * MM_TO_IN))
+    gs = gridspec.GridSpec(2, 3, figure=fig, hspace=0.44, wspace=0.38, left=0.07, right=0.985, top=0.93, bottom=0.078)
+
+    # a: E. coli 5-fold CV KS across strictly snapshot-only, causal, retrospective & nonparametric
+    ax_a = fig.add_subplot(gs[0, 0])
+    p1 = aud["part1_5fold_protocol_comparison_T17"]
+    temps = ["25", "27", "37"]
+    xa = np.arange(3)
+    bw = 0.145
+    series_a = [
+        ("Inst. + obs*", [p1[t]["instant_tertiles_with_obs_model"]["ks"]["mean"] for t in temps], PAL["teal"]),
+        ("Causal inst.*", [p1[t]["protocols_frailty_drn"]["causal_doubling_inst"]["ks"]["mean"] for t in temps], PAL["sage"]),
+        ("Retro. cum.", [p1[t]["protocols_frailty_drn"]["retro_cumprog"]["ks"]["mean"] for t in temps], PAL["blue"]),
+        ("Binary p₃ DRN", [p1[t]["binary_p3_only_frailty_drn"]["ks"]["mean"] for t in temps], PAL["ochre"]),
+        ("PAVA+PCHIP", [p1[t]["nonparam_pava_pchip"]["ks"]["mean"] for t in temps], PAL["slate"]),
+    ]
+    for j, (lbl, vals, col) in enumerate(series_a):
+        ax_a.bar(xa + (j - 2) * bw, vals, width=bw * 0.94, color=col, label=lbl)
+    ax_a.set_xticks(xa, ["25 °C", "27 °C", "37 °C"])
+    ax_a.set_ylabel("5-fold held-out KS")
+    ax_a.set_title("Protocol audit (full T=17)", fontsize=6.6, pad=6)
+    ax_a.set_ylim(0, 0.115)
+    style_grid(ax_a)
+    ax_a.legend(loc="upper left", fontsize=4.2, ncol=2, columnspacing=0.5, handlelength=0.9)
+    panel_label(ax_a, "a", dx=-0.22, dy=1.06)
+
+    # b: Sparse & finite-budget sweep: strictly snapshot-only DRN-inst vs PAVA+PCHIP
+    ax_b = fig.add_subplot(gs[0, 1])
+    p2 = aud["part2_sparse_finite_vs_nonparametric"]
+    nbuds = [250, 1000, 4000]
+    for gname, col, ls in [("T5", PAL["coral"], "-"), ("T17", PAL["blue"], "-")]:
+        y_drn = [p2[gname][str(n)]["frailty_drn_instant_obs"]["ks"]["median"] for n in nbuds]
+        y_np = [p2[gname][str(n)]["nonparam_pava_pchip"]["ks"]["median"] for n in nbuds]
+        ax_b.plot(nbuds, y_drn, "o-", color=col, ms=3.8, lw=1.35, label=f"{gname} DRN-inst*")
+        ax_b.plot(nbuds, y_np, "^--", color=col, ms=3.5, lw=1.05, alpha=0.72, label=f"{gname} PAVA+PCHIP")
+    ax_b.set_xscale("log")
+    ax_b.set_xticks(nbuds, ["250", "1k", "4k"])
+    ax_b.set_xlabel("Total sampled cells $N$")
+    ax_b.set_ylabel("Median held-out KS")
+    ax_b.set_title("Sparse snapshots vs. nonparam.", fontsize=6.6, pad=6)
+    style_grid(ax_b)
+    ax_b.legend(loc="upper right", fontsize=4.35, handlelength=1.2)
+    panel_label(ax_b, "b", dx=-0.22, dy=1.06)
+
+    # c: Sub-phase dwell-time recovery (causal doubling, zero L_div!)
+    ax_c = fig.add_subplot(gs[0, 2])
+    emp_all, pred_all, c_cols = [], [], []
+    t_cmap = {"25": PAL["blue"], "27": PAL["teal"], "37": PAL["coral"]}
+    for t in temps:
+        sp_r = p1[t]["subphase_mean_recovery"]["causal_doubling_mono"]
+        for p_i in range(3):
+            emp_all.append(sp_r["emp_means_avg"][p_i])
+            pred_all.append(sp_r["pred_means_avg"][p_i])
+            c_cols.append(t_cmap[t])
+        ax_c.scatter(sp_r["emp_means_avg"], sp_r["pred_means_avg"], s=34, color=t_cmap[t], edgecolor=PAL["ink"], lw=0.45, label=f"{t} °C (MAE {sp_r['mae_min_mean']:.2f}m)", zorder=4)
+    lim_c = [7, 28]
+    ax_c.plot(lim_c, lim_c, "--", color=PAL["slate"], lw=0.9, zorder=1)
+    ax_c.set_xlim(lim_c); ax_c.set_ylim(lim_c)
+    ax_c.set_xlabel("Empirical sub-phase mean (min)")
+    ax_c.set_ylabel("Inferred sub-phase mean (min)")
+    ax_c.set_title(r"Sub-phase recovery (no $L_{\mathrm{div}}$)", fontsize=6.6, pad=6)
+    style_grid(ax_c, axis="both")
+    ax_c.legend(loc="upper left", fontsize=4.4)
+    panel_label(ax_c, "c", dx=-0.22, dy=1.06)
+
+    # d: Volterra grid-resolution convergence (Balanced KL vs dt)
+    ax_d = fig.add_subplot(gs[1, 0])
+    phc = vc["primary_ph_convergence"]
+    dts = sorted((float(k) for k in phc.keys()), reverse=True)
+    bins_v = [phc[str(dt)]["n_age_bins"] for dt in dts]
+    kl_med = [phc[str(dt)]["summary"]["balanced_kl"]["median"] for dt in dts]
+    kl_lo = [kl_med[i] - phc[str(dt)]["summary"]["balanced_kl"]["q25"] for i, dt in enumerate(dts)]
+    kl_hi = [phc[str(dt)]["summary"]["balanced_kl"]["q75"] - kl_med[i] for i, dt in enumerate(dts)]
+    or_kl = [phc[str(dt)]["oracle_exact_hazard_discretization"]["balanced_kl"] for dt in dts]
+    drn_kl = vc["drn_continuous_time_reference"]["primary_balanced_kl"]["median"]
+    drn_q1 = vc["drn_continuous_time_reference"]["primary_balanced_kl"]["q25"]
+    drn_q3 = vc["drn_continuous_time_reference"]["primary_balanced_kl"]["q75"]
+
+    ax_d.axhspan(drn_q1, drn_q3, color=PAL["blue"], alpha=0.14)
+    ax_d.axhline(drn_kl, color=PAL["blue"], ls="--", lw=1.25, label="Cond. DRN (185p, cont.)")
+    ax_d.errorbar(bins_v, kl_med, yerr=[kl_lo, kl_hi], fmt="s-", color=PAL["coral"], ms=4.0, lw=1.35, capsize=2.0, label="Neural-SMM fit (181p)")
+    ax_d.plot(bins_v, or_kl, "^:", color=PAL["violet"], ms=3.5, lw=1.05, label="Exact-hazard Volterra floor")
+    ax_d.set_xscale("log")
+    ax_d.set_xticks(bins_v, [f"{b}\n({dt:g})" for b, dt in zip(bins_v, dts)], fontsize=4.8)
+    ax_d.set_xlabel(r"Age bins $N_a$ (step $\Delta t$)")
+    ax_d.set_ylabel("Balanced excess KL (nats)")
+    ax_d.set_title("Volterra grid convergence", fontsize=6.6, pad=6)
+    ax_d.set_ylim(0, 0.0060)
+    style_grid(ax_d)
+    ax_d.legend(loc="upper right", fontsize=4.35)
+    panel_label(ax_d, "d", dx=-0.24, dy=1.06)
+
+    # e: Accuracy vs wall-clock fit cost (Pulse RMSE pp vs fit time s)
+    ax_e = fig.add_subplot(gs[1, 1])
+    fit_s = [phc[str(dt)]["summary"]["fit_seconds"]["median"] for dt in dts]
+    pr_med = [phc[str(dt)]["summary"]["pulse_effect_rmse_pp"]["median"] for dt in dts]
+    pr_lo = [pr_med[i] - phc[str(dt)]["summary"]["pulse_effect_rmse_pp"]["q25"] for i, dt in enumerate(dts)]
+    pr_hi = [phc[str(dt)]["summary"]["pulse_effect_rmse_pp"]["q75"] - pr_med[i] for i, dt in enumerate(dts)]
+    drn_pr = vc["drn_continuous_time_reference"]["primary_pulse_rmse_pp"]["median"]
+    ax_e.axhline(drn_pr, color=PAL["blue"], ls="--", lw=1.25, label=f"Cond. DRN ({drn_pr:.2f} pp)")
+    ax_e.errorbar(fit_s, pr_med, yerr=[pr_lo, pr_hi], fmt="s-", color=PAL["coral"], ms=4.2, lw=1.35, capsize=2.0, label="Neural-SMM (3-start)")
+    for fs, pm, hi_e, dt in zip(fit_s, pr_med, pr_hi, dts):
+        ax_e.text(fs, pm + hi_e + 0.14, f"Δt={dt:g}", ha="center", va="bottom", fontsize=4.35, color=PAL["coral"], fontweight="bold")
+    ax_e.set_xscale("log")
+    ax_e.set_xlim(0.75, 210)
+    ax_e.set_xlabel("Median 3-start fit time per seed (s)")
+    ax_e.set_ylabel("Pulse-effect RMSE (pp)")
+    ax_e.set_title("Pulse error vs. compute cost", fontsize=6.6, pad=6)
+    ax_e.set_ylim(0.8, 5.2)
+    style_grid(ax_e)
+    ax_e.legend(loc="lower right", fontsize=4.4)
+    panel_label(ax_e, "e", dx=-0.22, dy=1.06)
+
+    # f: 1978 Influenza profile-likelihood curves (beta & k_I ceilings vs m_I well-identified)
+    ax_f = fig.add_subplot(gs[1, 2])
+    prof = fa["profile_likelihood_k12"]
+    phi_q = fa["reference_bounded_k12"]["quasi_overdispersion_phi"]
+    cut_std = 1.9207
+    cut_q = cut_std * phi_q
+    for pname, lbl, col in [
+        ("k_I", r"$k_I / 12$ (ceil=12)", PAL["coral"]),
+        ("beta", r"$\beta / 4.7$ (ceil=4.7)", PAL["violet"]),
+        ("m_I_days", r"$m_I / 2.35$ (interior)", PAL["blue"]),
+        ("m_E_days", r"$m_E / 3.2$ (interior)", PAL["teal"]),
+    ]:
+        g = np.asarray(prof[pname]["grid"], float)
+        dn = np.asarray(prof[pname]["delta_nll"], float)
+        ax_f.plot(g / g.max(), np.clip(dn, 0, 26), color=col, lw=1.3, label=lbl)
+    ax_f.axhline(cut_std, color=PAL["slate"], ls=":", lw=0.85, label="95% mult. (1.92)")
+    ax_f.axhline(cut_q, color=PAL["ink"], ls="--", lw=0.85, label=f"95% quasi ({cut_q:.1f})")
+    ax_f.set_xlabel("Parameter value (fraction of grid max)")
+    ax_f.set_ylabel(r"Profile $\Delta\,\mathrm{NLL}$")
+    ax_f.set_title("Influenza profile likelihood", fontsize=6.6, pad=6)
+    ax_f.set_ylim(-0.4, 24)
+    style_grid(ax_f)
+    ax_f.legend(loc="upper right", fontsize=4.15, handlelength=1.1, labelspacing=0.14, frameon=True, facecolor="white", framealpha=0.92, edgecolor="none")
+    panel_label(ax_f, "f", dx=-0.22, dy=1.06)
+
+    save_fig(fig, "FigS14_protocol_convergence_and_flu_uq")
+
+
+def build_table_a18_audit() -> None:
+    """Build Supplementary Table A18: E. coli protocol audit & Volterra grid convergence."""
+    aud = load_json("nmi_ecoli_protocol_audit.json")
+    vc = load_json("nmi_volterra_convergence.json")
+    p1 = aud["part1_5fold_protocol_comparison_T17"]
+    p2 = aud["part2_sparse_finite_vs_nonparametric"]
+    phc = vc["primary_ph_convergence"]
+
+    mae_caus = sum(p1[t]["subphase_mean_recovery"]["causal_doubling_mono"]["mae_min_mean"] for t in ("25", "27", "37")) / 3.0
+    mae_retro = sum(p1[t]["subphase_mean_recovery"]["retro_cumprog"]["mae_min_mean"] for t in ("25", "27", "37")) / 3.0
+    lines = [
+        r"\begin{tabular}{@{}lcccccc@{}}",
+        r"\toprule",
+        r"\multicolumn{7}{@{}l}{\emph{Panel A: E.\ coli 5-fold cluster CV across phase-labeling protocols ($T{=}17$; refs: $25\,^\circ$C $k{=}12.8$, $27\,^\circ$C $28.2$, $37\,^\circ$C $28.2$)}} \\",
+        r"\textbf{Protocol / Estimator} & \textbf{Uses $L_{\mathrm{div}}$?} & \textbf{25\,$^\circ$C $(k,\mathrm{KS})$} & \textbf{27\,$^\circ$C $(k,\mathrm{KS})$} & \textbf{37\,$^\circ$C $(k,\mathrm{KS})$} & \textbf{Haz.\ rel.} & \textbf{Sub-phase MAE} \\",
+        r"\midrule",
+    ]
+    rows_p = [
+        ("Strict snap.\\ (\\texttt{instant\\_tertiles})", "No", lambda t: p1[t]["protocols_frailty_drn"]["instant_tertiles"], "--"),
+        ("\\textbf{Strict snap.\\ + obs.\\ matrix}", "No", lambda t: p1[t]["instant_tertiles_with_obs_model"], "--"),
+        ("Causal doubling (inst.)", "No", lambda t: p1[t]["protocols_frailty_drn"]["causal_doubling_inst"], "--"),
+        ("Causal doubling (running max)", "No", lambda t: p1[t]["protocols_frailty_drn"]["causal_doubling_mono"], f"{mae_caus:.2f}\\,min"),
+        ("Retrospective cum.\\ progress", "Yes", lambda t: p1[t]["protocols_frailty_drn"]["retro_cumprog"], f"{mae_retro:.2f}\\,min"),
+        ("Binary $p_3$-only Frailty-DRN", "No", lambda t: p1[t]["binary_p3_only_frailty_drn"], "n/a"),
+        ("Nonparam.\\ PAVA+PCHIP ($p_3$)", "No", lambda t: p1[t]["nonparam_pava_pchip"], "n/a"),
+        ("Live-only, no $p_3$ (causal sym.)", "No", lambda t: p1[t]["live_cell_only_no_p3_sym_drn"]["causal_doubling_mono"], "mean $\\le 4.6\\%$"),
+    ]
+    for lbl, uld, fn, sp_s in rows_p:
+        d25, d27, d37 = fn("25"), fn("27"), fn("37")
+        hz_avg = (d25["haz_rel_rmse"]["mean"] + d27["haz_rel_rmse"]["mean"] + d37["haz_rel_rmse"]["mean"]) / 3.0
+        lines.append(
+            f"{lbl} & {uld} & ({d25['pred_shape']['mean']:.1f}, {d25['ks']['mean']:.4f}) & "
+            f"({d27['pred_shape']['mean']:.1f}, {d27['ks']['mean']:.4f}) & "
+            f"({d37['pred_shape']['mean']:.1f}, {d37['ks']['mean']:.4f}) & "
+            f"{hz_avg:.2f} & {sp_s} \\\\"
+        )
+
+    lines += [
+        r"\midrule",
+        r"\multicolumn{7}{@{}l}{\emph{Panel B: Finite-sample sparse snapshots — strictly snapshot-only DRN (\texttt{inst+obs}) vs.\ nonparametric PAVA+PCHIP}} \\",
+        r"\textbf{Grid / Budget} & \textbf{DRN KS} & \textbf{NP KS} & \textbf{DRN haz.} & \textbf{NP haz.} & \textbf{DRN NLL} & \textbf{NP NLL} \\",
+    ]
+    for gname in ("T5", "T9", "T17"):
+        for n_bud in ("250", "1000", "4000"):
+            di = p2[gname][n_bud]["frailty_drn_instant_obs"]
+            dn = p2[gname][n_bud]["nonparam_pava_pchip"]
+            lines.append(
+                f"{gname}, $N={int(n_bud):,}$ & \\textbf{{{di['ks']['median']:.4f}}} & {dn['ks']['median']:.4f} & "
+                f"\\textbf{{{di['haz_rel_rmse']['median']:.2f}}} & {dn['haz_rel_rmse']['median']:.2f} & "
+                f"{'\\textbf{' if di['cell_nll_nats']['median'] <= dn['cell_nll_nats']['median'] else ''}{di['cell_nll_nats']['median']:.3f}{'}' if di['cell_nll_nats']['median'] <= dn['cell_nll_nats']['median'] else ''} & "
+                f"{'\\textbf{' if dn['cell_nll_nats']['median'] < di['cell_nll_nats']['median'] else ''}{dn['cell_nll_nats']['median']:.3f}{'}' if dn['cell_nll_nats']['median'] < di['cell_nll_nats']['median'] else ''} \\\\"
+            )
+
+    lines += [
+        r"\midrule",
+        r"\multicolumn{7}{@{}l}{\emph{Panel C: Discrete-age Volterra (\texttt{Neural-SMM}, 181p) resolution convergence vs.\ continuous-time DRN (185p), 10 seeds}} \\",
+        r"\textbf{Step $\Delta t$ (bins, steps)} & \textbf{Oracle KL} & \textbf{Fit Bal.\ KL} & \textbf{Fresh / Aged KL} & \textbf{Pulse (pp)} & \textbf{Grad (ms)} & \textbf{Fit time (s)} \\",
+    ]
+    for dt in sorted((float(k) for k in phc.keys()), reverse=True):
+        r = phc[str(dt)]
+        sm = r["summary"]
+        lines.append(
+            f"$\\Delta t={dt:g}$ ({r['n_age_bins']}, {r['n_steps']}) & {r['oracle_exact_hazard_discretization']['balanced_kl']:.2e} & "
+            f"{sm['balanced_kl']['median']:.5f} & {sm['fresh_kl']['median']:.4f} / {sm['aged_kl']['median']:.4f} & "
+            f"{sm['pulse_effect_rmse_pp']['median']:.2f} & {r['warm_grad_ms']:.2f} & {sm['fit_seconds']['median']:.2f} \\\\"
+        )
+    ln_c = vc["lognormal_dt0025_check"]
+    drn_r = vc["drn_continuous_time_reference"]
+    lines.append(
+        f"\\textbf{{Cond.\\ DRN (cont., PH)}} & 0 (exact) & \\textbf{{{drn_r['primary_balanced_kl']['median']:.5f}}} & -- & "
+        f"\\textbf{{{drn_r['primary_pulse_rmse_pp']['median']:.2f}}} & -- & -- \\\\"
+    )
+    lines.append(
+        f"Lognormal $\\Delta t{{=}}0.025$ vs.\\ DRN & -- & {ln_c['summary']['balanced_kl']['median']:.5f} vs.\\ \\textbf{{{drn_r['lognormal_balanced_kl']['median']:.5f}}} & -- & "
+        f"{ln_c['summary']['pulse_effect_rmse_pp']['median']:.2f} vs.\\ \\textbf{{{drn_r['lognormal_pulse_rmse_pp']['median']:.2f}}} & -- & {ln_c['summary']['fit_seconds']['median']:.2f} \\\\"
+    )
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    write_table("tab_a18_protocol_audit_and_convergence.tex", "\n".join(lines))
 
 
 def main() -> None:
@@ -1876,6 +2151,12 @@ def main() -> None:
         build_table_a14_ecoli()
     elif not args.skip_ecoli:
         print(f"  [pending] {eco_p.name} not yet present; skipped Fig4, FigS11, tab_a14.")
+
+    if all((ARCH / fn).is_file() for fn in ("nmi_ecoli_protocol_audit.json", "nmi_volterra_convergence.json", "nmi_influenza_uq_audit.json")):
+        build_figS14_protocol_convergence_flu()
+        build_table_a18_audit()
+    else:
+        print("  [pending] audit JSONs incomplete; skipped FigS14 & tab_a18.")
     print("Done.")
 
 

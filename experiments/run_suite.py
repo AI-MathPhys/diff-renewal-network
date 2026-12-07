@@ -6,7 +6,7 @@ List all registered paper experiments and groups::
 
     python -m experiments.run_suite --list
 
-Verify all 51 SHA-256 archived JSONs + deterministic theorem/pilot replays (~2 s)::
+Verify all 54 SHA-256 archived JSONs + deterministic theorem/pilot replays (~2 s)::
 
     python -m experiments.run_suite --group reproduce
 
@@ -35,14 +35,14 @@ REPO_ROOT = EXP_ROOT.parent
 
 GROUPS: dict[str, list[tuple[str, str]]] = {
     "reproduce": [
-        ("reproduce_all.py", "Verify all 51 SHA-256 archives + replay Erlang-16 & stem-cell claims (~2 s)"),
+        ("reproduce_all.py", "Verify all 54 SHA-256 archives + replay Erlang-16 & stem-cell claims (~2 s)"),
     ],
     "verify": [
         ("verify_theory.py", "Independent SymPy + float64 JAX/SciPy proof suite (Thms. 1-7, Props. 1-5, Cor. 1)"),
     ],
     "figures": [
         ("build_paper_assets.py", "Rebuild base paper figures (figures/) and 17 LaTeX tables (output/tables/)"),
-        ("build_nmi_figures.py", "Rebuild 4-figure main manuscript layout, Figs. S11-S13, and Tables A14-A17"),
+        ("build_nmi_figures.py", "Rebuild 4-figure main manuscript layout, Figs. S11-S14, and Tables A14-A18"),
     ],
     "theory": [
         ("theory/run_bt_separation.py", "Theorem 6 near-cancellation balanced-truncation sweeps (K=3,4,6 & het [4,3,3])"),
@@ -65,13 +65,16 @@ GROUPS: dict[str, list[tuple[str, str]]] = {
         ("neural_clocks/run_neural_cme.py", "3-start Time-Inhomogeneous Neural-CME baseline"),
         ("neural_clocks/run_mamba_and_thp.py", "Selective-SSM (Mamba) & Transformer Hawkes Process (THP) baselines"),
         ("neural_clocks/run_neural_semi_markov_baselines.py", "Matched neural/Weibull/lognormal Volterra semi-Markov baselines + Talbot scaling"),
+        ("neural_clocks/run_volterra_convergence.py", "Discrete-age Volterra grid-resolution convergence (dt=0.125..0.0125, 10 seeds)"),
     ],
     "biology": [
         ("biology/run_hematopoiesis.py", "Human hematopoiesis FACS 7-node branching benchmark (Bast et al., 2021)"),
         ("biology/run_hematopoiesis_donor_extrap.py", "Strict 5-fold donor-held-out Day-6/7 extrapolation"),
         ("biology/run_sleep_continuous.py", "Continuous E. coli cycle & 5-node Sleep-EDF benchmarks"),
         ("biology/run_ecoli_mechanism_validation.py", "E. coli & Sleep-EDF longitudinal PDF/survival/hazard validation, sparsity & LOTO"),
+        ("biology/run_ecoli_protocol_audit.py", "Strictly snapshot-only & causal E. coli protocol audit vs. nonparametric PAVA+PCHIP"),
         ("biology/run_bio_uncertainty_and_proliferation.py", "Biological bootstrap 95% CIs & growth-aware birth-transition hematopoiesis DRN"),
+        ("biology/run_influenza_uq_audit.py", "1978 Influenza widened-ceiling, profile-likelihood & Gillespie epidemic bootstrap UQ"),
         ("biology/run_sleep_edge_memory.py", "EdgeMemoryHyperDRN on Sleep-EDF (75 subjects, 5-fold CV)"),
         ("biology/run_sleep_extended.py", "Extended Sleep-EDF baselines (Universal Pos-Sens, LTC, S4D)"),
         ("biology/run_influenza_mean_field.py", "1978 Influenza MeanFieldDRN + Kurtz finite-M convergence"),

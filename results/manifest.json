@@ -1,6 +1,6 @@
 {
   "description": "SHA-256 provenance manifest for all archived Differentiable Renewal Network benchmark summaries.",
-  "count": 51,
+  "count": 54,
   "files": {
     "results/archived/bio_influenza_r5_complete.json": {
       "bytes": 3703,
@@ -74,6 +74,14 @@
       "bytes": 313015,
       "sha256": "88f678d76a7dd9ede9563d1df87d90a9ef96d21851e6e3ab082314e845687d9b"
     },
+    "results/archived/nmi_ecoli_protocol_audit.json": {
+      "bytes": 109851,
+      "sha256": "ced2770ecea16dd719f48ec7c0de89736556acbe99caeddd8564bdbc4fcf175a"
+    },
+    "results/archived/nmi_influenza_uq_audit.json": {
+      "bytes": 11851,
+      "sha256": "5f5a5e1e8234e6395c18b1ff1063fba79cf4c72298aedf05fdb91a4eb04b99e7"
+    },
     "results/archived/nmi_neural_semi_markov_baselines.json": {
       "bytes": 84344,
       "sha256": "ad3462297b79d528bb23fb4fe12e4d2283e30c3ea7fa4b8ad48e2d4252e7f130"
@@ -85,6 +93,10 @@
     "results/archived/nmi_ssm_trained_adaptation.json": {
       "bytes": 83282,
       "sha256": "09a7d68b988d2604d0ee318701035983a34c8e9c5c5d58139b1b40282599dc00"
+    },
+    "results/archived/nmi_volterra_convergence.json": {
+      "bytes": 25853,
+      "sha256": "97f0846f815979534e70e16ef1b193419474d6ea4ead6321259748877b536a92"
     },
     "results/archived/positive_sensitivity_summary.json": {
       "bytes": 23717,

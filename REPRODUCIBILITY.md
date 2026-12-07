@@ -1,8 +1,8 @@
 # Reproducibility Guide & Artifact-to-Paper Map
 
-This document maps every theoretical claim (**Theorems 1–7, Propositions 1–5, Corollary 1**), main & supplementary publication figure (**Figures 1–5, Supplementary Figures S1–S10**), and LaTeX benchmark table (**Tables 1–4, A1–A13**) to its executable script under `experiments/` and its SHA-256-verified archive under `results/archived/`.
+This document maps every theoretical claim (**Theorems 1–7, Propositions 1–5, Corollary 1**), main & supplementary publication figure (**Figures 1–4, Supplementary Figures S1–S14**), and LaTeX benchmark table (**22 `.tex` tables: Tables 1–4, A1–A18**) to its executable script under `experiments/` and its SHA-256-verified archive under `results/archived/`.
 
-All 51 archived JSON checksums are recorded in [`results/manifest.json`](results/manifest.json) and verified automatically by:
+All 54 archived JSON checksums are recorded in [`results/manifest.json`](results/manifest.json) and verified automatically by:
 
 ```bash
 python -m experiments.run_suite --group reproduce   # <3 s
@@ -44,7 +44,7 @@ python -m experiments.run_suite --group verify
 
 ## 2. Publication Figures (`figures/`) & LaTeX Tables (`experiments/build_paper_assets.py`)
 
-`figures/` contains the 4 main manuscript figures (`Fig1_nmi_architecture.{pdf,png}`, `Fig2_nmi_obstruction_compression.{pdf,png}`, `Fig3_nmi_inference_transfer.{pdf,png}`, `Fig4_nmi_real_world_mechanisms.{pdf,png}`) and 13 supplementary vector figures (`FigS1`–`FigS13`), alongside earlier figure snapshots. To rebuild all 21 LaTeX tables (`output/tables/`) and figures:
+`figures/` contains the 4 main manuscript figures (`Fig1_nmi_architecture.{pdf,png}`, `Fig2_nmi_obstruction_compression.{pdf,png}`, `Fig3_nmi_inference_transfer.{pdf,png}`, `Fig4_nmi_real_world_mechanisms.{pdf,png}`) and 14 supplementary vector figures (`FigS1`–`FigS14`), alongside earlier figure snapshots. To rebuild all 22 LaTeX tables (`output/tables/`) and figures:
 
 ```bash
 python -m experiments.run_suite --group figures
@@ -52,13 +52,12 @@ python -m experiments.run_suite --group figures
 
 | Main Figure | File (`figures/...`) | Primary Source Archives (`results/archived/`) |
 | :--- | :--- | :--- |
-| **Figure 1** | `Figure_1_DRN.png` | Exact analytical replay (`expm_frechet` on 48-vs-33 Erlang-16 cycle) |
-| **Figure 2** | `Figure_2_sensitivity_aware_compression.{pdf,png}` | `r7_theory_bt_separation.json`, `r10_theory_talbot_and_ssm_pruning.json`, `evidence.json`, `sensitivity_evidence.json`, `positive_sensitivity_summary.json`, `r6_integrity_fixes.json` |
-| **Figure 3** | `Fig3_scalable_inference.{pdf,png}` | `graph_scaling_summary.json`, `sparse_large_graph_scaling.json`, `fisher_full_cohort_analysis.json`, `hematopoiesis_branching_summary.json`, `hematopoiesis_donor_extrap.json` |
-| **Figure 4** | `Fig4_neural_renewal_transfer.{pdf,png}` | `neural_memory_summary.json`, `neural_memory_pulse.json`, `modern_neural_baselines.json`, `r7_mamba_thp_baselines.json`, `renewal_transfer_summary.json` |
-| **Figure 5** | `Fig5_real_world_memory.{pdf,png}` | `r8_temporal_networks_upgraded.json`, `r10_zeroshot_warmstart_and_bootstraps.json`, `helpdesk_systems_summary.json`, `real_visit_memory.json`, `mean_field_epidemic_summary.json`, `r8_defi_upgraded.json`, `r10_defi_mamba_clock.json` |
+| **Figure 1** | `Fig1_nmi_architecture.{pdf,png}` | Exact analytical renewal-clock & pipeline schematic (`build_nmi_figures.py`) |
+| **Figure 2** | `Fig2_nmi_obstruction_compression.{pdf,png}` | `r7_theory_bt_separation.json`, `r10_theory_talbot_and_ssm_pruning.json`, `sensitivity_evidence.json`, `positive_sensitivity_summary.json`, `nmi_possens_multiscale_compression.json`, `nmi_ssm_trained_adaptation.json` |
+| **Figure 3** | `Fig3_nmi_inference_transfer.{pdf,png}` | `evidence.json`, `fisher_full_cohort_analysis.json`, `neural_memory_summary.json`, `modern_neural_baselines.json`, `r7_mamba_thp_baselines.json`, `nmi_neural_semi_markov_baselines.json` |
+| **Figure 4** | `Fig4_nmi_real_world_mechanisms.{pdf,png}` | `nmi_ecoli_mechanism_validation.json`, `nmi_ecoli_protocol_audit.json`, `nmi_bio_uncertainty_and_proliferation.json`, `nmi_influenza_uq_audit.json`, `real_visit_memory.json`, `r8_temporal_networks_upgraded.json`, `r10_zeroshot_warmstart_and_bootstraps.json`, `helpdesk_systems_summary.json` |
 
-Supplementary vector PDFs in `figures/`: `FigS1_clock_calibration.pdf`, `FigS2_exact_race_compilation.pdf`, `FigS3_compression_controls.pdf`, `FigS4_near_cancellation_robustness.pdf`, `FigS5_scalability_and_stiffness.pdf`, `FigS6_fisher_experimental_design.pdf`, `FigS7_neural_clock_ablations.pdf`, `FigS8_biological_dynamics.pdf`, `FigS9_temporal_transfer_controls.pdf`, `FigS10_financial_transfer.pdf`.
+Supplementary vector PDFs in `figures/`: `FigS1_clock_calibration.pdf`, `FigS2_exact_race_compilation.pdf`, `FigS3_compression_controls.pdf`, `FigS4_near_cancellation_robustness.pdf`, `FigS5_scalability_and_stiffness.pdf`, `FigS6_fisher_experimental_design.pdf`, `FigS7_neural_clock_ablations.pdf`, `FigS8_biological_dynamics.pdf`, `FigS9_temporal_transfer_controls.pdf`, `FigS10_financial_transfer.pdf`, `FigS11_ecoli_mechanistic_validation.pdf`, `FigS12_possens_multiscale_and_ssm.pdf`, `FigS13_neural_semimarkov_and_bio_uq.pdf`, and `FigS14_protocol_convergence_and_flu_uq.pdf`.
 
 ---
 
@@ -69,7 +68,9 @@ Supplementary vector PDFs in `figures/`: `FigS1_clock_calibration.pdf`, `FigS2_e
 | `theory` | `theory/run_bt_separation.py` | `r7_theory_bt_separation.json` |
 | `theory` | `theory/run_real_bt_failure.py` | `r8_real_bt_failure.json` |
 | `theory` | `theory/run_talbot_and_ssm_pruning.py` | `r10_theory_talbot_and_ssm_pruning.json` |
+| `theory` | `theory/run_ssm_adaptation_benchmark.py` | `nmi_ssm_trained_adaptation.json` |
 | `compression` | `compression/run_positive_sensitivity.py` | `positive_sensitivity_summary.json` |
+| `compression` | `compression/run_possens_multiscale_benchmark.py` | `nmi_possens_multiscale_compression.json` |
 | `scaling` | `scaling/run_graph_scaling.py` | `graph_scaling_summary.json` |
 | `scaling` | `scaling/run_sparse_large_graph.py` | `sparse_large_graph_scaling.json` |
 | `scaling` | `scaling/run_sparse_e2e_memory.py` | `sparse_e2e_and_memory.json` |
@@ -77,6 +78,12 @@ Supplementary vector PDFs in `figures/`: `FigS1_clock_calibration.pdf`, `FigS2_e
 | `neural` | `neural_clocks/run_modern_baselines.py` | `modern_neural_baselines.json` |
 | `neural` | `neural_clocks/run_neural_cme.py` | `modern_neural_baselines.json` |
 | `neural` | `neural_clocks/run_mamba_and_thp.py` | `r7_mamba_thp_baselines.json` |
+| `neural` | `neural_clocks/run_neural_semi_markov_baselines.py` | `nmi_neural_semi_markov_baselines.json` |
+| `neural` | `neural_clocks/run_volterra_convergence.py` | `nmi_volterra_convergence.json` |
+| `biology` | `biology/run_ecoli_mechanism_validation.py` | `nmi_ecoli_mechanism_validation.json` |
+| `biology` | `biology/run_ecoli_protocol_audit.py` | `nmi_ecoli_protocol_audit.json` |
+| `biology` | `biology/run_bio_uncertainty_and_proliferation.py` | `nmi_bio_uncertainty_and_proliferation.json` |
+| `biology` | `biology/run_influenza_uq_audit.py` | `nmi_influenza_uq_audit.json` |
 | `biology` | `biology/run_hematopoiesis.py` | `hematopoiesis_branching_summary.json` |
 | `biology` | `biology/run_hematopoiesis_donor_extrap.py` | `hematopoiesis_donor_extrap.json` |
 | `biology` | `biology/run_sleep_continuous.py` | `real_continuous_benchmarks.json` |
@@ -115,11 +122,11 @@ pytest -q
 | `tests/test_reduction_and_theory.py` | Symmetry reduction, two-sided Laplace interpolation, and resolvent diagnostics |
 | `tests/test_traits_and_design.py` | Custom-JVP shape matching, trait regressions, and convex A-optimal Fisher allocation |
 | `tests/test_fetch_data.py` | Offline license-gate, registry completeness, 16-panel DeFi manifest, and CLI tests for `experiments/fetch_data.py` |
-| `tests/test_paper_reproducibility.py` | End-to-end execution of `experiments/reproduce_all.py` verifying all 51 SHA-256 archives & headline bounds |
+| `tests/test_paper_reproducibility.py` | End-to-end execution of `experiments/reproduce_all.py` verifying all 54 SHA-256 archives & headline bounds |
 
 ---
 
 ## 5. LaTeX Tables (`output/tables/`)
 
-All 21 `.tex` tables generated by `experiments/build_paper_assets.py` (17 base tables) and `experiments/build_nmi_figures.py` (`tab_a14_ecoli_mechanism.tex`–`tab_a17_bio_uq_proliferation.tex`) are snapshotted in `output/tables/`:
-`tab1_compression_summary.tex`, `tab2_fisher_and_traits.tex`, `tab3_neural_and_transfer.tex`, `tab4_real_world_summary.tex`, and `tab_a1_proof_audit.tex` through `tab_a13_r10_warmstart_bootstraps_and_hybrid.tex`.
+All 22 `.tex` tables generated by `experiments/build_paper_assets.py` (17 base tables) and `experiments/build_nmi_figures.py` (`tab_a14_ecoli_mechanism.tex`–`tab_a18_protocol_audit_and_convergence.tex`) are snapshotted in `output/tables/`:
+`tab1_compression_summary.tex`, `tab2_fisher_and_traits.tex`, `tab3_neural_and_transfer.tex`, `tab4_real_world_summary.tex`, and `tab_a1_proof_audit.tex` through `tab_a18_protocol_audit_and_convergence.tex`.
