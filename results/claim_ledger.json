@@ -1,6 +1,6 @@
 {
   "status": "PASSED",
-  "verified_archive_files": 56,
+  "verified_archive_files": 57,
   "erlang16_replay": {
     "nominal_max_error": 1.2434497875801753e-14,
     "rate_sensitivity_defect": 0.26196690222597196
@@ -199,14 +199,18 @@
       "ecoli_bin_vs_np_nll_wins_of_9": 8,
       "ecoli_full_vs_bin_ks_wins_of_9": 8,
       "ecoli_full_vs_np_ks_wins_of_9": 9,
+      "ecoli_sparse_runs_per_cell": 15,
       "ecoli_strict_37c_pdf_l1": 0.095,
+      "ecoli_strict_fold_curves_count": 5,
       "eff_age_oracle_entry_ctx_ph_dt0025_kl": 4.09e-05,
       "eff_age_smm_ph_dt005_bal_kl": 0.00162,
       "eff_age_smm_ph_dt005_pulse_pp": 1.19,
+      "eff_age_smm_ph_dt005_traj_seeds": 10,
       "eff_age_smm_ph_dt0025_bal_kl": 0.0016,
       "eff_age_entry_ctx_ph_dt005_bal_kl": 0.00197,
       "eff_age_smm_ln_dt005_bal_kl": 0.00368,
-      "eff_age_smm_ln_dt005_pulse_pp": 1.7
+      "eff_age_smm_ln_dt005_pulse_pp": 1.7,
+      "fisher_fitted_clocks_n_datasets": 60
     }
   }
 }

@@ -2,7 +2,7 @@
 
 This document maps every theoretical claim (**Theorems 1–7, Propositions 1–5, Corollary 1**), publication figure, and LaTeX benchmark table (**26 `.tex` tables**) to its executable script under `experiments/` and its SHA-256-verified archive under `results/archived/`.
 
-All 56 archived JSON checksums are recorded in [`results/manifest.json`](results/manifest.json) and verified automatically by:
+All 57 archived JSON checksums are recorded in [`results/manifest.json`](results/manifest.json) and verified automatically by:
 
 ```bash
 python -m experiments.run_suite --group reproduce   # <3 s
@@ -124,7 +124,7 @@ pytest -q
 | `tests/test_reduction_and_theory.py` | Symmetry reduction, two-sided Laplace interpolation, and resolvent diagnostics |
 | `tests/test_traits_and_design.py` | Custom-JVP shape matching, trait regressions, and convex A-optimal Fisher allocation |
 | `tests/test_fetch_data.py` | Offline license-gate, registry completeness, 16-panel DeFi manifest, and CLI tests for `experiments/fetch_data.py` |
-| `tests/test_paper_reproducibility.py` | End-to-end execution of `experiments/reproduce_all.py` verifying all 56 SHA-256 archives & headline bounds |
+| `tests/test_paper_reproducibility.py` | End-to-end execution of `experiments/reproduce_all.py` verifying all 57 SHA-256 archives & headline bounds |
 
 ---
 

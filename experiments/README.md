@@ -8,7 +8,7 @@ Every experiment script in this directory builds directly on the `diff_renewal` 
 # List every group and script
 python -m experiments.run_suite --list
 
-# Fast (<3 s): verify all 56 SHA-256 archived JSONs + deterministic replays -> results/claim_ledger.json
+# Fast (<3 s): verify all 57 SHA-256 archived JSONs + deterministic replays -> results/claim_ledger.json
 python -m experiments.run_suite --group reproduce
 
 # Full independent symbolic (SymPy) + float64 proof suite (Theorems 1–7, Propositions 1–5, Corollary 1)
@@ -28,7 +28,7 @@ python -m experiments.run_suite --script biology/run_influenza_mean_field.py
 
 | Folder / Script | Paper Scope |
 | :--- | :--- |
-| `reproduce_all.py` | SHA-256 audit of all 56 archived JSONs + Erlang-16 & stem-cell deterministic replays |
+| `reproduce_all.py` | SHA-256 audit of all 57 archived JSONs + Erlang-16 & stem-cell deterministic replays |
 | `build_nmi_figures.py` | Rebuild 4 main manuscript figures (`Fig1_nmi_*`–`Fig4_nmi_*`), `FigS11`–`FigS14`, and Tables A14–A18 |
 | `biology/run_ecoli_mechanism_validation.py` | *E. coli* & Sleep-EDF longitudinal PDF/survival/hazard validation, sparsity sweep, and LOTO transfer |
 | `biology/run_ecoli_protocol_audit.py` | *E. coli* 5-fold strictly causal / snapshot-only observation-protocol audit vs. nonparametric `PAVA+PCHIP` |

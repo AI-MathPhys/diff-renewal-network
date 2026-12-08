@@ -7,7 +7,7 @@
 [![JAX + Diffrax](https://img.shields.io/badge/backend-JAX%20%2F%20Diffrax-orange.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/pyproject.toml)
 [![Manuscript](https://img.shields.io/badge/Manuscript-PDF-red.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf)
 
-Python library (`diff-renewal-network`) built on **JAX**, **Diffrax**, **NumPy**, and **SciPy** for modeling, differentiating, compressing, and inferring non-Markovian renewal and semi-Markov networks from population snapshots. Includes the complete experimental suite (`experiments/`, 45 scripts), 56 SHA-256-verified result archives (`results/`), publication figures (`figures/`), and 26 LaTeX tables (`output/tables/`) accompanying:
+Python library (`diff-renewal-network`) built on **JAX**, **Diffrax**, **NumPy**, and **SciPy** for modeling, differentiating, compressing, and inferring non-Markovian renewal and semi-Markov networks from population snapshots. Includes the complete experimental suite (`experiments/`, 45 scripts), 57 SHA-256-verified result archives (`results/`), publication figures (`figures/`), and 26 LaTeX tables (`output/tables/`) accompanying:
 
 > **Differentiable renewal networks for learning interpretable non-Markovian dynamics**  
 > Aurélien Pélissier · [Manuscript PDF (67 pp.)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf) · [Zenodo Archive (`10.5281/zenodo.24872996`)](https://doi.org/10.5281/zenodo.24872996) · [Reproducibility Map](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) · [Dataset Licenses](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)
@@ -192,7 +192,7 @@ All 45 scripts in [`experiments/`](https://github.com/AI-MathPhys/diff-renewal-n
 ### Step 1 — Verify Archived Claims, Proofs &amp; Unit Tests (No Downloads Required)
 
 ```bash
-# Fast (<3 s): verify all 56 SHA-256 archived JSONs + deterministic replays -> results/claim_ledger.json
+# Fast (<3 s): verify all 57 SHA-256 archived JSONs + deterministic replays -> results/claim_ledger.json
 python -m experiments.run_suite --group reproduce
 
 # Symbolic (SymPy) + float64 proof suite (Theorems 1–7, Propositions 1–5, Corollary 1)
@@ -278,7 +278,7 @@ diff-renewal-network/
 ├── experiments/            # 45 scripts: benchmarks, fetch_data.py, verify_theory.py, run_suite.py
 ├── examples/               # 4 runnable library quickstarts
 ├── tests/                  # Pytest unit, float64 gradient, API, fetcher & reproducibility suite (31 tests)
-├── results/                # manifest.json, claim_ledger.json, theory_verification.json & 56 archives
+├── results/                # manifest.json, claim_ledger.json, theory_verification.json & 57 archives
 ├── figures/                # 4 main (`Fig1_nmi_*`–`Fig4_nmi_*`) + supplementary figures
 ├── output/tables/          # 26 generated LaTeX benchmark tables (.tex)
 ├── manuscript/             # Compiled 67-page manuscript PDF snapshot

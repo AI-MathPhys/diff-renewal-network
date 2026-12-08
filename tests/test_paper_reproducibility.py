@@ -17,7 +17,7 @@ def test_reproduce_all_script():
     )
     summary = json.loads(proc.stdout)
     assert summary["status"] == "PASSED"
-    assert summary["verified_archive_files"] == 56
+    assert summary["verified_archive_files"] == 57
     assert summary["erlang16_replay"]["nominal_max_error"] < 1e-12
     assert summary["stem_cell_replay"]["abs_drift"] < 1e-8
     assert summary["headline_claims"]["mooc_v98_real_sparse_drn"]["sparse_hyper_drn_0shot_aged_kl"] < 0.35
@@ -83,3 +83,7 @@ def test_reproduce_all_script():
     assert ctl["eff_age_smm_ph_dt005_bal_kl"] < 0.0018
     assert ctl["eff_age_smm_ph_dt005_pulse_pp"] < 1.4
     assert ctl["eff_age_smm_ln_dt005_bal_kl"] < 0.0040
+    assert ctl["ecoli_sparse_runs_per_cell"] == 15
+    assert ctl["ecoli_strict_fold_curves_count"] == 5
+    assert ctl["eff_age_smm_ph_dt005_traj_seeds"] == 10
+    assert ctl["fisher_fitted_clocks_n_datasets"] == 60

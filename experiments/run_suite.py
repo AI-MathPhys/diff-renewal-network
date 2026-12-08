@@ -6,7 +6,7 @@ List all registered paper experiments and groups::
 
     python -m experiments.run_suite --list
 
-Verify all 56 SHA-256 archived JSONs + deterministic theorem/pilot replays (~2 s)::
+Verify all 57 SHA-256 archived JSONs + deterministic theorem/pilot replays (~2 s)::
 
     python -m experiments.run_suite --group reproduce
 
@@ -35,7 +35,7 @@ REPO_ROOT = EXP_ROOT.parent
 
 GROUPS: dict[str, list[tuple[str, str]]] = {
     "reproduce": [
-        ("reproduce_all.py", "Verify all 56 SHA-256 archives + replay Erlang-16 & stem-cell claims (~2 s)"),
+        ("reproduce_all.py", "Verify all 57 SHA-256 archives + replay Erlang-16 & stem-cell claims (~2 s)"),
     ],
     "verify": [
         ("verify_theory.py", "Independent SymPy + float64 JAX/SciPy proof suite (Thms. 1-7, Props. 1-5, Cor. 1)"),

@@ -287,7 +287,39 @@ def make_effective_age_engine(dt: float, *, entry_context: bool = False):
 
         return float(100.0 * abs(f_half(q_m) - f_half(q_p)))
 
-    def eval_oracle(plan: dict, protocols, truth: np.ndarray, *, family: str = "ph") -> dict:
+    def eval_clock_curves(theta: jnp.ndarray) -> dict:
+        """Return learned speed multipliers r(u=1) and baseline u=0 State-A waiting-time laws."""
+        r0 = jnp.ones((3,), dtype=jnp.float64)
+        u0 = jnp.array(0.0) if entry_context else None
+        r1_m = np.asarray(unpack_speed(theta, jnp.array(-1.0)), dtype=float)
+        r1_p = np.asarray(unpack_speed(theta, jnp.array(1.0)), dtype=float)
+        q_m = np.asarray(step_q_from_rate(theta, jnp.array(-1.0), u0, r0))[0]
+        q_p = np.asarray(step_q_from_rate(theta, jnp.array(1.0), u0, r0))[0]
+        ag = np.arange(n_age, dtype=float) * dt
+        # Subsample to a uniform 0.05 grid up to 8.0 so dt=0.05 and dt=0.025 share the same grid
+        step_sub = max(1, int(round(0.05 / dt)))
+        idx_sub = np.arange(0, min(n_age, int(round(8.0 / dt)) + 1), step_sub)
+
+        def law(q_v):
+            s = np.concatenate([[1.0], np.cumprod(1.0 - q_v[:-1])])
+            haz = -np.log(np.clip(1.0 - q_v, 1e-15, 1.0)) / dt
+            pdf = s * haz
+            return s[idx_sub], pdf[idx_sub], haz[idx_sub]
+
+        sm, pm, hm = law(q_m)
+        sp, pp, hp = law(q_p)
+        return {
+            "age_grid": np.round(ag[idx_sub], 4).tolist(),
+            "speed_multiplier_u1": [np.round(r1_m, 6).tolist(), np.round(r1_p, 6).tolist()],
+            "stateA_surv_trait_m1_u0": np.round(sm, 6).tolist(),
+            "stateA_surv_trait_p1_u0": np.round(sp, 6).tolist(),
+            "stateA_pdf_trait_m1_u0": np.round(pm, 6).tolist(),
+            "stateA_pdf_trait_p1_u0": np.round(pp, 6).tolist(),
+            "stateA_haz_trait_m1_u0": np.round(hm, 6).tolist(),
+            "stateA_haz_trait_p1_u0": np.round(hp, 6).tolist(),
+        }
+
+    def eval_oracle(plan: dict, protocols, truth: np.ndarray, *, family: str = "ph", return_pred: bool = False):
         """Exact-hazard effective-age oracle (either pure time-rescaling or entry-context + time-rescaling)."""
         sf_fn = _ph_sf if family == "ph" else _ln_sf
         r1_true = jnp.full((3,), np.exp(0.4), dtype=jnp.float64)
@@ -352,17 +384,97 @@ def make_effective_age_engine(dt: float, *, entry_context: bool = False):
                     _, occ = jax.lax.scan(step_o2, st0, exp_seq)
                 rows_out.append(occ[plan["sample_idx"]])
         p_or = np.asarray(jnp.stack(rows_out, axis=0))
-        return compute_metrics(p_or, truth)
+        met = compute_metrics(p_or, truth)
+        if return_pred:
+            return met, p_or
+        return met
 
-    return n_params, n_age, predict, half_unit_exit_contrast_pp, eval_oracle
+    return n_params, n_age, predict, half_unit_exit_contrast_pp, eval_oracle, eval_clock_curves
 
 
-def run_fit_benchmark(raw_study: dict, family: str, dt: float, entry_context: bool, starts=(17, 41, 89), reg=5e-5) -> dict:
+def _aggregate_seed_block(
+    family: str,
+    dt: float,
+    entry_context: bool,
+    n_p: int,
+    n_age: int,
+    n_steps: int,
+    warm_grad_ms: float,
+    oracle: dict,
+    seed_rows: list[dict],
+    seed_extras: list[dict],
+    dense_times: np.ndarray,
+) -> dict:
+    order = np.argsort([int(r["seed"]) for r in seed_rows])
+    seed_rows = [seed_rows[i] for i in order]
+    seed_extras = [seed_extras[i] for i in order]
+    summ = {
+        k: summarize([r[k] for r in seed_rows])
+        for k in ("balanced_kl", "fresh_kl", "aged_kl", "pulse_kl", "pulse_effect_rmse_pp", "half_unit_exit_contrast_pp", "fit_seconds")
+    }
+    p_m1 = [e["pulse_trait_m1_stateA"] for e in seed_extras]
+    np_m1 = [e["nopulse_trait_m1_stateA"] for e in seed_extras]
+    eff_m1 = [np.round(np.asarray(p) - np.asarray(n), 6).tolist() for p, n in zip(p_m1, np_m1)]
+    dp_m1 = [e["dense_pulse_trait_m1_stateA"] for e in seed_extras]
+    dnp_m1 = [e["dense_nopulse_trait_m1_stateA"] for e in seed_extras]
+    deff_m1 = [np.round(np.asarray(p) - np.asarray(n), 6).tolist() for p, n in zip(dp_m1, dnp_m1)]
+    return {
+        "family": family,
+        "dt": dt,
+        "entry_context": entry_context,
+        "n_params": n_p,
+        "n_age_bins": n_age,
+        "n_steps": n_steps,
+        "warm_grad_ms": round(warm_grad_ms, 3),
+        "oracle_exact_hazard": oracle,
+        "summary": summ,
+        "per_seed": seed_rows,
+        "trajectories": {
+            "seeds": [int(r["seed"]) for r in seed_rows],
+            "times": [float(t) for t in TEST_TIMES],
+            "pulse_window": [0.5, 1.5],
+            "pulse_trait_m1_stateA_all_seeds": p_m1,
+            "nopulse_trait_m1_stateA_all_seeds": np_m1,
+            "pulse_effect_trait_m1_stateA_all_seeds": eff_m1,
+            "pulse_trait_p1_stateA_all_seeds": [e["pulse_trait_p1_stateA"] for e in seed_extras],
+            "nopulse_trait_p1_stateA_all_seeds": [e["nopulse_trait_p1_stateA"] for e in seed_extras],
+            "full_test_pred_all_seeds": [e["full_test_pred"] for e in seed_extras],
+            "dense_times": np.round(dense_times, 4).tolist(),
+            "dense_pulse_trait_m1_stateA_all_seeds": dp_m1,
+            "dense_nopulse_trait_m1_stateA_all_seeds": dnp_m1,
+            "dense_pulse_effect_trait_m1_stateA_all_seeds": deff_m1,
+        },
+        "learned_clocks": {
+            "seeds": [int(r["seed"]) for r in seed_rows],
+            "age_grid": seed_extras[0]["clock_curves"]["age_grid"],
+            "speed_multiplier_u1_all_seeds": [e["clock_curves"]["speed_multiplier_u1"] for e in seed_extras],
+            "stateA_surv_trait_m1_u0_all_seeds": [e["clock_curves"]["stateA_surv_trait_m1_u0"] for e in seed_extras],
+            "stateA_surv_trait_p1_u0_all_seeds": [e["clock_curves"]["stateA_surv_trait_p1_u0"] for e in seed_extras],
+            "stateA_pdf_trait_m1_u0_all_seeds": [e["clock_curves"]["stateA_pdf_trait_m1_u0"] for e in seed_extras],
+            "stateA_pdf_trait_p1_u0_all_seeds": [e["clock_curves"]["stateA_pdf_trait_p1_u0"] for e in seed_extras],
+            "stateA_haz_trait_m1_u0_all_seeds": [e["clock_curves"]["stateA_haz_trait_m1_u0"] for e in seed_extras],
+            "stateA_haz_trait_p1_u0_all_seeds": [e["clock_curves"]["stateA_haz_trait_p1_u0"] for e in seed_extras],
+        },
+    }
+
+
+def run_fit_benchmark(
+    raw_study: dict,
+    family: str,
+    dt: float,
+    entry_context: bool,
+    starts=(17, 41, 89),
+    reg=5e-5,
+    only_seeds: list[str] | None = None,
+) -> dict:
     truth = np.asarray(raw_study["test_truth"], dtype=float)
-    seeds = sorted(raw_study["runs"].keys(), key=int)
+    all_seeds = sorted(raw_study["runs"].keys(), key=int)
+    seeds = [s for s in all_seeds if only_seeds is None or s in only_seeds]
     tr_plan = build_plan(TRAIN_PROTOCOLS, TRAIN_TIMES, dt)
     te_plan = build_plan(TEST_PROTOCOLS, TEST_TIMES, dt)
-    n_p, n_age, pred_fn, contrast_fn, oracle_fn = make_effective_age_engine(dt, entry_context=entry_context)
+    dense_times = np.round(np.arange(0.05, 4.5001, 0.05), 6)
+    dense_plan = build_plan(TEST_PROTOCOLS, dense_times, dt)
+    n_p, n_age, pred_fn, contrast_fn, oracle_fn, clock_fn = make_effective_age_engine(dt, entry_context=entry_context)
     oracle = oracle_fn(te_plan, TEST_PROTOCOLS, truth, family=family)
 
     @jax.jit
@@ -376,8 +488,12 @@ def run_fit_benchmark(raw_study: dict, family: str, dt: float, entry_context: bo
     def te_pred(th):
         return pred_fn(th, te_plan, TEST_PROTOCOLS)
 
+    @jax.jit
+    def te_pred_dense(th):
+        return pred_fn(th, dense_plan, TEST_PROTOCOLS)
+
     # Warm reverse-mode gradient latency
-    dummy_c = jnp.asarray(raw_study["runs"][seeds[0]]["train_counts"], dtype=jnp.float64)
+    dummy_c = jnp.asarray(raw_study["runs"][all_seeds[0]]["train_counts"], dtype=jnp.float64)
     dummy_x = jnp.zeros((n_p,), dtype=jnp.float64)
     vg(dummy_x, dummy_c)[1].block_until_ready()
     g_times = []
@@ -388,6 +504,7 @@ def run_fit_benchmark(raw_study: dict, family: str, dt: float, entry_context: bo
     warm_grad_ms = float(np.median(g_times))
 
     seed_rows = []
+    seed_extras = []
     for sd in seeds:
         tr_c = jnp.asarray(raw_study["runs"][sd]["train_counts"], dtype=jnp.float64)
         t0_s = perf_counter()
@@ -408,7 +525,9 @@ def run_fit_benchmark(raw_study: dict, family: str, dt: float, entry_context: bo
                 best_f = float(r.fun)
                 best_x = np.asarray(r.x, dtype=float)
         fit_s = perf_counter() - t0_s
-        p_te = np.asarray(te_pred(jnp.asarray(best_x)))
+        bx = jnp.asarray(best_x)
+        p_te = np.asarray(te_pred(bx))
+        p_dense = np.asarray(te_pred_dense(bx))
         met = compute_metrics(p_te, truth)
         seed_rows.append(
             {
@@ -418,34 +537,110 @@ def run_fit_benchmark(raw_study: dict, family: str, dt: float, entry_context: bo
                 "aged_kl": met["aged"]["kl"],
                 "pulse_kl": met["pulse"]["kl"],
                 "pulse_effect_rmse_pp": met["pulse_effect_rmse_pp"],
-                "half_unit_exit_contrast_pp": contrast_fn(jnp.asarray(best_x)),
+                "half_unit_exit_contrast_pp": contrast_fn(bx),
                 "fit_seconds": round(fit_s, 3),
             }
         )
+        seed_extras.append(
+            {
+                "seed": int(sd),
+                "pulse_trait_m1_stateA": np.round(p_te[3, :, 0, 0], 6).tolist(),
+                "nopulse_trait_m1_stateA": np.round(p_te[2, :, 0, 0], 6).tolist(),
+                "pulse_trait_p1_stateA": np.round(p_te[7, :, 0, 0], 6).tolist(),
+                "nopulse_trait_p1_stateA": np.round(p_te[6, :, 0, 0], 6).tolist(),
+                "full_test_pred": np.round(p_te, 6).tolist(),
+                "dense_pulse_trait_m1_stateA": np.round(p_dense[3, :, 0, 0], 6).tolist(),
+                "dense_nopulse_trait_m1_stateA": np.round(p_dense[2, :, 0, 0], 6).tolist(),
+                "clock_curves": clock_fn(bx),
+            }
+        )
 
-    summ = {
-        k: summarize([r[k] for r in seed_rows])
-        for k in ("balanced_kl", "fresh_kl", "aged_kl", "pulse_kl", "pulse_effect_rmse_pp", "half_unit_exit_contrast_pp", "fit_seconds")
+    if only_seeds is not None:
+        return {
+            "family": family,
+            "dt": dt,
+            "entry_context": entry_context,
+            "n_params": n_p,
+            "n_age_bins": n_age,
+            "n_steps": int(tr_plan["n_steps"]),
+            "warm_grad_ms": round(warm_grad_ms, 3),
+            "oracle_exact_hazard": oracle,
+            "dense_times": np.round(dense_times, 4).tolist(),
+            "seed_rows": seed_rows,
+            "seed_extras": seed_extras,
+        }
+
+    return _aggregate_seed_block(
+        family, dt, entry_context, n_p, n_age, int(tr_plan["n_steps"]), warm_grad_ms, oracle, seed_rows, seed_extras, dense_times
+    )
+
+
+def _extract_reference_model_trajectories(raw_ph: dict, raw_ln: dict) -> dict:
+    """Evaluate exact pulse AND no-pulse trajectories for DRN, Moment-PH, and Latent-ODE from saved fits."""
+    out = {
+        "times": [float(t) for t in TEST_TIMES],
+        "pulse_window": [0.5, 1.5],
+        "test_protocol_rows": [
+            "row0_trait_m1_fresh_u0",
+            "row1_trait_m1_fresh_u1",
+            "row2_trait_m1_aged1p5_nopulse",
+            "row3_trait_m1_aged1p5_pulse_0p5_1p5",
+            "row4_trait_p1_fresh_u0",
+            "row5_trait_p1_fresh_u1",
+            "row6_trait_p1_aged1p5_nopulse",
+            "row7_trait_p1_aged1p5_pulse_0p5_1p5",
+        ],
     }
-    return {
-        "family": family,
-        "dt": dt,
-        "entry_context": entry_context,
-        "n_params": n_p,
-        "n_age_bins": n_age,
-        "n_steps": int(tr_plan["n_steps"]),
-        "warm_grad_ms": round(warm_grad_ms, 3),
-        "oracle_exact_hazard": oracle,
-        "summary": summ,
-        "per_seed": seed_rows,
-    }
+    nm_scripts = NM_ROOT / "scripts"
+    nm_src = NM_ROOT / "src"
+    has_nm = nm_scripts.exists() and nm_src.exists()
+    if has_nm:
+        for p in (str(nm_scripts), str(nm_src)):
+            if p not in sys.path:
+                sys.path.insert(0, p)
+        import neural_cycle_models as ncm  # type: ignore
+        import neural_cycle_study as ncs  # type: ignore
+
+        tr_plan_nm = ncs.design(TRAIN_PROTOCOLS, TRAIN_TIMES)
+        te_plan_nm = ncs.design(TEST_PROTOCOLS, TEST_TIMES)
+
+    for fam, raw_s in (("ph", raw_ph), ("lognormal", raw_ln)):
+        truth = np.asarray(raw_s["test_truth"], dtype=float)
+        fam_d = {
+            "truth_pulse_trait_m1_stateA": np.round(truth[3, :, 0, 0], 6).tolist(),
+            "truth_nopulse_trait_m1_stateA": np.round(truth[2, :, 0, 0], 6).tolist(),
+            "truth_pulse_effect_trait_m1_stateA": np.round(truth[3, :, 0, 0] - truth[2, :, 0, 0], 6).tolist(),
+            "truth_pulse_trait_p1_stateA": np.round(truth[7, :, 0, 0], 6).tolist(),
+            "truth_nopulse_trait_p1_stateA": np.round(truth[6, :, 0, 0], 6).tolist(),
+            "truth_full_8x7x3x3": np.round(truth, 6).tolist(),
+        }
+        if has_nm:
+            seeds = sorted(raw_s["runs"].keys(), key=int)
+            fam_d["seeds"] = [int(s) for s in seeds]
+            for mkey in ("neural_phase", "mean_shape", "latent_ode"):
+                _, unpack, _, pred_fn, _ = ncm.engines(mkey, tr_plan_nm, te_plan_nm)
+                p_m1, np_m1, eff_m1 = [], [], []
+                for sd in seeds:
+                    w = jnp.asarray(raw_s["runs"][sd]["fits"][mkey]["params"], dtype=jnp.float64)
+                    pr = np.asarray(pred_fn(w), dtype=float)
+                    p_m1.append(np.round(pr[3, :, 0, 0], 6).tolist())
+                    np_m1.append(np.round(pr[2, :, 0, 0], 6).tolist())
+                    eff_m1.append(np.round(pr[3, :, 0, 0] - pr[2, :, 0, 0], 6).tolist())
+                fam_d[mkey] = {
+                    "pulse_trait_m1_stateA_all_seeds": p_m1,
+                    "nopulse_trait_m1_stateA_all_seeds": np_m1,
+                    "pulse_effect_trait_m1_stateA_all_seeds": eff_m1,
+                }
+        out[fam] = fam_d
+    return out
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--part-out", type=str, default="", help="Optional single-job output JSON path (with --job).")
     ap.add_argument("--job", type=str, default="", help="Optional single fit job: fam:model:dt (e.g. ph:eff_age_neural_smm:0.05)")
-    ap.add_argument("--merge-parts", nargs="*", default=[], help="Optional list of partial JSON files to merge with oracles.")
+    ap.add_argument("--seeds", type=str, default="", help="Optional comma-separated seed subset for --job (e.g. 301,302).")
+    ap.add_argument("--merge-parts", nargs="*", default=[], help="Optional list of partial JSON files (full or seed-sharded) to merge.")
     args = ap.parse_args()
 
     src_ph = NM_ROOT / "results" / "neural_memory_cycle.json"
@@ -460,31 +655,45 @@ def main() -> None:
         dt = float(dt_s)
         ect = (mkey == "eff_age_entry_ctx_smm")
         raw_s = raw_ph if fam == "ph" else raw_ln
-        res = run_fit_benchmark(raw_s, fam, dt, entry_context=ect)
-        sm = res["summary"]
-        print(
-            f"  Fit [{fam:9s} | {mkey:21s} ({res['n_params']}p) | dt={dt:5.3f}]: "
-            f"bal_KL={sm['balanced_kl']['median']:.5f} [{sm['balanced_kl']['q25']:.5f},{sm['balanced_kl']['q75']:.5f}] | "
-            f"pulse={sm['pulse_effect_rmse_pp']['median']:.2f}pp [{sm['pulse_effect_rmse_pp']['q25']:.2f},{sm['pulse_effect_rmse_pp']['q75']:.2f}] | "
-            f"exit={sm['half_unit_exit_contrast_pp']['median']:.2f}pp | grad={res['warm_grad_ms']:.2f}ms fit={sm['fit_seconds']['median']:.2f}s",
-            flush=True,
-        )
+        only_seeds = [s.strip() for s in args.seeds.split(",") if s.strip()] if args.seeds else None
+        res = run_fit_benchmark(raw_s, fam, dt, entry_context=ect, only_seeds=only_seeds)
+        if only_seeds is None:
+            sm = res["summary"]
+            print(
+                f"  Fit [{fam:9s} | {mkey:21s} ({res['n_params']}p) | dt={dt:5.3f}]: "
+                f"bal_KL={sm['balanced_kl']['median']:.5f} [{sm['balanced_kl']['q25']:.5f},{sm['balanced_kl']['q75']:.5f}] | "
+                f"pulse={sm['pulse_effect_rmse_pp']['median']:.2f}pp [{sm['pulse_effect_rmse_pp']['q25']:.2f},{sm['pulse_effect_rmse_pp']['q75']:.2f}] | "
+                f"exit={sm['half_unit_exit_contrast_pp']['median']:.2f}pp | grad={res['warm_grad_ms']:.2f}ms fit={sm['fit_seconds']['median']:.2f}s",
+                flush=True,
+            )
+        else:
+            print(f"  Shard [{fam} | {mkey} | dt={dt} | seeds={only_seeds}] done ({len(res['seed_rows'])} seeds)", flush=True)
         assert args.part_out, "--part-out required with --job"
-        Path(args.part_out).write_text(json.dumps({"job": args.job, "result": res}, indent=2) + "\n", encoding="utf-8")
+        Path(args.part_out).write_text(
+            json.dumps({"job": args.job, "sharded": only_seeds is not None, "result": res}, indent=2) + "\n",
+            encoding="utf-8",
+        )
         return
 
     # 1. Exact-hazard oracle grid convergence for BOTH EffAge and EffAge-EntryCtx across dt in {0.125, 0.05, 0.025}
     print("=== Part 1: Exact-Hazard Effective-Age Oracles (PH & Lognormal) ===", flush=True)
     oracles = {"ph": {}, "lognormal": {}}
+    oracle_trajs = {"ph": {}, "lognormal": {}}
     for fam, tr_arr in (("ph", truth_ph), ("lognormal", truth_ln)):
         for ect in (False, True):
             mkey = "eff_age_entry_ctx" if ect else "eff_age_only"
             oracles[fam][mkey] = {}
+            oracle_trajs[fam][mkey] = {}
             for dt in (0.125, 0.05, 0.025):
                 te_plan = build_plan(TEST_PROTOCOLS, TEST_TIMES, dt)
-                _, n_age, _, _, o_fn = make_effective_age_engine(dt, entry_context=ect)
-                om = o_fn(te_plan, TEST_PROTOCOLS, tr_arr, family=fam)
+                _, n_age, _, _, o_fn, _ = make_effective_age_engine(dt, entry_context=ect)
+                om, p_or = o_fn(te_plan, TEST_PROTOCOLS, tr_arr, family=fam, return_pred=True)
                 oracles[fam][mkey][str(dt)] = om
+                oracle_trajs[fam][mkey][str(dt)] = {
+                    "pulse_trait_m1_stateA": np.round(p_or[3, :, 0, 0], 6).tolist(),
+                    "nopulse_trait_m1_stateA": np.round(p_or[2, :, 0, 0], 6).tolist(),
+                    "pulse_effect_trait_m1_stateA": np.round(p_or[3, :, 0, 0] - p_or[2, :, 0, 0], 6).tolist(),
+                }
                 print(
                     f"  Oracle [{fam:9s} | {mkey:17s} | dt={dt:6.4f}, bins={n_age:3d}]: "
                     f"bal_KL={om['balanced_kl']:.2e} (fresh={om['fresh']['kl']:.2e}, aged={om['aged']['kl']:.2e}, pulse={om['pulse']['kl']:.2e}) | "
@@ -494,10 +703,33 @@ def main() -> None:
 
     fitted = {"ph": {"eff_age_neural_smm": {}, "eff_age_entry_ctx_smm": {}}, "lognormal": {"eff_age_neural_smm": {}, "eff_age_entry_ctx_smm": {}}}
     if args.merge_parts:
+        grouped_shards: dict[tuple[str, str, str], list[dict]] = {}
         for pp in args.merge_parts:
             pobj = json.loads(Path(pp).read_text(encoding="utf-8"))
             fam, mkey, dt_s = pobj["job"].split(":")
-            fitted[fam][mkey][str(float(dt_s))] = pobj["result"]
+            dt_key = str(float(dt_s))
+            if pobj.get("sharded"):
+                grouped_shards.setdefault((fam, mkey, dt_key), []).append(pobj["result"])
+            else:
+                fitted[fam][mkey][dt_key] = pobj["result"]
+        for (fam, mkey, dt_key), shards in grouped_shards.items():
+            s0 = shards[0]
+            all_rows = [r for sh in shards for r in sh["seed_rows"]]
+            all_extras = [e for sh in shards for e in sh["seed_extras"]]
+            grad_med = float(np.median([sh["warm_grad_ms"] for sh in shards]))
+            fitted[fam][mkey][dt_key] = _aggregate_seed_block(
+                fam,
+                float(dt_key),
+                bool(s0["entry_context"]),
+                int(s0["n_params"]),
+                int(s0["n_age_bins"]),
+                int(s0["n_steps"]),
+                grad_med,
+                s0["oracle_exact_hazard"],
+                all_rows,
+                all_extras,
+                np.asarray(s0["dense_times"], dtype=float),
+            )
     else:
         # Full 10-seed, 3-start fitted benchmarks on PH & Lognormal at dt=0.05 + refined dt=0.025 on PH EffAge
         print("\n=== Part 2: 10-Seed (3-Start) Fitted Intervention-Aware Neural-SMM Controls ===", flush=True)
@@ -521,16 +753,20 @@ def main() -> None:
                 flush=True,
             )
 
+    ref_trajs = _extract_reference_model_trajectories(raw_ph, raw_ln)
+    ref_trajs["oracle_exact_hazard_trajectories"] = oracle_trajs
+
     # Load exact archived DRN and Wall-Clock Neural-SMM references for side-by-side comparison
     vc = json.loads((ROOT / "results" / "archived" / "nmi_volterra_convergence.json").read_text(encoding="utf-8"))
     payload = {
-        "description": "Intervention-aware accumulated effective-age and entry-context-conditioned neural semi-Markov Volterra controls (10 paired seeds 301..310, 3-start L-BFGS-B).",
+        "description": "Intervention-aware accumulated effective-age and entry-context-conditioned neural semi-Markov Volterra controls (10 paired seeds 301..310, 3-start L-BFGS-B), including per-seed pulse & no-pulse trajectories and learned waiting-time laws.",
         "references": {
             "conditional_drn_185p": vc["drn_continuous_time_reference"],
             "wall_clock_neural_smm_181p_ph_dt00125": vc["primary_ph_convergence"]["0.0125"]["summary"],
             "wall_clock_neural_smm_181p_ph_dt005": vc["primary_ph_convergence"]["0.05"]["summary"],
             "wall_clock_neural_smm_181p_ln_dt0025": vc["lognormal_dt0025_check"]["summary"],
         },
+        "reference_trajectories": ref_trajs,
         "part1_exact_hazard_oracles": oracles,
         "part2_fitted_10seed_benchmarks": fitted,
     }
