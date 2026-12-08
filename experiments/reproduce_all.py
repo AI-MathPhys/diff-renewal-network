@@ -1,7 +1,7 @@
 """Audit SHA-256 provenance and replay core Differentiable Renewal Network trajectories.
 
 Verifies:
-1. Cryptographic SHA-256 digests of all 54 archived benchmark summaries.
+1. Cryptographic SHA-256 digests of all 56 archived benchmark summaries.
 2. Live pure Erlang-16 48-vs-33 trajectory equality (< 1e-12) and rate-derivative divergence.
 3. Live JAX/Diffrax R1 mouse embryonic stem-cell (ESC -> EPI -> NPC) trajectory replay
    against the archived continuous-shape optimum (discrepancy < 1e-9).
@@ -133,6 +133,8 @@ def verify_headline_numbers() -> dict:
     eco_aud = json.loads((ARCH / "nmi_ecoli_protocol_audit.json").read_text(encoding="utf-8"))
     vol_conv = json.loads((ARCH / "nmi_volterra_convergence.json").read_text(encoding="utf-8"))
     flu_aud = json.loads((ARCH / "nmi_influenza_uq_audit.json").read_text(encoding="utf-8"))
+    eco_im = json.loads((ARCH / "nmi_ecoli_info_matched_audit.json").read_text(encoding="utf-8"))
+    eff_smm = json.loads((ARCH / "nmi_effective_age_smm.json").read_text(encoding="utf-8"))
 
     # Finding 1: Compression, sensitivity interpolation, and Pos-Sens 33
     joint_primary = [sens["overall"]["primary"][m]["joint"] for m in ("full48", "sym33", "sp33", "sp18")]
@@ -446,6 +448,21 @@ def verify_headline_numbers() -> dict:
             "influenza_k_i_quasi_low": round(flu_aud["profile_likelihood_k12"]["k_I"]["profile_ci95_quasi_overdispersed"][0], 3),
             "influenza_m_c_quasi_ci": flu_aud["profile_likelihood_k12"]["m_C_days"]["profile_ci95_quasi_overdispersed"],
             "influenza_gillespie_waves": int(flu_aud["gillespie_stochastic_epidemic_bootstrap"]["n_major_outbreak_waves"]),
+        },
+        "info_matched_and_effective_age_controls": {
+            "ecoli_bin_vs_np_ks_wins_of_9": int(eco_im["part1_win_tally_of_9"]["binary_drn_vs_pava_pchip_median_wins_of_9"]["ks"]),
+            "ecoli_bin_vs_np_haz_wins_of_9": int(eco_im["part1_win_tally_of_9"]["binary_drn_vs_pava_pchip_median_wins_of_9"]["haz_rel_rmse"]),
+            "ecoli_bin_vs_np_nll_wins_of_9": int(eco_im["part1_win_tally_of_9"]["binary_drn_vs_pava_pchip_median_wins_of_9"]["cell_nll_nats"]),
+            "ecoli_full_vs_bin_ks_wins_of_9": int(eco_im["part1_win_tally_of_9"]["full_drn_vs_binary_drn_median_wins_of_9"]["ks"]),
+            "ecoli_full_vs_np_ks_wins_of_9": int(eco_im["part1_win_tally_of_9"]["full_drn_vs_pava_pchip_median_wins_of_9"]["ks"]),
+            "ecoli_strict_37c_pdf_l1": round(eco_im["part2_strict_snapshot_distribution_curves"]["temperatures"]["37"]["models_5fold_curves_and_metrics"]["strict_full_drn"]["metrics_5fold"]["pdf_l1"]["mean"], 3),
+            "eff_age_oracle_entry_ctx_ph_dt0025_kl": round(eff_smm["part1_exact_hazard_oracles"]["ph"]["eff_age_entry_ctx"]["0.025"]["balanced_kl"], 7),
+            "eff_age_smm_ph_dt005_bal_kl": round(eff_smm["part2_fitted_10seed_benchmarks"]["ph"]["eff_age_neural_smm"]["0.05"]["summary"]["balanced_kl"]["median"], 5),
+            "eff_age_smm_ph_dt005_pulse_pp": round(eff_smm["part2_fitted_10seed_benchmarks"]["ph"]["eff_age_neural_smm"]["0.05"]["summary"]["pulse_effect_rmse_pp"]["median"], 2),
+            "eff_age_smm_ph_dt0025_bal_kl": round(eff_smm["part2_fitted_10seed_benchmarks"]["ph"]["eff_age_neural_smm"]["0.025"]["summary"]["balanced_kl"]["median"], 5),
+            "eff_age_entry_ctx_ph_dt005_bal_kl": round(eff_smm["part2_fitted_10seed_benchmarks"]["ph"]["eff_age_entry_ctx_smm"]["0.05"]["summary"]["balanced_kl"]["median"], 5),
+            "eff_age_smm_ln_dt005_bal_kl": round(eff_smm["part2_fitted_10seed_benchmarks"]["lognormal"]["eff_age_neural_smm"]["0.05"]["summary"]["balanced_kl"]["median"], 5),
+            "eff_age_smm_ln_dt005_pulse_pp": round(eff_smm["part2_fitted_10seed_benchmarks"]["lognormal"]["eff_age_neural_smm"]["0.05"]["summary"]["pulse_effect_rmse_pp"]["median"], 2),
         },
     }
 

@@ -8,13 +8,13 @@ Every experiment script in this directory builds directly on the `diff_renewal` 
 # List every group and script
 python -m experiments.run_suite --list
 
-# Fast (<3 s): verify all 54 SHA-256 archived JSONs + deterministic replays -> results/claim_ledger.json
+# Fast (<3 s): verify all 56 SHA-256 archived JSONs + deterministic replays -> results/claim_ledger.json
 python -m experiments.run_suite --group reproduce
 
 # Full independent symbolic (SymPy) + float64 proof suite (Theorems 1–7, Propositions 1–5, Corollary 1)
 python -m experiments.run_suite --group verify
 
-# Rebuild publication figures (figures/) and all 22 LaTeX tables (output/tables/*.tex)
+# Rebuild publication figures (figures/) and LaTeX tables (output/tables/*.tex)
 python -m experiments.run_suite --group figures
 
 # Run a single topic group or single script
@@ -28,14 +28,16 @@ python -m experiments.run_suite --script biology/run_influenza_mean_field.py
 
 | Folder / Script | Paper Scope |
 | :--- | :--- |
-| `reproduce_all.py` | SHA-256 audit of all 54 archived JSONs + Erlang-16 & stem-cell deterministic replays |
+| `reproduce_all.py` | SHA-256 audit of all 56 archived JSONs + Erlang-16 & stem-cell deterministic replays |
 | `build_nmi_figures.py` | Rebuild 4 main manuscript figures (`Fig1_nmi_*`–`Fig4_nmi_*`), `FigS11`–`FigS14`, and Tables A14–A18 |
 | `biology/run_ecoli_mechanism_validation.py` | *E. coli* & Sleep-EDF longitudinal PDF/survival/hazard validation, sparsity sweep, and LOTO transfer |
 | `biology/run_ecoli_protocol_audit.py` | *E. coli* 5-fold strictly causal / snapshot-only observation-protocol audit vs. nonparametric `PAVA+PCHIP` |
+| `biology/run_ecoli_info_matched_audit.py` | Information-matched 3-way sparse *E. coli* validation (`PAVA+PCHIP` vs. `Binary-DRN` vs. `Full-DRN`) & strict-snapshot curves |
 | `biology/run_bio_uncertainty_and_proliferation.py` | Donor/multinomial/participant bootstrap 95% CIs & growth-aware birth–transition hematopoiesis DRN |
 | `biology/run_influenza_uq_audit.py` | 1978 influenza exact 1D profile & quasi-profile likelihood CIs, widened-ceiling check (`K=20`), and 100-wave Gillespie bootstrap |
 | `neural_clocks/run_neural_semi_markov_baselines.py` | Matched neural/Weibull/lognormal Volterra semi-Markov baselines (10 seeds) & Talbot scaling |
 | `neural_clocks/run_volterra_convergence.py` | Discrete-age Volterra grid-resolution convergence (`Δt ∈ {0.125, 0.05, 0.025, 0.0125}`) & exact-hazard oracle checks |
+| `neural_clocks/run_effective_age_smm.py` | Intervention-aware accumulated effective-age & entry-context neural semi-Markov Volterra controls (10 seeds, PH & LN) |
 | `compression/run_possens_multiscale_benchmark.py` | Multiscale two-rate Hyper-Erlang compression (`D = 63 → 27`, 30 paired datasets, stiffness sweep) |
 | `theory/run_ssm_adaptation_benchmark.py` | Trained 24-mode (48-real-state, 4-ch) S4D pruning & Regime-B adaptation (10 seeds + PEFT adapter) |
 | `fetch_data.py` | License-aware, checksum-verified downloader for all public empirical datasets (see [`../DATA_LICENSES.md`](../DATA_LICENSES.md)) |

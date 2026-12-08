@@ -17,7 +17,7 @@ def test_reproduce_all_script():
     )
     summary = json.loads(proc.stdout)
     assert summary["status"] == "PASSED"
-    assert summary["verified_archive_files"] == 54
+    assert summary["verified_archive_files"] == 56
     assert summary["erlang16_replay"]["nominal_max_error"] < 1e-12
     assert summary["stem_cell_replay"]["abs_drift"] < 1e-8
     assert summary["headline_claims"]["mooc_v98_real_sparse_drn"]["sparse_hyper_drn_0shot_aged_kl"] < 0.35
@@ -72,3 +72,14 @@ def test_reproduce_all_script():
     assert aud["influenza_all_mles_in_profile_ci"] is True
     assert aud["influenza_k_i_quasi_low"] > 4.0
     assert aud["influenza_gillespie_waves"] == 100
+    ctl = summary["headline_claims"]["info_matched_and_effective_age_controls"]
+    assert ctl["ecoli_bin_vs_np_ks_wins_of_9"] == 5
+    assert ctl["ecoli_bin_vs_np_haz_wins_of_9"] == 6
+    assert ctl["ecoli_bin_vs_np_nll_wins_of_9"] == 8
+    assert ctl["ecoli_full_vs_bin_ks_wins_of_9"] == 8
+    assert ctl["ecoli_full_vs_np_ks_wins_of_9"] == 9
+    assert ctl["ecoli_strict_37c_pdf_l1"] < 0.11
+    assert ctl["eff_age_oracle_entry_ctx_ph_dt0025_kl"] < 1e-4
+    assert ctl["eff_age_smm_ph_dt005_bal_kl"] < 0.0018
+    assert ctl["eff_age_smm_ph_dt005_pulse_pp"] < 1.4
+    assert ctl["eff_age_smm_ln_dt005_bal_kl"] < 0.0040

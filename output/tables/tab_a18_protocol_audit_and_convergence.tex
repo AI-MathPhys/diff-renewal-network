@@ -12,25 +12,31 @@ Binary $p_3$-only Frailty-DRN & No & (12.8, 0.0445) & (27.0, 0.0553) & (25.5, 0.
 Nonparam.\ PAVA+PCHIP ($p_3$) & No & (12.8, 0.0390) & (27.4, 0.0447) & (26.8, 0.0478) & 0.14 & n/a \\
 Live-only, no $p_3$ (causal sym.) & No & (70.1, 0.2125) & (36.4, 0.0956) & (67.2, 0.1096) & 1.34 & mean $\le 4.6\%$ \\
 \midrule
-\multicolumn{7}{@{}l}{\emph{Panel B: Finite-sample sparse snapshots — strictly snapshot-only DRN (\texttt{inst+obs}) vs.\ nonparametric PAVA+PCHIP}} \\
-\textbf{Grid / Budget} & \textbf{DRN KS} & \textbf{NP KS} & \textbf{DRN haz.} & \textbf{NP haz.} & \textbf{DRN NLL} & \textbf{NP NLL} \\
-T5, $N=250$ & \textbf{0.0812} & 0.1212 & \textbf{0.46} & 0.51 & \textbf{3.726} & 3.825 \\
-T5, $N=1,000$ & \textbf{0.0608} & 0.1087 & \textbf{0.31} & 0.46 & \textbf{3.722} & 3.827 \\
-T5, $N=4,000$ & \textbf{0.0762} & 0.1252 & \textbf{0.23} & 0.43 & \textbf{3.707} & 3.809 \\
-T9, $N=250$ & \textbf{0.1006} & 0.1487 & \textbf{0.27} & 0.35 & \textbf{3.743} & 4.529 \\
-T9, $N=1,000$ & \textbf{0.0676} & 0.0859 & \textbf{0.23} & 0.37 & \textbf{3.718} & 3.768 \\
-T9, $N=4,000$ & \textbf{0.0577} & 0.0768 & \textbf{0.23} & 0.31 & 3.727 & \textbf{3.713} \\
-T17, $N=250$ & \textbf{0.0885} & 0.1527 & \textbf{0.30} & 1.44 & \textbf{3.742} & 6.116 \\
-T17, $N=1,000$ & \textbf{0.0655} & 0.0940 & \textbf{0.24} & 0.60 & \textbf{3.719} & 4.700 \\
-T17, $N=4,000$ & \textbf{0.0452} & 0.0520 & \textbf{0.13} & 0.22 & \textbf{3.689} & 3.854 \\
+\multicolumn{7}{@{}l}{\emph{Panel B: Information-matched 3-way sparse comparison (15 runs/cell): PAVA+PCHIP ($p_3$) / Binary DRN ($p_3$) / Full DRN (bins+$p_3$)}} \\
+\textbf{Grid / Budget} & \textbf{KS (NP / Bin / Full)} & \textbf{Haz.\ (NP / Bin / Full)} & \textbf{NLL (NP / Bin / Full)} & \textbf{Bin$>$NP (KS)} & \textbf{Bin$>$NP (Haz)} & \textbf{Full$>$Bin (KS)} \\
+T5, $N=250$ & 0.1212 / 0.1588 / \textbf{0.0812} & 0.51 / 0.71 / \textbf{0.47} & 3.825 / 3.872 / \textbf{3.725} & 5/15 & 2/15 & 14/15 \\
+T5, $N=1,000$ & 0.1087 / 0.1232 / \textbf{0.0606} & 0.46 / 0.67 / \textbf{0.34} & 3.827 / 3.785 / \textbf{3.721} & 7/15 & 5/15 & 12/15 \\
+T5, $N=4,000$ & 0.1252 / 0.1049 / \textbf{0.0760} & 0.43 / 0.35 / \textbf{0.18} & 3.809 / 3.781 / \textbf{3.705} & 10/15 & 6/15 & 11/15 \\
+T9, $N=250$ & 0.1487 / 0.1531 / \textbf{0.1001} & 0.35 / 0.46 / \textbf{0.27} & 4.529 / 3.839 / \textbf{3.743} & 6/15 & 5/15 & 11/15 \\
+T9, $N=1,000$ & 0.0859 / 0.0820 / \textbf{0.0674} & 0.37 / 0.29 / \textbf{0.22} & 3.768 / 3.752 / \textbf{3.719} & 10/15 & 11/15 & 10/15 \\
+T9, $N=4,000$ & 0.0768 / 0.0637 / \textbf{0.0581} & 0.31 / \textbf{0.19} / 0.23 & 3.713 / \textbf{3.709} / 3.726 & 9/15 & 14/15 & 11/15 \\
+T17, $N=250$ & 0.1527 / \textbf{0.0810} / 0.0882 & 1.44 / 0.48 / \textbf{0.30} & 6.116 / 3.815 / \textbf{3.742} & 13/15 & 14/15 & 8/15 \\
+T17, $N=1,000$ & 0.0940 / 0.0732 / \textbf{0.0656} & 0.60 / 0.29 / \textbf{0.23} & 4.700 / 3.725 / \textbf{3.718} & 11/15 & 14/15 & 10/15 \\
+T17, $N=4,000$ & 0.0520 / 0.0566 / \textbf{0.0454} & 0.22 / 0.16 / \textbf{0.14} & 3.854 / 3.689 / \textbf{3.688} & 8/15 & 11/15 & 10/15 \\
 \midrule
-\multicolumn{7}{@{}l}{\emph{Panel C: Discrete-age Volterra (\texttt{Neural-SMM}, 181p) resolution convergence vs.\ continuous-time DRN (185p), 10 seeds}} \\
-\textbf{Step $\Delta t$ (bins, steps)} & \textbf{Oracle KL} & \textbf{Fit Bal.\ KL} & \textbf{Fresh / Aged KL} & \textbf{Pulse (pp)} & \textbf{Grad (ms)} & \textbf{Fit time (s)} \\
-$\Delta t=0.125$ (49, 36) & 3.22e-03 & 0.00421 & 0.0029 / 0.0022 & 3.61 & 1.13 & 1.39 \\
-$\Delta t=0.05$ (121, 90) & 1.89e-03 & 0.00371 & 0.0027 / 0.0023 & 3.67 & 6.02 & 5.33 \\
-$\Delta t=0.025$ (241, 180) & 1.64e-03 & 0.00345 & 0.0026 / 0.0022 & 3.56 & 22.42 & 18.86 \\
-$\Delta t=0.0125$ (481, 360) & 1.55e-03 & 0.00345 & 0.0026 / 0.0023 & 3.55 & 125.64 & 110.18 \\
-\textbf{Cond.\ DRN (cont., PH)} & 0 (exact) & \textbf{0.00197} & -- & \textbf{1.54} & -- & -- \\
-Lognormal $\Delta t{=}0.025$ vs.\ DRN & -- & 0.00634 vs.\ \textbf{0.00514} & -- & 4.58 vs.\ \textbf{2.34} & -- & 18.42 \\
+\multicolumn{7}{@{}l}{\emph{Panel C: Strict snapshot-only 5-fold distribution curves (zero $L_{\mathrm{div}}$, $L_{\mathrm{birth}}$, history; curves archived in JSON for S6)}} \\
+\textbf{Temp.\ / Model} & \textbf{PDF $L^1$} & \textbf{KS} & \textbf{$W_1$ (min)} & \textbf{Haz.\ rel.} & \textbf{$q_{10}/q_{50}/q_{90}$ (min)} & \textbf{Emp.\ $q_{10}/q_{50}/q_{90}$} \\
+25\,$^\circ$C: \textbf{Strict Full DRN} & 0.112 & 0.0498 & 1.65 & 0.27 & 45.9 / 66.1 / 90.1 & 46.5 / 64.9 / 91.7 \\
+\quad Binary $p_3$ DRN & 0.092 & 0.0451 & 1.14 & 0.13 & 45.7 / 64.7 / 92.0 &  \\
+\quad PAVA+PCHIP ($p_3$) & 0.097 & 0.0390 & 1.00 & 0.14 & 46.1 / 64.6 / 91.6 &  \\
+\quad Strict CTMC & 0.682 & 0.2047 & 14.49 & 0.63 & 27.5 / 67.0 / 134.1 &  \\
+27\,$^\circ$C: \textbf{Strict Full DRN} & 0.109 & 0.0567 & 0.91 & 0.11 & 40.8 / 52.6 / 65.4 & 42.5 / 52.5 / 64.9 \\
+\quad Binary $p_3$ DRN & 0.099 & 0.0546 & 0.91 & 0.13 & 41.1 / 52.1 / 65.4 &  \\
+\quad PAVA+PCHIP ($p_3$) & 0.119 & 0.0447 & 0.76 & 0.13 & 42.1 / 52.0 / 64.8 &  \\
+\quad Strict CTMC & 1.027 & 0.2946 & 17.01 & 0.78 & 21.1 / 51.3 / 102.7 &  \\
+37\,$^\circ$C: \textbf{Strict Full DRN} & 0.095 & 0.0461 & 0.56 & 0.09 & 25.2 / 31.8 / 39.2 & 25.8 / 31.8 / 39.0 \\
+\quad Binary $p_3$ DRN & 0.134 & 0.0643 & 0.67 & 0.15 & 24.9 / 31.6 / 39.5 &  \\
+\quad PAVA+PCHIP ($p_3$) & 0.125 & 0.0478 & 0.52 & 0.14 & 25.6 / 31.8 / 39.1 &  \\
+\quad Strict CTMC & 1.059 & 0.3276 & 10.47 & 0.78 & 12.1 / 29.4 / 58.9 &  \\
 \bottomrule
 \end{tabular}

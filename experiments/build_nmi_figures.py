@@ -1617,7 +1617,7 @@ def build_table_a14_ecoli() -> None:
         r"\toprule",
         r"\textbf{Setting / Model} & \textbf{Mean (min)} & \textbf{Shape $k$} & \textbf{KS} & \textbf{$W_1$ (min)} & \textbf{Haz.\ rel.} & \textbf{Cell NLL} & \textbf{Ref.\ $(m,k)$} \\",
         r"\midrule",
-        r"\multicolumn{8}{@{}l}{\emph{Panel A: 5-fold field-cluster CV snapshot-only recovery on Tanouchi et al.\ E.\ coli (18,972 cycles)}} \\",
+        r"\multicolumn{8}{@{}l}{\emph{Panel A: 5-fold field-cluster CV retrospective cumulative-progress protocol on Tanouchi et al.\ E.\ coli (18,972 cycles)}} \\",
     ]
     model_labels = [
         ("frailty_drn", r"\textbf{Frailty-DRN ($M{=}3$)}"),

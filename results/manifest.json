@@ -1,6 +1,6 @@
 {
   "description": "SHA-256 provenance manifest for all archived Differentiable Renewal Network benchmark summaries.",
-  "count": 54,
+  "count": 56,
   "files": {
     "results/archived/bio_influenza_r5_complete.json": {
       "bytes": 3703,
@@ -70,6 +70,10 @@
       "bytes": 17731,
       "sha256": "c0b341fe736f683905fe21293cdc3b87d875b3d2ae9fbc7601ca17aa6aa5000c"
     },
+    "results/archived/nmi_ecoli_info_matched_audit.json": {
+      "bytes": 647629,
+      "sha256": "4191bd625c6a5c18af8ca20a5980bf54922c3520f3bdecfecd092ff54ae307a8"
+    },
     "results/archived/nmi_ecoli_mechanism_validation.json": {
       "bytes": 313015,
       "sha256": "88f678d76a7dd9ede9563d1df87d90a9ef96d21851e6e3ab082314e845687d9b"
@@ -77,6 +81,10 @@
     "results/archived/nmi_ecoli_protocol_audit.json": {
       "bytes": 109851,
       "sha256": "ced2770ecea16dd719f48ec7c0de89736556acbe99caeddd8564bdbc4fcf175a"
+    },
+    "results/archived/nmi_effective_age_smm.json": {
+      "bytes": 42553,
+      "sha256": "55c99d458de3bb22115d70f473d6da85892b92886232dcffade3ea21b6a06209"
     },
     "results/archived/nmi_influenza_uq_audit.json": {
       "bytes": 11851,
