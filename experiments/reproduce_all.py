@@ -1,7 +1,7 @@
 """Audit SHA-256 provenance and replay core Differentiable Renewal Network trajectories.
 
 Verifies:
-1. Cryptographic SHA-256 digests of all 57 archived benchmark summaries.
+1. Cryptographic SHA-256 digests of all 58 archived benchmark summaries.
 2. Live pure Erlang-16 48-vs-33 trajectory equality (< 1e-12) and rate-derivative divergence.
 3. Live JAX/Diffrax R1 mouse embryonic stem-cell (ESC -> EPI -> NPC) trajectory replay
    against the archived continuous-shape optimum (discrepancy < 1e-9).
@@ -135,6 +135,7 @@ def verify_headline_numbers() -> dict:
     flu_aud = json.loads((ARCH / "nmi_influenza_uq_audit.json").read_text(encoding="utf-8"))
     eco_im = json.loads((ARCH / "nmi_ecoli_info_matched_audit.json").read_text(encoding="utf-8"))
     eff_smm = json.loads((ARCH / "nmi_effective_age_smm.json").read_text(encoding="utf-8"))
+    nlc = json.loads((ARCH / "nmi_nonlinear_contextual_clocks.json").read_text(encoding="utf-8"))
 
     # Finding 1: Compression, sensitivity interpolation, and Pos-Sens 33
     joint_primary = [sens["overall"]["primary"][m]["joint"] for m in ("full48", "sym33", "sp33", "sp18")]
@@ -467,6 +468,22 @@ def verify_headline_numbers() -> dict:
             "eff_age_smm_ln_dt005_bal_kl": round(eff_smm["part2_fitted_10seed_benchmarks"]["lognormal"]["eff_age_neural_smm"]["0.05"]["summary"]["balanced_kl"]["median"], 5),
             "eff_age_smm_ln_dt005_pulse_pp": round(eff_smm["part2_fitted_10seed_benchmarks"]["lognormal"]["eff_age_neural_smm"]["0.05"]["summary"]["pulse_effect_rmse_pp"]["median"], 2),
             "fisher_fitted_clocks_n_datasets": int(json.loads((ARCH / "fisher_fitted_clocks_60datasets.json").read_text())["n_datasets"]),
+        },
+        "nonlinear_contextual_clocks": {
+            "oracle_jacobian_min_rank_of_9": int(nlc["pilot_diagnostics"]["oracle_jacobian_75_train"]["min_rank"]),
+            "me_neural_mix_occ_kl": round(nlc["regimes"]["mixed_erlang"]["models"]["neural_mixture_drn"]["test_occ_kl"]["median"], 5),
+            "me_neural_mix_e_dist": round(nlc["regimes"]["mixed_erlang"]["models"]["neural_mixture_drn"]["e_dist"]["median"], 4),
+            "me_neural_mix_duv_logm_mae": round(nlc["regimes"]["mixed_erlang"]["models"]["neural_mixture_drn"]["duv_logm_mae"]["median"], 3),
+            "me_neural_mix_duv_logm_signs": int(nlc["regimes"]["mixed_erlang"]["models"]["neural_mixture_drn"]["duv_logm_signs_all_correct_count"]),
+            "me_neural_smm_e_dist": round(nlc["regimes"]["mixed_erlang"]["models"]["context_neural_smm"]["e_dist"]["median"], 4),
+            "me_spline_duv_logm_signs": int(nlc["regimes"]["mixed_erlang"]["models"]["additive_spline_mixture_drn"]["duv_logm_signs_all_correct_count"]),
+            "me_wins_vs_smm_edist_of_10": int(nlc["regimes"]["mixed_erlang"]["paired_neural_mixture_drn_minus_baseline"]["context_neural_smm"]["e_dist"]["n_improved"]),
+            "ln_neural_mix_occ_kl": round(nlc["regimes"]["lognormal_mixture"]["models"]["neural_mixture_drn"]["test_occ_kl"]["median"], 5),
+            "ln_neural_mix_e_dist": round(nlc["regimes"]["lognormal_mixture"]["models"]["neural_mixture_drn"]["e_dist"]["median"], 4),
+            "ln_neural_mix_duv_logm_mae": round(nlc["regimes"]["lognormal_mixture"]["models"]["neural_mixture_drn"]["duv_logm_mae"]["median"], 3),
+            "ln_neural_mix_duv_logm_signs": int(nlc["regimes"]["lognormal_mixture"]["models"]["neural_mixture_drn"]["duv_logm_signs_all_correct_count"]),
+            "ln_neural_smm_e_dist": round(nlc["regimes"]["lognormal_mixture"]["models"]["context_neural_smm"]["e_dist"]["median"], 4),
+            "ln_wins_vs_smm_edist_of_10": int(nlc["regimes"]["lognormal_mixture"]["paired_neural_mixture_drn_minus_baseline"]["context_neural_smm"]["e_dist"]["n_improved"]),
         },
     }
 

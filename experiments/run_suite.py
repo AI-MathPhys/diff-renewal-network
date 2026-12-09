@@ -6,7 +6,7 @@ List all registered paper experiments and groups::
 
     python -m experiments.run_suite --list
 
-Verify all 57 SHA-256 archived JSONs + deterministic theorem/pilot replays (~2 s)::
+Verify all 58 SHA-256 archived JSONs + deterministic theorem/pilot replays (~2 s)::
 
     python -m experiments.run_suite --group reproduce
 
@@ -35,14 +35,14 @@ REPO_ROOT = EXP_ROOT.parent
 
 GROUPS: dict[str, list[tuple[str, str]]] = {
     "reproduce": [
-        ("reproduce_all.py", "Verify all 57 SHA-256 archives + replay Erlang-16 & stem-cell claims (~2 s)"),
+        ("reproduce_all.py", "Verify all 58 SHA-256 archives + replay Erlang-16 & stem-cell claims (~2 s)"),
     ],
     "verify": [
         ("verify_theory.py", "Independent SymPy + float64 JAX/SciPy proof suite (Thms. 1-7, Props. 1-5, Cor. 1)"),
     ],
     "figures": [
         ("build_paper_assets.py --tables-only", "Rebuild the 17 base LaTeX tables (output/tables/tab1-4, tab_a1-13)"),
-        ("build_submission_figures.py", "Rebuild all 13 manuscript figures (output/figures/) & 9 NMI/supplementary tables"),
+        ("build_submission_figures.py", "Rebuild all 14 manuscript figures (output/figures/) & 10 NMI/supplementary tables"),
     ],
     "theory": [
         ("theory/run_bt_separation.py", "Theorem 6 near-cancellation balanced-truncation sweeps (K=3,4,6 & het [4,3,3])"),
@@ -67,6 +67,7 @@ GROUPS: dict[str, list[tuple[str, str]]] = {
         ("neural_clocks/run_neural_semi_markov_baselines.py", "Matched neural/Weibull/lognormal Volterra semi-Markov baselines + Talbot scaling"),
         ("neural_clocks/run_volterra_convergence.py", "Discrete-age Volterra grid-resolution convergence (dt=0.125..0.0125, 10 seeds)"),
         ("neural_clocks/run_effective_age_smm.py", "Effective-age & entry-context neural semi-Markov Volterra controls (10 seeds, PH & LN)"),
+        ("neural_clocks/run_nonlinear_contextual_clocks.py", "Nonlinear multivariate contextual timing-law discovery (2x2 DRN, spline, Neural-SMM, Latent ODE; 10 seeds, ME & LN)"),
     ],
     "biology": [
         ("biology/run_hematopoiesis.py", "Human hematopoiesis FACS 7-node branching benchmark (Bast et al., 2021)"),

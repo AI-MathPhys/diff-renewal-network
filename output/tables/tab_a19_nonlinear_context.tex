@@ -1,0 +1,32 @@
+\begin{tabular}{@{}lrcccccccc@{}}
+\toprule
+\textbf{Model} & \textbf{Params} & \textbf{Occ.\ KL} & \textbf{$E_{\mathrm{dist}}$} & \textbf{Mean (\%)} & \textbf{Shape (\%)} & \textbf{KS} & \textbf{Haz.\ RMSE} & \textbf{$D_{uv}L$ MAE (sgn)} & \textbf{$D_{uv}F$ MAE (sgn)} \\
+\midrule
+\multicolumn{10}{@{}l}{\emph{Panel A: In-family Mixed Erlang truth (10 paired seeds, 25 unseen test contexts, 75 timing laws; medians)}} \\
+Affine Mean--Shape DRN & 24 & 0.02854 & 0.2976 & 24.68 & 36.87 & 0.1531 & 0.471 & 0.911 (0/10) & 0.244 (0/10) \\
+Affine Mixture DRN & 204 & 0.01894 & 0.3311 & 29.52 & 36.10 & 0.1437 & 0.559 & 0.911 (0/10) & 0.089 (10/10) \\
+Additive Spline Mixture DRN & 663 & 0.01740 & 0.3369 & 28.89 & 32.36 & 0.1282 & 0.506 & 0.911 (0/10) & 0.241 (7/10) \\
+Neural Mean--Shape DRN & 290 & 0.00221 & 0.1031 & 6.58 & 19.45 & 0.0617 & 0.322 & 0.057 (10/10) & 0.063 (10/10) \\
+\textbf{Neural Mixture DRN} & 785 & \textbf{0.00085} & \textbf{0.0538} & \textbf{3.20} & \textbf{9.22} & \textbf{0.0403} & \textbf{0.180} & \textbf{0.030 (10/10)} & \textbf{0.043 (10/10)} \\
+Context \texttt{Neural-SMM} ($\Delta t{=}0.05$) & 781 & 0.00172 & 0.0827 & 4.63 & 14.98 & 0.0585 & 0.249 & 0.071 (10/10) & 0.052 (10/10) \\
+Context Latent ODE & 795 & 0.00242 & -- & -- & -- & -- & -- & -- & -- \\
+\midrule
+\multicolumn{10}{@{}l}{\emph{Panel B: Out-of-family Lognormal-mixture truth (10 paired seeds, 25 unseen test contexts, 75 timing laws; medians)}} \\
+Affine Mean--Shape DRN & 24 & 0.02998 & 0.2929 & 23.55 & 38.56 & 0.1598 & 0.489 & 0.911 (0/10) & 0.257 (0/10) \\
+Affine Mixture DRN & 204 & 0.01954 & 0.3247 & 28.89 & 34.29 & 0.1471 & 0.536 & 0.911 (0/10) & 0.084 (10/10) \\
+Additive Spline Mixture DRN & 663 & 0.01980 & 0.2793 & 23.01 & 30.96 & 0.1308 & 0.554 & 0.911 (0/10) & 0.186 (7/10) \\
+Neural Mean--Shape DRN & 290 & 0.00310 & 0.1078 & 6.17 & 20.30 & 0.0712 & 0.343 & 0.071 (10/10) & 0.087 (10/10) \\
+\textbf{Neural Mixture DRN} & 785 & \textbf{0.00120} & \textbf{0.0639} & \textbf{3.79} & \textbf{10.14} & \textbf{0.0501} & \textbf{0.219} & \textbf{0.051 (10/10)} & \textbf{0.057 (10/10)} \\
+Context \texttt{Neural-SMM} ($\Delta t{=}0.05$) & 781 & 0.00226 & 0.0904 & 5.38 & 15.30 & 0.0680 & 0.264 & 0.114 (10/10) & 0.094 (10/10) \\
+Context Latent ODE & 795 & 0.00280 & -- & -- & -- & -- & -- & -- & -- \\
+\midrule
+\multicolumn{10}{@{}l}{\emph{Panel C: Off-grid interaction contrasts ($u_\pm{=}v_\pm{=}\pm 0.75, z{=}0$; States A, B, C medians) and Volterra grid-refinement control}} \\
+\multicolumn{3}{@{}l}{\textbf{Regime / Model}} & \multicolumn{3}{c}{\textbf{$D_{uv}\log m_i$ (A, B, C)}} & \multicolumn{3}{c}{\textbf{$D_{uv}F_i(0.5)$ (A, B, C)}} & \textbf{SMM check} \\
+\multicolumn{3}{@{}l}{Ground truth (ME / LN)} & \multicolumn{3}{c}{$(+1.013, -1.013, +0.709)$} & \multicolumn{3}{c}{$(-0.445, +0.204, -0.349)$ / $(-0.441, +0.210, -0.387)$} & Oracle $\Delta t{=}0.05$: \\
+\multicolumn{3}{@{}l}{\textbf{Neural Mixture DRN (ME)}} & \multicolumn{3}{c}{\textbf{$(+1.029, -1.048, +0.725)$}} & \multicolumn{3}{c}{\textbf{$(-0.489, +0.201, -0.303)$}} & ME $2.66\times 10^{-5}$ \\
+\multicolumn{3}{@{}l}{\textbf{Neural Mixture DRN (LN)}} & \multicolumn{3}{c}{\textbf{$(+1.078, -1.041, +0.745)$}} & \multicolumn{3}{c}{\textbf{$(-0.517, +0.176, -0.316)$}} & LN $2.74\times 10^{-5}$ \\
+\multicolumn{3}{@{}l}{Context \texttt{Neural-SMM} (ME)} & \multicolumn{3}{c}{$(+0.997, -1.169, +0.699)$} & \multicolumn{3}{c}{$(-0.506, +0.239, -0.255)$} & Fit $\Delta t{=}0.025$: \\
+\multicolumn{3}{@{}l}{Context \texttt{Neural-SMM} (LN)} & \multicolumn{3}{c}{$(+0.960, -1.191, +0.630)$} & \multicolumn{3}{c}{$(-0.512, +0.255, -0.221)$} & ME $E_{\mathrm{dist}}{=}0.0801$ \\
+\multicolumn{3}{@{}l}{Additive Spline DRN (ME / LN)} & \multicolumn{3}{c}{$(0.000, 0.000, 0.000)$} & \multicolumn{3}{c}{$(-0.170, +0.147, -0.101)$ / $(-0.194, +0.114, -0.145)$} & LN $E_{\mathrm{dist}}{=}0.0855$ \\
+\bottomrule
+\end{tabular}

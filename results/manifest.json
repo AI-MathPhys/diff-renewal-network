@@ -1,6 +1,6 @@
 {
-  "description": "SHA-256 provenance manifest for all archived DRN benchmark results.",
-  "n_files": 57,
+  "schema_version": 1,
+  "n_files": 58,
   "files": {
     "results/archived/bio_influenza_r5_complete.json": {
       "sha256": "9f0d56b5ce20498e1cc3e89fa206b35128a737330fcf3c9113ee6649353881c7",
@@ -97,6 +97,10 @@
     "results/archived/nmi_neural_semi_markov_baselines.json": {
       "sha256": "ad3462297b79d528bb23fb4fe12e4d2283e30c3ea7fa4b8ad48e2d4252e7f130",
       "bytes": 84344
+    },
+    "results/archived/nmi_nonlinear_contextual_clocks.json": {
+      "sha256": "d4016f3978acf22074ef66bfedc20585a5bddbc4f0f991b463100034bb47a3ec",
+      "bytes": 3320396
     },
     "results/archived/nmi_possens_multiscale_compression.json": {
       "sha256": "168aaac5c62a66146a4dfee4e89734ea6205e2efae22a2db3eb557e7de1b2d3e",

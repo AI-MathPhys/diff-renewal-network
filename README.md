@@ -14,12 +14,12 @@ Many biological, physical, and socio-technical systems are fundamentally **non-M
   <img src="https://raw.githubusercontent.com/AI-MathPhys/diff-renewal-network/main/figures/Figure_1_DRN_vector.png" width="94%" alt="Figure 1: Differentiable renewal networks learn interpretable non-Markovian dynamics"/>
 </p>
 
-*Figure 1 — Differentiable renewal networks encode residence-age memory via learnable phase-type clocks (**a**–**b**) inside a probability-conserving master equation fitted end-to-end from population snapshots (**c**), recovering interpretable waiting-time laws, analytical age conditioning, and mid-visit interventions (**d**) across scientific domains (**e**). All 4 main figures (`Figure_1_DRN_vector.pdf`–`Figure_4_DRN_real_world_mechanisms.pdf`) and 9 supplementary figures (`FigS1`–`FigS9`) are available in [`figures/`](https://github.com/AI-MathPhys/diff-renewal-network/tree/main/figures).*
+*Figure 1 — Differentiable renewal networks encode residence-age memory via learnable phase-type clocks (**a**–**b**) inside a probability-conserving master equation fitted end-to-end from population snapshots (**c**), recovering interpretable waiting-time laws, analytical age conditioning, and mid-visit interventions (**d**) across scientific domains (**e**). All 4 main figures (`Figure_1_DRN_vector.pdf`–`Figure_4_DRN_real_world_mechanisms.pdf`) and 10 supplementary figures (`FigS1`–`FigS10`) are available in [`figures/`](https://github.com/AI-MathPhys/diff-renewal-network/tree/main/figures).*
 
 > **Accompanying Paper &amp; Reproducibility Package**  
 > **Differentiable renewal networks for learning interpretable non-Markovian dynamics** — Aurélien Pélissier  
-> [Manuscript PDF (68 pp.)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf) · [Zenodo Archive (`10.5281/zenodo.24989441`)](https://doi.org/10.5281/zenodo.24989441) · [Reproducibility Map](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) · [Dataset Licenses](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)  
-> Alongside the `diff_renewal` library, this repository includes the complete self-contained experimental suite (`experiments/`, 46 scripts), 57 SHA-256-verified result archives (`results/`), all 13 submission figures (`figures/`), and 26 LaTeX tables (`output/tables/`).
+> [Manuscript PDF (72 pp.)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf) · [Zenodo Archive (`10.5281/zenodo.24989441`)](https://doi.org/10.5281/zenodo.24989441) · [Reproducibility Map](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) · [Dataset Licenses](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)  
+> Alongside the `diff_renewal` library, this repository includes the complete self-contained experimental suite (`experiments/`, 47 scripts), 58 SHA-256-verified result archives (`results/`), all 14 submission figures (`figures/`), and 27 LaTeX tables (`output/tables/`).
 
 ---
 
@@ -190,18 +190,18 @@ Runnable scripts in [`examples/`](https://github.com/AI-MathPhys/diff-renewal-ne
 
 ## Reproducing Paper Results
 
-All 46 scripts in [`experiments/`](https://github.com/AI-MathPhys/diff-renewal-network/tree/main/experiments) build directly on `diff_renewal` (with zero external repository dependencies) and are coordinated by `experiments/run_suite.py`. See [`REPRODUCIBILITY.md`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) for the full mapping from every theorem, figure (13 PDFs), and table (26 `.tex` tables) to its script and SHA-256 archive.
+All 47 scripts in [`experiments/`](https://github.com/AI-MathPhys/diff-renewal-network/tree/main/experiments) build directly on `diff_renewal` (with zero external repository dependencies) and are coordinated by `experiments/run_suite.py`. See [`REPRODUCIBILITY.md`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) for the full mapping from every theorem, figure (14 PDFs), and table (27 `.tex` tables) to its script and SHA-256 archive.
 
 ### Step 1 — Verify Archived Claims, Proofs &amp; Unit Tests (No Downloads Required)
 
 ```bash
-# Fast (<3 s): verify all 57 SHA-256 archived JSONs + deterministic replays -> results/claim_ledger.json
+# Fast (<3 s): verify all 58 SHA-256 archived JSONs + deterministic replays -> results/claim_ledger.json
 python -m experiments.run_suite --group reproduce
 
 # Symbolic (SymPy) + float64 proof suite (Theorems 1–7, Propositions 1–5, Corollary 1)
 python -m experiments.run_suite --group verify
 
-# Reproduce all 13 manuscript figures (output/figures/) and 26 LaTeX tables (output/tables/)
+# Reproduce all 14 manuscript figures (output/figures/) and 27 LaTeX tables (output/tables/)
 python -m experiments.run_suite --group figures
 
 # Run the full test suite (10 test modules, 33 tests)
@@ -278,13 +278,13 @@ Lower is better (`KL` in nats; DeFi binary event `NLL`). All values are verified
 ```text
 diff-renewal-network/
 ├── src/diff_renewal/       # Core JAX/Diffrax library (19 modules + py.typed)
-├── experiments/            # 46 scripts: self-contained benchmarks, fetch_data.py, verify_theory.py, run_suite.py
+├── experiments/            # 47 scripts: self-contained benchmarks, fetch_data.py, verify_theory.py, run_suite.py
 ├── examples/               # 4 runnable library quickstarts
 ├── tests/                  # Pytest unit, float64 gradient, API, fetcher & reproducibility suite (33 tests)
-├── results/                # manifest.json, claim_ledger.json, theory_verification.json & 57 archives
-├── figures/                # 4 main (`Figure_1_DRN_vector.pdf`–`Figure_4_DRN_real_world_mechanisms.pdf`) + 9 supp. (`FigS1`–`FigS9`)
-├── output/tables/          # 26 generated LaTeX benchmark tables (.tex)
-├── manuscript/             # Compiled 68-page manuscript PDF snapshot
+├── results/                # manifest.json, claim_ledger.json, theory_verification.json & 58 archives
+├── figures/                # 4 main (`Figure_1_DRN_vector.pdf`–`Figure_4_DRN_real_world_mechanisms.pdf`) + 10 supp. (`FigS1`–`FigS10`)
+├── output/tables/          # 27 generated LaTeX benchmark tables (.tex)
+├── manuscript/             # Compiled 72-page manuscript PDF snapshot
 ├── CITATION.cff            # Structured citation metadata
 ├── DATA_LICENSES.md        # Upstream dataset licenses, DOIs & terms of use
 ├── REPRODUCIBILITY.md      # Complete claim/figure/table-to-script-and-archive map

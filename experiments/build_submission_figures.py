@@ -1,12 +1,12 @@
-"""Reproduce all 13 manuscript figures (Figs. 1-4 & S1-S9) and 9 NMI/supplementary tables.
+"""Reproduce all 14 manuscript figures (Figs. 1-4 & S1-S10) and 10 NMI/supplementary tables.
 
 Uses the ``diff_renewal`` library directly for live clock/sensitivity/stem-cell trajectories
-and reads the 57 SHA-256-verified benchmark archives under ``results/archived/``.
+and reads the 58 SHA-256-verified benchmark archives under ``results/archived/``.
 
 By default, writes regenerated figures to ``output/figures/`` (so the publication vector
-PDFs in ``figures/`` are never overwritten) and verifies/writes the 9 NMI/supplementary
+PDFs in ``figures/`` are never overwritten) and verifies/writes the 10 NMI/supplementary
 tables into ``output/tables/`` (paired with ``build_paper_assets.py --tables-only`` to
-reproduce all 26 LaTeX tables in the manuscript).
+reproduce all 27 LaTeX tables in the manuscript).
 """
 
 from __future__ import annotations
@@ -851,6 +851,217 @@ def build_supp_figures(out_dir: Path) -> None:
     axes[2].legend(frameon=False, fontsize=6.2)
     save_fig(fig, out_dir, "FigS9_temporal_generalization")
 
+    # Fig S10: Nonlinear contextual timing laws (2x2 ablation, interactions & response surfaces)
+    build_figs10_nonlinear_context(out_dir)
+
+
+def build_figs10_nonlinear_context(out_dir: Path) -> None:
+    """Fig. S10: Nonlinear contextual timing-law ablation, interaction contrasts & response surfaces."""
+    nlc = load_json("nmi_nonlinear_contextual_clocks.json")
+    me = nlc["regimes"]["mixed_erlang"]
+    ln = nlc["regimes"]["lognormal_mixture"]
+    smm_or = nlc["pilot_diagnostics"]["smm_exact_hazard_oracle_25_test"]
+
+    fig = plt.figure(figsize=(11.4, 10.8))
+    gs_root = gridspec.GridSpec(2, 1, figure=fig, height_ratios=[1.05, 1.85], hspace=0.34)
+
+    # ---- Top row: Panels a, b, c ----
+    gs_top = gridspec.GridSpecFromSubplotSpec(1, 3, subplot_spec=gs_root[0], width_ratios=[1.05, 1.0, 1.15], wspace=0.34)
+
+    all_models = [
+        ("affine_mean_shape_drn", "Affine\nM–S"),
+        ("affine_mixture_drn", "Affine\nMix"),
+        ("additive_spline_mixture_drn", "Spline\nMix"),
+        ("neural_mean_shape_drn", "Neural\nM–S"),
+        ("neural_mixture_drn", "Neural\nMix DRN"),
+        ("context_neural_smm", "Neural\nSMM"),
+        ("context_latent_ode", "Latent\nODE"),
+    ]
+    x_all = np.arange(len(all_models))
+
+    # Panel a: Occupation forecasting KL on 25 unseen test contexts
+    ax_a = fig.add_subplot(gs_top[0, 0])
+    for off, reg_d, col, mk, lbl in [
+        (-0.16, me, PAL["navy"], "o", "Mixed Erlang"),
+        (0.16, ln, PAL["coral"], "s", "Lognormal mix."),
+    ]:
+        meds = [reg_d["models"][k]["test_occ_kl"]["median"] for k, _ in all_models]
+        q25 = [reg_d["models"][k]["test_occ_kl"]["q25"] for k, _ in all_models]
+        q75 = [reg_d["models"][k]["test_occ_kl"]["q75"] for k, _ in all_models]
+        yerr = [np.maximum(np.array(meds) - np.array(q25), 0.0), np.maximum(np.array(q75) - np.array(meds), 0.0)]
+        ax_a.errorbar(x_all + off, meds, yerr=yerr, fmt=mk, color=col, ms=4.5, lw=1.2, capsize=2.2, label=lbl, zorder=4)
+    ax_a.axhline(smm_or["mixed_erlang"]["0.05"]["mean_test_kl"], color=PAL["muted"], ls=":", lw=1.0, label=r"Volterra oracle ($\Delta t{=}0.05$)")
+    ax_a.set_yscale("log")
+    ax_a.set_ylim(1.5e-5, 0.06)
+    ax_a.set_xticks(x_all)
+    ax_a.set_xticklabels([lbl for _, lbl in all_models], fontsize=6.4)
+    ax_a.set_ylabel("Unseen-context Occ. KL (nats)")
+    ax_a.set_title("a  Population forecasting (25 test contexts)", loc="left", fontweight="bold", fontsize=8.3)
+    ax_a.axvspan(3.55, 4.45, color="#EEF2FF", alpha=0.65, zorder=0)
+    ax_a.legend(frameon=False, fontsize=6.0, loc="lower left")
+
+    # Panel b: Full waiting-time distribution recovery E_dist = W_1 / m_true
+    ax_b = fig.add_subplot(gs_top[0, 1])
+    law_models = all_models[:-1]  # Exclude Latent ODE (no explicit waiting-time law)
+    x_law = np.arange(len(law_models))
+    for off, reg_d, col, mk, lbl in [
+        (-0.16, me, PAL["navy"], "o", "Mixed Erlang"),
+        (0.16, ln, PAL["coral"], "s", "Lognormal mix."),
+    ]:
+        meds = [reg_d["models"][k]["e_dist"]["median"] for k, _ in law_models]
+        q25 = [reg_d["models"][k]["e_dist"]["q25"] for k, _ in law_models]
+        q75 = [reg_d["models"][k]["e_dist"]["q75"] for k, _ in law_models]
+        yerr = [np.maximum(np.array(meds) - np.array(q25), 0.0), np.maximum(np.array(q75) - np.array(meds), 0.0)]
+        ax_b.errorbar(x_law + off, meds, yerr=yerr, fmt=mk, color=col, ms=4.5, lw=1.2, capsize=2.2, label=lbl, zorder=4)
+    ax_b.set_xticks(x_law)
+    ax_b.set_xticklabels([lbl for _, lbl in law_models], fontsize=6.4)
+    ax_b.set_ylim(0.0, 0.42)
+    ax_b.set_ylabel(r"Distribution error $E_{\mathrm{dist}} = W_1 / m_{\mathrm{true}}$")
+    ax_b.set_title("b  Waiting-time recovery (75 unseen laws)", loc="left", fontweight="bold", fontsize=8.3)
+    ax_b.axvspan(3.55, 4.45, color="#EEF2FF", alpha=0.65, zorder=0)
+    ax_b.legend(frameon=False, fontsize=6.2, loc="upper right")
+
+    # Panel c: Off-grid interaction recovery D_uv log(m_i) and D_uv F_i(0.5)
+    ax_c = fig.add_subplot(gs_top[0, 2])
+    st_x = np.array([0.0, 1.0, 2.0])
+    # Plot D_uv log(m_i) on left cluster (0,1,2) and D_uv F_i(0.5) on right cluster (3.7,4.7,5.7)
+    x_logm = np.array([0.0, 1.0, 2.0])
+    x_fe = np.array([3.6, 4.6, 5.6])
+    t_logm = np.asarray(me["ground_truth_offgrid"]["duv_logm"])
+    t_fe = np.asarray(me["ground_truth_offgrid"]["duv_early"])
+    ax_c.axhline(0.0, color=PAL["slate"], lw=0.7, ls="-", alpha=0.6)
+    ax_c.axvline(2.8, color=PAL["grid"], lw=1.0, ls="--")
+    for xv, tv in zip(x_logm, t_logm):
+        ax_c.plot([xv - 0.34, xv + 0.34], [tv, tv], color=PAL["ink"], lw=2.0, zorder=5)
+    for xv, tv in zip(x_fe, t_fe):
+        ax_c.plot([xv - 0.34, xv + 0.34], [tv, tv], color=PAL["ink"], lw=2.0, zorder=5)
+    ax_c.plot([], [], color=PAL["ink"], lw=2.0, label="Ground truth")
+
+    int_specs = [
+        (-0.22, me, "additive_spline_mixture_drn", PAL["muted"], "^", "Spline DRN (ME)"),
+        (-0.07, me, "neural_mean_shape_drn", PAL["amber"], "D", "Neural M–S (ME)"),
+        (0.08, me, "neural_mixture_drn", PAL["navy"], "o", "Neural Mix DRN (ME)"),
+        (0.22, ln, "neural_mixture_drn", PAL["coral"], "s", "Neural Mix DRN (LN)"),
+        (0.34, me, "context_neural_smm", PAL["teal"], "v", "Neural-SMM (ME)"),
+    ]
+    for off, reg_d, mk_name, col, sym, lbl in int_specs:
+        md = reg_d["models"][mk_name]
+        ym = [md["duv_logm_by_state"][i]["median"] for i in range(3)]
+        y_lo = [md["duv_logm_by_state"][i]["q25"] for i in range(3)]
+        y_hi = [md["duv_logm_by_state"][i]["q75"] for i in range(3)]
+        ax_c.errorbar(
+            x_logm + off, ym,
+            yerr=[np.maximum(np.array(ym) - np.array(y_lo), 0.0), np.maximum(np.array(y_hi) - np.array(ym), 0.0)],
+            fmt=sym, color=col, ms=3.8, lw=0.95, capsize=1.5, label=lbl, zorder=4,
+        )
+        yf = [md["duv_early_by_state"][i]["median"] for i in range(3)]
+        yf_lo = [md["duv_early_by_state"][i]["q25"] for i in range(3)]
+        yf_hi = [md["duv_early_by_state"][i]["q75"] for i in range(3)]
+        ax_c.errorbar(
+            x_fe + off, yf,
+            yerr=[np.maximum(np.array(yf) - np.array(yf_lo), 0.0), np.maximum(np.array(yf_hi) - np.array(yf), 0.0)],
+            fmt=sym, color=col, ms=3.8, lw=0.95, capsize=1.5, zorder=4,
+        )
+    ax_c.set_xticks(np.concatenate([x_logm, x_fe]))
+    ax_c.set_xticklabels(["A", "B", "C", "A", "B", "C"], fontsize=7.0)
+    ax_c.text(1.0, -0.145, r"$D_{uv}\log m_i$", transform=ax_c.get_xaxis_transform(), ha="center", va="top", fontsize=7.6, fontweight="bold", color=PAL["ink"])
+    ax_c.text(4.6, -0.145, r"$D_{uv}F_i(0.5)$", transform=ax_c.get_xaxis_transform(), ha="center", va="top", fontsize=7.6, fontweight="bold", color=PAL["ink"])
+    ax_c.set_ylim(-1.38, 1.42)
+    ax_c.set_ylabel(r"Off-grid contrast ($u_\pm{=}v_\pm{=}\pm 0.75$)")
+    ax_c.set_title("c  Nonlinear interaction recovery", loc="left", fontweight="bold", fontsize=8.3)
+    ax_c.legend(frameon=False, fontsize=5.6, loc="upper right", bbox_to_anchor=(1.02, 1.02), ncol=1, handlelength=1.4)
+
+    # ---- Bottom section: Panels d (left 3x3) and e (right 3x3) response surfaces at z = 0 ----
+    gs_bot = gridspec.GridSpecFromSubplotSpec(1, 2, subplot_spec=gs_root[1], wspace=0.22)
+    gs_left = gridspec.GridSpecFromSubplotSpec(3, 4, subplot_spec=gs_bot[0, 0], width_ratios=[1, 1, 1, 0.14], wspace=0.14, hspace=0.28)
+    gs_right = gridspec.GridSpecFromSubplotSpec(3, 4, subplot_spec=gs_bot[0, 1], width_ratios=[1, 1, 1, 0.14], wspace=0.14, hspace=0.28)
+
+    me_s = me["surfaces_z0"]
+    ln_s = ln["surfaces_z0"]
+    extent = [-1.0, 1.0, -1.0, 1.0]
+
+    def _plot_surface_row(gs_blk, row_i, tr_arr, lr_arr, er_arr, row_lbl, vmin, vmax, emax, cmap_val, col_titles=False, block_title=None):
+        # Data indexed [u_idx, v_idx] -> transpose for imshow(origin='lower') so x=u, y=v!
+        ax0 = fig.add_subplot(gs_blk[row_i, 0])
+        ax1 = fig.add_subplot(gs_blk[row_i, 1])
+        ax2 = fig.add_subplot(gs_blk[row_i, 2])
+        im0 = ax0.imshow(tr_arr.T, origin="lower", extent=extent, vmin=vmin, vmax=vmax, cmap=cmap_val, aspect="equal")
+        ax1.imshow(lr_arr.T, origin="lower", extent=extent, vmin=vmin, vmax=vmax, cmap=cmap_val, aspect="equal")
+        im2 = ax2.imshow(er_arr.T, origin="lower", extent=extent, vmin=0.0, vmax=emax, cmap="magma_r", aspect="equal")
+
+        for ci, ax in enumerate((ax0, ax1, ax2)):
+            ax.grid(False)
+            ax.spines["top"].set_visible(True)
+            ax.spines["right"].set_visible(True)
+            ax.set_xticks([-1, 0, 1])
+            ax.set_yticks([-1, 0, 1])
+            if row_i < 2:
+                ax.set_xticklabels([])
+            else:
+                ax.set_xlabel(r"$u$", fontsize=7.5, labelpad=1.5)
+            if ci > 0:
+                ax.set_yticklabels([])
+            # Mark off-grid contrast corners (+-0.75, +-0.75) subtly on Truth & Learned
+            if ci < 2:
+                ax.scatter([0.75, 0.75, -0.75, -0.75], [0.75, -0.75, 0.75, -0.75], s=9, facecolors="none", edgecolors="white", lw=0.75, zorder=5)
+
+        ax0.set_ylabel(f"{row_lbl}\n" + r"$v$", fontsize=7.2, labelpad=2.0)
+        if col_titles:
+            ax0.set_title("Ground truth", fontsize=7.6, fontweight="bold", pad=3)
+            ax1.set_title("Neural Mix DRN", fontsize=7.6, fontweight="bold", pad=3)
+            ax2.set_title(r"$|$Error$|$", fontsize=7.6, fontweight="bold", pad=3)
+        if block_title is not None:
+            ax0.text(-0.22, 1.24, block_title, transform=ax0.transAxes, fontsize=8.3, fontweight="bold", color=PAL["ink"])
+
+        # Add compact dual colorbar in column 3 (top half: value scale, bottom half: error scale)
+        sub_cb = gridspec.GridSpecFromSubplotSpec(2, 1, subplot_spec=gs_blk[row_i, 3], hspace=0.52)
+        cax_v = fig.add_subplot(sub_cb[0, 0])
+        cax_e = fig.add_subplot(sub_cb[1, 0])
+        cb_v = fig.colorbar(im0, cax=cax_v)
+        cb_v.ax.tick_params(labelsize=5.6, length=2, pad=1.5)
+        cb_v.set_ticks([vmin, vmax])
+        cb_v.ax.set_yticklabels([f"{vmin:.2g}", f"{vmax:.2g}"])
+        cb_e = fig.colorbar(im2, cax=cax_e)
+        cb_e.ax.tick_params(labelsize=5.6, length=2, pad=1.5)
+        cb_e.set_ticks([0.0, emax])
+        cb_e.ax.set_yticklabels(["0", f"{emax:.2g}"])
+        cax_v.set_title("val", fontsize=5.6, pad=2.0, color=PAL["slate"])
+        cax_e.set_title("|err|", fontsize=5.6, pad=2.0, color=PAL["coral"])
+
+    # Left 3x3: Mean residence time m_i(u,v) at z=0 for States A, B, C (Mixed Erlang)
+    mean_rows = [
+        (0, r"State A ($s{=}+1$)", 0.30, 1.70, 0.16),
+        (1, r"State B ($s{=}-1$)", 0.45, 2.45, 0.16),
+        (2, r"State C ($s{=}+0.7$)", 0.70, 2.95, 0.18),
+    ]
+    for ri, (si, lbl, vmin, vmax, emax) in enumerate(mean_rows):
+        tr = np.asarray(me_s["truth"]["mean"][si])
+        lr = np.asarray(me_s["models"]["neural_mixture_drn"]["mean_median"][si])
+        er = np.asarray(me_s["models"]["neural_mixture_drn"]["mean_abs_err"][si])
+        _plot_surface_row(
+            gs_left, ri, tr, lr, er, lbl, vmin, vmax, emax, "viridis",
+            col_titles=(ri == 0),
+            block_title=r"d  Mean residence time $m_i(u,v)$ at $z{=}0$ (Mixed Erlang)" if ri == 0 else None,
+        )
+
+    # Right 3x3: Shape k_A (ME), Early-exit F_A(0.5) (ME), Out-of-family Early-exit F_A(0.5) (Lognormal)
+    right_specs = [
+        (me_s, "shape", 0, r"Shape $k_A$ (ME)", 1.5, 4.0, 0.75, "cividis"),
+        (me_s, "early", 0, r"$F_A(0.5)$ (ME)", 0.05, 0.82, 0.08, "YlGnBu"),
+        (ln_s, "early", 0, r"$F_A(0.5)$ (LN)", 0.05, 0.82, 0.08, "YlGnBu"),
+    ]
+    for ri, (src_s, qty, si, lbl, vmin, vmax, emax, cmap_v) in enumerate(right_specs):
+        tr = np.asarray(src_s["truth"][qty][si])
+        lr = np.asarray(src_s["models"]["neural_mixture_drn"][f"{qty}_median"][si])
+        er = np.asarray(src_s["models"]["neural_mixture_drn"][f"{qty}_abs_err"][si])
+        _plot_surface_row(
+            gs_right, ri, tr, lr, er, lbl, vmin, vmax, emax, cmap_v,
+            col_titles=(ri == 0),
+            block_title=r"e  Distributional & out-of-family surfaces at $z{=}0$" if ri == 0 else None,
+        )
+
+    save_fig(fig, out_dir, "FigS10_nonlinear_contextual_clocks")
+
 
 # =============================================================================
 # TABLES (9 NMI & supplementary tables: tab_a14..tab_a18 + tab_supp_*)
@@ -1304,24 +1515,109 @@ def build_nmi_and_supp_tables(out_dir: Path) -> None:
     lines += [r"\bottomrule", r"\end{tabular}"]
     write_table(out_dir, "tab_supp_persistence.tex", "\n".join(lines))
 
+    # 10. tab_a19_nonlinear_context.tex
+    nlc = load_json("nmi_nonlinear_contextual_clocks.json")
+    model_rows = [
+        ("affine_mean_shape_drn", "Affine Mean--Shape DRN"),
+        ("affine_mixture_drn", "Affine Mixture DRN"),
+        ("additive_spline_mixture_drn", "Additive Spline Mixture DRN"),
+        ("neural_mean_shape_drn", "Neural Mean--Shape DRN"),
+        ("neural_mixture_drn", r"\textbf{Neural Mixture DRN}"),
+        ("context_neural_smm", r"Context \texttt{Neural-SMM} ($\Delta t{=}0.05$)"),
+        ("context_latent_ode", "Context Latent ODE"),
+    ]
+    lines = [
+        r"\begin{tabular}{@{}lrcccccccc@{}}",
+        r"\toprule",
+        r"\textbf{Model} & \textbf{Params} & \textbf{Occ.\ KL} & \textbf{$E_{\mathrm{dist}}$} & \textbf{Mean (\%)} & \textbf{Shape (\%)} & \textbf{KS} & \textbf{Haz.\ RMSE} & \textbf{$D_{uv}L$ MAE (sgn)} & \textbf{$D_{uv}F$ MAE (sgn)} \\",
+        r"\midrule",
+    ]
+    for rk, panel_hdr in [
+        ("mixed_erlang", r"\emph{Panel A: In-family Mixed Erlang truth (10 paired seeds, 25 unseen test contexts, 75 timing laws; medians)}"),
+        ("lognormal_mixture", r"\emph{Panel B: Out-of-family Lognormal-mixture truth (10 paired seeds, 25 unseen test contexts, 75 timing laws; medians)}"),
+    ]:
+        R = nlc["regimes"][rk]
+        lines.append(f"\\multicolumn{{10}}{{@{{}}l}}{{{panel_hdr}}} \\\\")
+        best_kl = min(R["models"][mk]["test_occ_kl"]["median"] for mk, _ in model_rows)
+        best_ed = min(R["models"][mk]["e_dist"]["median"] for mk, _ in model_rows if mk != "context_latent_ode")
+        for mk, lbl in model_rows:
+            M = R["models"][mk]
+            kl_v = M["test_occ_kl"]["median"]
+            kl_s = f"\\textbf{{{kl_v:.5f}}}" if abs(kl_v - best_kl) < 1e-12 else f"{kl_v:.5f}"
+            if mk == "context_latent_ode":
+                lines.append(f"{lbl} & {M['n_params']} & {kl_s} & -- & -- & -- & -- & -- & -- & -- \\\\")
+                continue
+            ed_v = M["e_dist"]["median"]
+            ed_s = f"\\textbf{{{ed_v:.4f}}}" if abs(ed_v - best_ed) < 1e-12 else f"{ed_v:.4f}"
+            me_s = f"{100*M['rel_mean_err']['median']:.2f}"
+            sh_s = f"{100*M['rel_shape_err']['median']:.2f}"
+            ks_s = f"{M['ks_dist']['median']:.4f}"
+            hz_s = f"{M['rel_hazard_rmse']['median']:.3f}"
+            dl_s = f"{M['duv_logm_mae']['median']:.3f} ({M['duv_logm_signs_all_correct_count']}/10)"
+            df_s = f"{M['duv_early_mae']['median']:.3f} ({M['duv_early_signs_all_correct_count']}/10)"
+            if mk == "neural_mixture_drn":
+                me_s = f"\\textbf{{{me_s}}}"
+                sh_s = f"\\textbf{{{sh_s}}}"
+                ks_s = f"\\textbf{{{ks_s}}}"
+                hz_s = f"\\textbf{{{hz_s}}}"
+                dl_s = f"\\textbf{{{dl_s}}}"
+                df_s = f"\\textbf{{{df_s}}}"
+            lines.append(f"{lbl} & {M['n_params']} & {kl_s} & {ed_s} & {me_s} & {sh_s} & {ks_s} & {hz_s} & {dl_s} & {df_s} \\\\")
+        if rk == "mixed_erlang":
+            lines.append(r"\midrule")
+
+    # Panel C: Per-state off-grid interaction recovery & SMM grid-refinement control
+    me_r = nlc["regimes"]["mixed_erlang"]
+    ln_r = nlc["regimes"]["lognormal_mixture"]
+    me_or = nlc["pilot_diagnostics"]["smm_exact_hazard_oracle_25_test"]["mixed_erlang"]
+    ln_or = nlc["pilot_diagnostics"]["smm_exact_hazard_oracle_25_test"]["lognormal_mixture"]
+    me_ref = me_r["smm_grid_refinement_dt0025"]
+    ln_ref = ln_r["smm_grid_refinement_dt0025"]
+    t_lm = me_r["ground_truth_offgrid"]["duv_logm"]
+    t_fe_me = me_r["ground_truth_offgrid"]["duv_early"]
+    t_fe_ln = ln_r["ground_truth_offgrid"]["duv_early"]
+
+    def _fmt3(arr):
+        return f"({arr[0]:+.3f}, {arr[1]:+.3f}, {arr[2]:+.3f})"
+
+    def _fmt_sci(v: float) -> str:
+        s = f"{v:.2e}"
+        m_s, e_s = s.split("e")
+        return f"{m_s}\\times 10^{{{int(e_s)}}}"
+
+    lines += [
+        r"\midrule",
+        r"\multicolumn{10}{@{}l}{\emph{Panel C: Off-grid interaction contrasts ($u_\pm{=}v_\pm{=}\pm 0.75, z{=}0$; States A, B, C medians) and Volterra grid-refinement control}} \\",
+        r"\multicolumn{3}{@{}l}{\textbf{Regime / Model}} & \multicolumn{3}{c}{\textbf{$D_{uv}\log m_i$ (A, B, C)}} & \multicolumn{3}{c}{\textbf{$D_{uv}F_i(0.5)$ (A, B, C)}} & \textbf{SMM check} \\",
+        f"\\multicolumn{{3}}{{@{{}}l}}{{Ground truth (ME / LN)}} & \\multicolumn{{3}}{{c}}{{${_fmt3(t_lm)}$}} & \\multicolumn{{3}}{{c}}{{${_fmt3(t_fe_me)}$ / ${_fmt3(t_fe_ln)}$}} & Oracle $\\Delta t{{=}}0.05$: \\\\",
+        f"\\multicolumn{{3}}{{@{{}}l}}{{\\textbf{{Neural Mixture DRN (ME)}}}} & \\multicolumn{{3}}{{c}}{{\\textbf{{${_fmt3([x['median'] for x in me_r['models']['neural_mixture_drn']['duv_logm_by_state']])}$}}}} & \\multicolumn{{3}}{{c}}{{\\textbf{{${_fmt3([x['median'] for x in me_r['models']['neural_mixture_drn']['duv_early_by_state']])}$}}}} & ME ${_fmt_sci(me_or['0.05']['mean_test_kl'])}$ \\\\",
+        f"\\multicolumn{{3}}{{@{{}}l}}{{\\textbf{{Neural Mixture DRN (LN)}}}} & \\multicolumn{{3}}{{c}}{{\\textbf{{${_fmt3([x['median'] for x in ln_r['models']['neural_mixture_drn']['duv_logm_by_state']])}$}}}} & \\multicolumn{{3}}{{c}}{{\\textbf{{${_fmt3([x['median'] for x in ln_r['models']['neural_mixture_drn']['duv_early_by_state']])}$}}}} & LN ${_fmt_sci(ln_or['0.05']['mean_test_kl'])}$ \\\\",
+        f"\\multicolumn{{3}}{{@{{}}l}}{{Context \\texttt{{Neural-SMM}} (ME)}} & \\multicolumn{{3}}{{c}}{{${_fmt3([x['median'] for x in me_r['models']['context_neural_smm']['duv_logm_by_state']])}$}} & \\multicolumn{{3}}{{c}}{{${_fmt3([x['median'] for x in me_r['models']['context_neural_smm']['duv_early_by_state']])}$}} & Fit $\\Delta t{{=}}0.025$: \\\\",
+        f"\\multicolumn{{3}}{{@{{}}l}}{{Context \\texttt{{Neural-SMM}} (LN)}} & \\multicolumn{{3}}{{c}}{{${_fmt3([x['median'] for x in ln_r['models']['context_neural_smm']['duv_logm_by_state']])}$}} & \\multicolumn{{3}}{{c}}{{${_fmt3([x['median'] for x in ln_r['models']['context_neural_smm']['duv_early_by_state']])}$}} & ME $E_{{\\mathrm{{dist}}}}{{=}}{me_ref['e_dist']['median']:.4f}$ \\\\",
+        f"\\multicolumn{{3}}{{@{{}}l}}{{Additive Spline DRN (ME / LN)}} & \\multicolumn{{3}}{{c}}{{$(0.000, 0.000, 0.000)$}} & \\multicolumn{{3}}{{c}}{{${_fmt3([x['median'] for x in me_r['models']['additive_spline_mixture_drn']['duv_early_by_state']])}$ / ${_fmt3([x['median'] for x in ln_r['models']['additive_spline_mixture_drn']['duv_early_by_state']])}$}} & LN $E_{{\\mathrm{{dist}}}}{{=}}{ln_ref['e_dist']['median']:.4f}$ \\\\",
+        r"\bottomrule",
+        r"\end{tabular}",
+    ]
+    write_table(out_dir, "tab_a19_nonlinear_context.tex", "\n".join(lines))
+
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Reproduce all 13 submission figures and 9 NMI/supplementary LaTeX tables.")
+    ap = argparse.ArgumentParser(description="Reproduce all 14 submission figures and 10 NMI/supplementary LaTeX tables.")
     ap.add_argument("--fig-dir", type=Path, default=OUT_FIG, help="Output directory for reproduced figures (default: output/figures).")
     ap.add_argument("--tab-dir", type=Path, default=OUT_TAB, help="Output directory for LaTeX tables (default: output/tables).")
-    ap.add_argument("--tables-only", action="store_true", help="Only rebuild the 9 NMI/supplementary LaTeX tables.")
-    ap.add_argument("--figures-only", action="store_true", help="Only rebuild the 13 manuscript figures.")
+    ap.add_argument("--tables-only", action="store_true", help="Only rebuild the 10 NMI/supplementary LaTeX tables.")
+    ap.add_argument("--figures-only", action="store_true", help="Only rebuild the 14 manuscript figures.")
     args = ap.parse_args()
 
     if not args.tables_only:
-        print(f"Building 13 manuscript figures -> {args.fig_dir} ...")
+        print(f"Building 14 manuscript figures -> {args.fig_dir} ...")
         build_fig1_architecture(args.fig_dir)
         build_fig2_sensitivity(args.fig_dir)
         build_fig3_inference(args.fig_dir)
         build_fig4_real_world(args.fig_dir)
         build_supp_figures(args.fig_dir)
     if not args.figures_only:
-        print(f"Building 9 NMI & supplementary LaTeX tables -> {args.tab_dir} ...")
+        print(f"Building 10 NMI & supplementary LaTeX tables -> {args.tab_dir} ...")
         build_nmi_and_supp_tables(args.tab_dir)
     print("Done.")
 

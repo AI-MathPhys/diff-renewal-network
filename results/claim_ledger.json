@@ -1,6 +1,6 @@
 {
   "status": "PASSED",
-  "verified_archive_files": 57,
+  "verified_archive_files": 58,
   "erlang16_replay": {
     "nominal_max_error": 1.2434497875801753e-14,
     "rate_sensitivity_defect": 0.26196690222597196
@@ -211,6 +211,22 @@
       "eff_age_smm_ln_dt005_bal_kl": 0.00368,
       "eff_age_smm_ln_dt005_pulse_pp": 1.7,
       "fisher_fitted_clocks_n_datasets": 60
+    },
+    "nonlinear_contextual_clocks": {
+      "oracle_jacobian_min_rank_of_9": 9,
+      "me_neural_mix_occ_kl": 0.00085,
+      "me_neural_mix_e_dist": 0.0538,
+      "me_neural_mix_duv_logm_mae": 0.03,
+      "me_neural_mix_duv_logm_signs": 10,
+      "me_neural_smm_e_dist": 0.0827,
+      "me_spline_duv_logm_signs": 0,
+      "me_wins_vs_smm_edist_of_10": 10,
+      "ln_neural_mix_occ_kl": 0.0012,
+      "ln_neural_mix_e_dist": 0.0639,
+      "ln_neural_mix_duv_logm_mae": 0.051,
+      "ln_neural_mix_duv_logm_signs": 10,
+      "ln_neural_smm_e_dist": 0.0904,
+      "ln_wins_vs_smm_edist_of_10": 10
     }
   }
 }

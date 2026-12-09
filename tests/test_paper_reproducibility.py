@@ -17,7 +17,7 @@ def test_reproduce_all_script():
     )
     summary = json.loads(proc.stdout)
     assert summary["status"] == "PASSED"
-    assert summary["verified_archive_files"] == 57
+    assert summary["verified_archive_files"] == 58
     assert summary["erlang16_replay"]["nominal_max_error"] < 1e-12
     assert summary["stem_cell_replay"]["abs_drift"] < 1e-8
     assert summary["headline_claims"]["mooc_v98_real_sparse_drn"]["sparse_hyper_drn_0shot_aged_kl"] < 0.35
@@ -87,10 +87,17 @@ def test_reproduce_all_script():
     assert ctl["ecoli_strict_fold_curves_count"] == 5
     assert ctl["eff_age_smm_ph_dt005_traj_seeds"] == 10
     assert ctl["fisher_fitted_clocks_n_datasets"] == 60
+    nlc = summary["headline_claims"]["nonlinear_contextual_clocks"]
+    assert nlc["oracle_jacobian_min_rank_of_9"] == 9
+    assert nlc["me_neural_mix_occ_kl"] < 0.0010 and nlc["me_neural_mix_e_dist"] < 0.060
+    assert nlc["me_neural_mix_duv_logm_signs"] == 10 and nlc["me_spline_duv_logm_signs"] == 0
+    assert nlc["me_wins_vs_smm_edist_of_10"] == 10
+    assert nlc["ln_neural_mix_occ_kl"] < 0.0013 and nlc["ln_neural_mix_e_dist"] < 0.070
+    assert nlc["ln_neural_mix_duv_logm_signs"] == 10 and nlc["ln_wins_vs_smm_edist_of_10"] == 10
 
 
 def test_submission_figures_and_tables_inventory(tmp_path):
-    """Verify exact 13 manuscript PDFs, exact 26 LaTeX tables, and byte-for-byte table regeneration."""
+    """Verify exact 14 manuscript PDFs, exact 27 LaTeX tables, and byte-for-byte table regeneration."""
     expected_figs = {
         "Figure_1_DRN_vector.pdf",
         "Figure_2_DRN_sensitivity_compression.pdf",
@@ -105,12 +112,13 @@ def test_submission_figures_and_tables_inventory(tmp_path):
         "FigS7_hematopoiesis.pdf",
         "FigS8_epidemic_identifiability.pdf",
         "FigS9_temporal_generalization.pdf",
+        "FigS10_nonlinear_contextual_clocks.pdf",
     }
     actual_pdfs = {p.name for p in (ROOT / "figures").glob("*.pdf")}
     assert actual_pdfs == expected_figs
     assert (ROOT / "figures" / "Figure_1_DRN_vector.png").is_file()
 
-    # Regenerate all 9 NMI/supplementary tables into tmp_path and verify byte-for-byte match
+    # Regenerate all 10 NMI/supplementary tables into tmp_path and verify byte-for-byte match
     tab_out = tmp_path / "tables"
     subprocess.run(
         [
@@ -123,9 +131,9 @@ def test_submission_figures_and_tables_inventory(tmp_path):
         check=True,
     )
     ref_tabs = sorted((ROOT / "output" / "tables").glob("*.tex"))
-    assert len(ref_tabs) == 26
+    assert len(ref_tabs) == 27
     gen_tabs = sorted(tab_out.glob("*.tex"))
-    assert len(gen_tabs) == 9
+    assert len(gen_tabs) == 10
     for gen_p in gen_tabs:
         ref_p = ROOT / "output" / "tables" / gen_p.name
         assert ref_p.is_file()

@@ -1,8 +1,8 @@
 # Reproducibility Guide & Artifact-to-Paper Map
 
-This document maps every theoretical claim (**Theorems 1–7, Propositions 1–5, Corollary 1**), publication figure, and LaTeX benchmark table (**26 `.tex` tables**) to its executable script under `experiments/` and its SHA-256-verified archive under `results/archived/`.
+This document maps every theoretical claim (**Theorems 1–7, Propositions 1–5, Corollary 1**), publication figure, and LaTeX benchmark table (**27 `.tex` tables**) to its executable script under `experiments/` and its SHA-256-verified archive under `results/archived/`.
 
-All 57 archived JSON checksums are recorded in [`results/manifest.json`](results/manifest.json) and verified automatically by:
+All 58 archived JSON checksums are recorded in [`results/manifest.json`](results/manifest.json) and verified automatically by:
 
 ```bash
 python -m experiments.run_suite --group reproduce   # <3 s
@@ -44,7 +44,7 @@ python -m experiments.run_suite --group verify
 
 ## 2. Publication Figures (`figures/`) & LaTeX Tables (`output/tables/`)
 
-`figures/` contains the exact **13 publication vector PDFs** included in the compiled manuscript (4 main figures + 9 supplementary figures, plus `Figure_1_DRN_vector.png` for the README). To reproduce all **13 figures** (into `output/figures/`) and all **26 LaTeX tables** (into `output/tables/`, verified byte-for-byte against the manuscript tables) directly from `diff_renewal` and the 57 archived JSONs:
+`figures/` contains the exact **14 publication vector PDFs** included in the compiled manuscript (4 main figures + 10 supplementary figures, plus `Figure_1_DRN_vector.png` for the README). To reproduce all **14 figures** (into `output/figures/`) and all **27 LaTeX tables** (into `output/tables/`, verified byte-for-byte against the manuscript tables) directly from `diff_renewal` and the 58 archived JSONs:
 
 ```bash
 python -m experiments.run_suite --group figures
@@ -60,11 +60,12 @@ python -m experiments.run_suite --group figures
 | **Supplementary Fig. S2** | `FigS2_clock_calibration_recovery.pdf` | `positive_sensitivity_summary.json`, `sensitivity_evidence.json`, `evidence.json` |
 | **Supplementary Fig. S3** | `FigS3_sensitivity_gap_robustness.pdf` | `r7_theory_bt_separation.json`, `r8_real_bt_failure.json`, `nmi_possens_multiscale_compression.json` |
 | **Supplementary Fig. S4** | `FigS4_ssm_adaptation.pdf` | `nmi_ssm_trained_adaptation.json`, `r10_theory_talbot_and_ssm_pruning.json` |
-| **Supplementary Fig. S5** | `FigS5_neural_clock_robustness.pdf` | `nmi_effective_age_smm.json`, `nmi_volterra_convergence.json`, `nmi_neural_semi_markov_baselines.json`, `neural_memory_pulse.json`, `renewal_transfer_summary.json` |
-| **Supplementary Fig. S6** | `FigS6_bacterial_validation.pdf` | `nmi_ecoli_info_matched_audit.json`, `nmi_ecoli_protocol_audit.json`, `nmi_ecoli_mechanism_validation.json` |
-| **Supplementary Fig. S7** | `FigS7_hematopoiesis.pdf` | `hematopoiesis_branching_summary.json`, `hematopoiesis_donor_extrap.json`, `nmi_bio_uncertainty_and_proliferation.json` |
-| **Supplementary Fig. S8** | `FigS8_epidemic_identifiability.pdf` | `mean_field_epidemic_summary.json`, `nmi_influenza_uq_audit.json`, `bio_influenza_r5_complete.json` |
-| **Supplementary Fig. S9** | `FigS9_temporal_generalization.pdf` | `r8_temporal_networks_upgraded.json`, `r10_zeroshot_warmstart_and_bootstraps.json`, `r8_defi_upgraded.json`, `r10_defi_mamba_clock.json`, `helpdesk_r5_complete.json` |
+| **Supplementary Fig. S5** | `FigS10_nonlinear_contextual_clocks.pdf` | `nmi_nonlinear_contextual_clocks.json` |
+| **Supplementary Fig. S6** | `FigS5_neural_clock_robustness.pdf` | `nmi_effective_age_smm.json`, `nmi_volterra_convergence.json`, `nmi_neural_semi_markov_baselines.json`, `neural_memory_pulse.json`, `renewal_transfer_summary.json` |
+| **Supplementary Fig. S7** | `FigS6_bacterial_validation.pdf` | `nmi_ecoli_info_matched_audit.json`, `nmi_ecoli_protocol_audit.json`, `nmi_ecoli_mechanism_validation.json` |
+| **Supplementary Fig. S8** | `FigS7_hematopoiesis.pdf` | `hematopoiesis_branching_summary.json`, `hematopoiesis_donor_extrap.json`, `nmi_bio_uncertainty_and_proliferation.json` |
+| **Supplementary Fig. S9** | `FigS8_epidemic_identifiability.pdf` | `mean_field_epidemic_summary.json`, `nmi_influenza_uq_audit.json`, `bio_influenza_r5_complete.json` |
+| **Supplementary Fig. S10** | `FigS9_temporal_generalization.pdf` | `r8_temporal_networks_upgraded.json`, `r10_zeroshot_warmstart_and_bootstraps.json`, `r8_defi_upgraded.json`, `r10_defi_mamba_clock.json`, `helpdesk_r5_complete.json` |
 
 ---
 
@@ -88,6 +89,7 @@ python -m experiments.run_suite --group figures
 | `neural` | `neural_clocks/run_neural_semi_markov_baselines.py` | `nmi_neural_semi_markov_baselines.json` |
 | `neural` | `neural_clocks/run_volterra_convergence.py` | `nmi_volterra_convergence.json` |
 | `neural` | `neural_clocks/run_effective_age_smm.py` | `nmi_effective_age_smm.json` |
+| `neural` | `neural_clocks/run_nonlinear_contextual_clocks.py` | `nmi_nonlinear_contextual_clocks.json` |
 | `biology` | `biology/run_ecoli_mechanism_validation.py` | `nmi_ecoli_mechanism_validation.json` |
 | `biology` | `biology/run_ecoli_protocol_audit.py` | `nmi_ecoli_protocol_audit.json` |
 | `biology` | `biology/run_ecoli_info_matched_audit.py` | `nmi_ecoli_info_matched_audit.json` |
