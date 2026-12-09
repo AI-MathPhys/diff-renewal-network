@@ -1,22 +1,22 @@
 # Differentiable Renewal Networks (`diff-renewal-network`)
 
 [![PyPI](https://img.shields.io/pypi/v/diff-renewal-network.svg)](https://pypi.org/project/diff-renewal-network/)
-[![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24872996.svg)](https://doi.org/10.5281/zenodo.24872996)
+[![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24989441.svg)](https://doi.org/10.5281/zenodo.24989441)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/pyproject.toml)
 [![JAX + Diffrax](https://img.shields.io/badge/backend-JAX%20%2F%20Diffrax-orange.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/pyproject.toml)
 [![Manuscript](https://img.shields.io/badge/Manuscript-PDF-red.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf)
 
-Python library (`diff-renewal-network`) built on **JAX**, **Diffrax**, **NumPy**, and **SciPy** for modeling, differentiating, compressing, and inferring non-Markovian renewal and semi-Markov networks from population snapshots. Includes the complete experimental suite (`experiments/`, 45 scripts), 57 SHA-256-verified result archives (`results/`), publication figures (`figures/`), and 26 LaTeX tables (`output/tables/`) accompanying:
+Python library (`diff-renewal-network`) built on **JAX**, **Diffrax**, **NumPy**, and **SciPy** for modeling, differentiating, compressing, and inferring non-Markovian renewal and semi-Markov networks from population snapshots. Includes the complete self-contained experimental suite (`experiments/`, 46 scripts), 57 SHA-256-verified result archives (`results/`), all 13 submission figures (`figures/`), and 26 LaTeX tables (`output/tables/`) accompanying:
 
 > **Differentiable renewal networks for learning interpretable non-Markovian dynamics**  
-> Aurélien Pélissier · [Manuscript PDF (67 pp.)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf) · [Zenodo Archive (`10.5281/zenodo.24872996`)](https://doi.org/10.5281/zenodo.24872996) · [Reproducibility Map](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) · [Dataset Licenses](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)
+> Aurélien Pélissier · [Manuscript PDF (68 pp.)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf) · [Zenodo Archive (`10.5281/zenodo.24989441`)](https://doi.org/10.5281/zenodo.24989441) · [Reproducibility Map](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) · [Dataset Licenses](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/AI-MathPhys/diff-renewal-network/main/figures/Fig1_nmi_architecture.png" width="94%" alt="Figure 1: Differentiable renewal networks learn interpretable non-Markovian dynamics"/>
+  <img src="https://raw.githubusercontent.com/AI-MathPhys/diff-renewal-network/main/figures/Figure_1_DRN_vector.png" width="94%" alt="Figure 1: Differentiable renewal networks learn interpretable non-Markovian dynamics"/>
 </p>
 
-*Figure 1 — Differentiable renewal networks encode residence-age memory via learnable phase-type clocks (**a**–**b**) inside a probability-conserving master equation fitted end-to-end from population snapshots (**c**), supporting analytical age conditioning, mid-visit interventions (**d**), and distinct within-visit, incoming-edge, and persistent-speed memory mechanisms (**e**). All 4 main figures (`Fig1_nmi_*`–`Fig4_nmi_*`) and 14 supplementary figures (`FigS1`–`FigS14`) are available in [`figures/`](https://github.com/AI-MathPhys/diff-renewal-network/tree/main/figures).*
+*Figure 1 — Differentiable renewal networks encode residence-age memory via learnable phase-type clocks (**a**–**b**) inside a probability-conserving master equation fitted end-to-end from population snapshots (**c**), recovering interpretable waiting-time laws, analytical age conditioning, and mid-visit interventions (**d**) across scientific domains (**e**). All 4 main figures (`Figure_1_DRN_vector.pdf`–`Figure_4_DRN_real_world_mechanisms.pdf`) and 9 supplementary figures (`FigS1`–`FigS9`) are available in [`figures/`](https://github.com/AI-MathPhys/diff-renewal-network/tree/main/figures).*
 
 ---
 
@@ -187,7 +187,7 @@ Runnable scripts in [`examples/`](https://github.com/AI-MathPhys/diff-renewal-ne
 
 ## Reproducing Paper Results
 
-All 45 scripts in [`experiments/`](https://github.com/AI-MathPhys/diff-renewal-network/tree/main/experiments) build directly on `diff_renewal` and are coordinated by `experiments/run_suite.py`. See [`REPRODUCIBILITY.md`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) for the full mapping from every theorem, figure, and table (26 `.tex` tables) to its script and SHA-256 archive.
+All 46 scripts in [`experiments/`](https://github.com/AI-MathPhys/diff-renewal-network/tree/main/experiments) build directly on `diff_renewal` (with zero external repository dependencies) and are coordinated by `experiments/run_suite.py`. See [`REPRODUCIBILITY.md`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) for the full mapping from every theorem, figure (13 PDFs), and table (26 `.tex` tables) to its script and SHA-256 archive.
 
 ### Step 1 — Verify Archived Claims, Proofs &amp; Unit Tests (No Downloads Required)
 
@@ -198,10 +198,10 @@ python -m experiments.run_suite --group reproduce
 # Symbolic (SymPy) + float64 proof suite (Theorems 1–7, Propositions 1–5, Corollary 1)
 python -m experiments.run_suite --group verify
 
-# Rebuild publication figures (figures/) and LaTeX tables (output/tables/)
+# Reproduce all 13 manuscript figures (output/figures/) and 26 LaTeX tables (output/tables/)
 python -m experiments.run_suite --group figures
 
-# Run the full test suite (10 test modules, 31 tests)
+# Run the full test suite (10 test modules, 33 tests)
 pytest -q
 ```
 
@@ -239,7 +239,7 @@ python -m experiments.run_suite --group scaling       # Marked-race & SparseDRN 
 python -m experiments.run_suite --group neural        # Conditional neural clocks vs. Volterra semi-Markov & Mamba/S4D/LTC/ODE (Fig. 3)
 python -m experiments.run_suite --group biology       # E. coli longitudinal validation, hematopoiesis UQ/growth, Sleep-EDF, Influenza (Fig. 4)
 python -m experiments.run_suite --group systems       # IT Helpdesk, MOOC (V = 98), StackOverflow (V = 22), warm-starts (Fig. 4)
-python -m experiments.run_suite --group defi          # 183,881-window multi-pool DeFi & 2L-Mamba+M4 hybrid (Fig. S10)
+python -m experiments.run_suite --group defi          # 183,881-window multi-pool DeFi & 2L-Mamba+M4 hybrid (Fig. S9)
 python -m experiments.run_suite --group audits        # Cross-domain uniformity & baseline controls
 
 # Or run a single script
@@ -275,13 +275,13 @@ Lower is better (`KL` in nats; DeFi binary event `NLL`). All values are verified
 ```text
 diff-renewal-network/
 ├── src/diff_renewal/       # Core JAX/Diffrax library (19 modules + py.typed)
-├── experiments/            # 45 scripts: benchmarks, fetch_data.py, verify_theory.py, run_suite.py
+├── experiments/            # 46 scripts: self-contained benchmarks, fetch_data.py, verify_theory.py, run_suite.py
 ├── examples/               # 4 runnable library quickstarts
-├── tests/                  # Pytest unit, float64 gradient, API, fetcher & reproducibility suite (31 tests)
+├── tests/                  # Pytest unit, float64 gradient, API, fetcher & reproducibility suite (33 tests)
 ├── results/                # manifest.json, claim_ledger.json, theory_verification.json & 57 archives
-├── figures/                # 4 main (`Fig1_nmi_*`–`Fig4_nmi_*`) + supplementary figures
+├── figures/                # 4 main (`Figure_1_DRN_vector.pdf`–`Figure_4_DRN_real_world_mechanisms.pdf`) + 9 supp. (`FigS1`–`FigS9`)
 ├── output/tables/          # 26 generated LaTeX benchmark tables (.tex)
-├── manuscript/             # Compiled 67-page manuscript PDF snapshot
+├── manuscript/             # Compiled 68-page manuscript PDF snapshot
 ├── CITATION.cff            # Structured citation metadata
 ├── DATA_LICENSES.md        # Upstream dataset licenses, DOIs & terms of use
 ├── REPRODUCIBILITY.md      # Complete claim/figure/table-to-script-and-archive map
@@ -298,7 +298,7 @@ diff-renewal-network/
   title   = {Differentiable renewal networks for learning interpretable non-Markovian dynamics},
   author  = {P{\'e}lissier, Aur{\'e}lien},
   year    = {2026},
-  doi     = {10.5281/zenodo.24872996},
+  doi     = {10.5281/zenodo.24989441},
   url     = {https://github.com/AI-MathPhys/diff-renewal-network}
 }
 ```

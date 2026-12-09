@@ -14,7 +14,7 @@ python -m experiments.run_suite --group reproduce
 # Full independent symbolic (SymPy) + float64 proof suite (Theorems 1–7, Propositions 1–5, Corollary 1)
 python -m experiments.run_suite --group verify
 
-# Rebuild publication figures (figures/) and LaTeX tables (output/tables/*.tex)
+# Reproduce all 13 manuscript figures (output/figures/) and 26 LaTeX tables (output/tables/*.tex)
 python -m experiments.run_suite --group figures
 
 # Run a single topic group or single script
@@ -22,14 +22,15 @@ python -m experiments.run_suite --group theory
 python -m experiments.run_suite --script biology/run_influenza_mean_field.py
 ```
 
-> **Note on LaTeX safety:** `experiments/build_paper_assets.py` writes figures to `figures/` and LaTeX tables to `output/tables/` inside this repository by default. It only copies assets into an external LaTeX directory if `DRN_LATEX_DIR=/path/to/latex` is explicitly exported.
+> **Note on output isolation:** `experiments/build_submission_figures.py` writes reproduced figures to `output/figures/` (leaving the publication PDFs in `figures/` untouched) and LaTeX tables to `output/tables/`. All synthetic benchmark scripts (including `neural_clocks/synthetic_benchmarks.py` and `compression/run_positive_sensitivity.py`) are 100% self-contained on `diff_renewal` with zero external repository dependencies.
 
 ## Directory Layout
 
 | Folder / Script | Paper Scope |
 | :--- | :--- |
 | `reproduce_all.py` | SHA-256 audit of all 57 archived JSONs + Erlang-16 & stem-cell deterministic replays |
-| `build_nmi_figures.py` | Rebuild 4 main manuscript figures (`Fig1_nmi_*`–`Fig4_nmi_*`), `FigS11`–`FigS14`, and Tables A14–A18 |
+| `build_submission_figures.py` | Reproduce all 13 manuscript figures (`output/figures/Figure_1..4, FigS1..S9`) and 9 NMI/supplementary tables (`tab_a14..a18`, `tab_supp_*`) |
+| `neural_clocks/synthetic_benchmarks.py` | Self-contained `diff_renewal` synthetic generator for the 10-seed PH and lognormal cyclic neural-clock benchmarks |
 | `biology/run_ecoli_mechanism_validation.py` | *E. coli* & Sleep-EDF longitudinal PDF/survival/hazard validation, sparsity sweep, and LOTO transfer |
 | `biology/run_ecoli_protocol_audit.py` | *E. coli* 5-fold strictly causal / snapshot-only observation-protocol audit vs. nonparametric `PAVA+PCHIP` |
 | `biology/run_ecoli_info_matched_audit.py` | Information-matched 3-way sparse *E. coli* validation (`PAVA+PCHIP` vs. `Binary-DRN` vs. `Full-DRN`) & strict-snapshot curves |

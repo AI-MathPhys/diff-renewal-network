@@ -18,6 +18,7 @@ jax.config.update("jax_enable_x64", True)
 import jax.scipy.linalg as jl
 import numpy as np
 from scipy.optimize import minimize
+from scipy.stats import gamma as sp_gamma
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "src") not in sys.path:
@@ -33,13 +34,16 @@ from diff_renewal.reduction import (  # noqa: E402
     pos33_cycle_matrices,
 )
 
-NM_ROOT = Path(os.environ.get("DRN_DATA_ROOT", str(ROOT.parent / "non-markovian-diffrax")))
 STARTS = [np.log([m] * 3 + [k] * 3) for m, k in [(1.8, 5.3), (2.3, 7.7)]]
 BOUNDS = [(np.log(0.95), np.log(3.8))] * 3 + [(np.log(3.0), np.log(12.0))] * 3
 FLOOR = 1e-8
+TIMES = 0.5 * np.arange(1, 15, dtype=float)
 SAMPLE = np.arange(2, 14)
+PRIMARY_SIZES = np.stack([np.roll([267, 267, 266], i % 3) for i in range(len(SAMPLE))])
 LATE_STRATA = np.array([4, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 13])
+LATE_SIZES = np.repeat(np.array([160, 160] + [320] * 8 + [160, 160])[:, None], 3, axis=1)
 LATE_ROWS = np.r_[0, 1, LATE_STRATA]
+SEEDS = list(range(101, 121))
 
 ORIGIN = np.log([2.0, 2.0, 2.0, 6.0, 6.0, 6.0])
 MEAN_DIR = np.array([1.0, 0.0, -1.0, 0.0, 0.0, 0.0])
@@ -57,6 +61,79 @@ REGIMES = {
         ("shape_only_150", 0.15, SHAPE_DIR),
     ]
 }
+
+
+def _gamma_cycle_truth(theta: np.ndarray, steps: int = 4096) -> np.ndarray:
+    """Composite-trapezoid Gamma renewal reference on the 3-node cycle."""
+    mean, shape = np.exp(theta).reshape(2, 3)
+    rates = 1.0 / mean
+    horizon = float(TIMES[-1])
+    t_grid = np.linspace(0.0, horizon, steps + 1)
+    dt = horizon / steps
+    surv = sp_gamma.sf(t_grid[None, :], shape[:, None], scale=1.0 / (rates * shape)[:, None])
+    dens = sp_gamma.pdf(t_grid[None, :], shape[:, None], scale=1.0 / (rates * shape)[:, None])
+    edges = [(0, 1), (1, 2), (2, 0)]
+    zero_lag = np.zeros((3, 3), dtype=float)
+    for e, (src, dst) in enumerate(edges):
+        zero_lag[dst, src] += dens[e, 0]
+    imp = np.linalg.inv(np.eye(3) - 0.5 * dt * zero_lag)
+
+    rows = []
+    for init in np.eye(3):
+        init_flux = np.zeros((steps + 1, 3), dtype=float)
+        for e, (src, dst) in enumerate(edges):
+            init_flux[:, dst] += init[src] * dens[e]
+        arrivals = np.zeros_like(init_flux)
+        arrivals[0] = init_flux[0]
+        pop = np.zeros_like(arrivals)
+        pop[0] = init
+        for n in range(1, steps + 1):
+            rhs = init_flux[n].copy()
+            for e, (src, dst) in enumerate(edges):
+                rhs[dst] += dt * (arrivals[:n, src] @ dens[e, n:0:-1] - 0.5 * arrivals[0, src] * dens[e, n])
+            arrivals[n] = imp @ rhs
+            for i in range(3):
+                pop[n, i] = init[i] * surv[i, n] + dt * (
+                    arrivals[:n, i] @ surv[i, n:0:-1] - 0.5 * arrivals[0, i] * surv[i, n] + 0.5 * arrivals[n, i]
+                )
+        rows.append(np.column_stack([np.interp(TIMES, t_grid, col) for col in pop.T]))
+    vals = np.stack(rows, axis=1)
+    return vals / vals.sum(axis=-1, keepdims=True)
+
+
+def build_synthetic_cycle_datasets(full48_eval) -> tuple[dict, dict]:
+    """Deterministically generate all 280 primary and 120 late 10,000-cell cycle datasets."""
+    primary_cases = {}
+    for regime_index, (name, theta) in enumerate(REGIMES.items()):
+        for law_index, law in enumerate(("PH", "Gamma")):
+            key = f"{name}_{law}"
+            truth = _gamma_cycle_truth(theta, 4096) if law == "Gamma" else full48_eval(theta)[0]
+            p = truth[SAMPLE]
+            runs = []
+            for seed in SEEDS:
+                rng = np.random.default_rng(np.random.SeedSequence([regime_index, law_index, seed]))
+                counts = np.stack(
+                    [rng.multinomial(int(n), row) for n, row in zip(PRIMARY_SIZES.ravel(), p.reshape(-1, 3))]
+                ).reshape(p.shape)
+                runs.append({"seed": seed, "counts": counts})
+            primary_cases[key] = {"theta": theta, "probabilities": p, "runs": runs}
+
+    late_cases = {}
+    for i, name in enumerate(("symmetric", "mixed_075", "mixed_150")):
+        theta = REGIMES[name]
+        for j, law in enumerate(("PH", "Gamma")):
+            key = f"{name}_{law}"
+            p = primary_cases[key]["probabilities"][LATE_STRATA - SAMPLE[0]]
+            runs = []
+            for seed in SEEDS:
+                rng = np.random.default_rng(np.random.SeedSequence([1024, i, j, seed]))
+                counts = np.stack(
+                    [rng.multinomial(int(n), row) for n, row in zip(LATE_SIZES.ravel(), p.reshape(-1, 3))]
+                ).reshape(p.shape)
+                runs.append({"seed": seed, "counts": counts})
+            late_cases[key] = {"theta": theta, "probabilities": p, "runs": runs}
+
+    return {"cases": primary_cases}, {"cases": late_cases}
 
 
 def wrap_late(engine):
@@ -180,19 +257,11 @@ def main() -> None:
             "pos33_min_early_prob": min_dense_early,
         }
 
-    # Load archived 400 datasets and existing sensitivity_evidence.json
+    # Generate all 400 synthetic datasets deterministically using diff_renewal
     sens_prev = json.loads(
         (ROOT / "results" / "archived" / "sensitivity_evidence.json").read_text(encoding="utf-8")
     )
-    primary_raw = json.loads(
-        (NM_ROOT / "results" / "cycle_mode_recovery.json").read_text(encoding="utf-8")
-    )
-    late_raw = json.loads(
-        (NM_ROOT / "results" / "cycle_mode_late.json").read_text(encoding="utf-8")
-    )
-    archived_sr = json.loads(
-        (NM_ROOT / "results" / "sensitivity_reduction.json").read_text(encoding="utf-8")
-    )
+    primary_raw, late_raw = build_synthetic_cycle_datasets(full48_eval)
 
     cases_summary = {}
     all_speedups = {"primary": [], "late": []}
@@ -208,7 +277,6 @@ def main() -> None:
         for case_name, group in src_data["cases"].items():
             key = f"{design}/{case_name}"
             theta_true = np.asarray(group["theta"])
-            sr_runs = {r["seed"]: r["fits"] for r in archived_sr["cases"][key]["runs"]}
 
             pos_shapes, pos_means, full_shapes = [], [], []
             joint_hits = 0
@@ -230,7 +298,7 @@ def main() -> None:
 
                 pos_shapes.append(100.0 * f_pos["shape_rms"])
                 pos_means.append(100.0 * f_pos["mean_rms"])
-                full_shapes.append(100.0 * sr_runs[row["seed"]]["full48"]["shape_rms"])
+                full_shapes.append(100.0 * f_full_t["shape_rms"])
                 joint_hits += int(f_pos["joint"])
                 overall_counts[design]["joint"] += int(f_pos["joint"])
                 overall_counts[design]["shape_errs"].append(100.0 * f_pos["shape_rms"])

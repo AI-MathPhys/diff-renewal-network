@@ -9,9 +9,9 @@ authors:
 repository-code: "https://github.com/AI-MathPhys/diff-renewal-network"
 url: "https://github.com/AI-MathPhys/diff-renewal-network"
 license: MIT
-version: "1.0.1"
-doi: "10.5281/zenodo.24872996"
-date-released: "2026-12-05"
+version: "1.1.0"
+doi: "10.5281/zenodo.24989441"
+date-released: "2026-12-08"
 preferred-citation:
   type: article
   title: "Differentiable renewal networks for learning interpretable non-Markovian dynamics"

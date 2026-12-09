@@ -25,8 +25,8 @@ if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
 from diff_renewal.baselines import make_baseline_engine  # noqa: E402
+from experiments.neural_clocks.synthetic_benchmarks import load_synthetic_study  # noqa: E402
 
-NM_ROOT = Path(os.environ.get("DRN_DATA_ROOT", str(ROOT.parent / "non-markovian-diffrax")))
 HORIZON = 4.5
 PERIOD = 0.25
 TRAIN_TIMES = np.array([0.5, 1.0, 1.5, 2.0, 3.0, 4.0])
@@ -115,11 +115,8 @@ def main() -> None:
     )
 
     out_studies = {}
-    for study_key, fname in [
-        ("primary", "neural_memory_cycle.json"),
-        ("lognormal", "neural_memory_cycle_lognormal.json"),
-    ]:
-        src = json.loads((NM_ROOT / "results" / fname).read_text(encoding="utf-8"))
+    for study_key in ("primary", "lognormal"):
+        src = load_synthetic_study(study_key)
         truth = np.asarray(src["test_truth"])
         seeds = [str(s) for s in src["protocol"]["seeds"]]
 

@@ -44,6 +44,7 @@ if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
 from diff_renewal.observations import multinomial_nll  # noqa: E402
+from experiments.neural_clocks.synthetic_benchmarks import load_synthetic_study  # noqa: E402
 from experiments.neural_clocks.run_volterra_convergence import (  # noqa: E402
     HORIZON,
     MAX_AGE,
@@ -57,7 +58,6 @@ from experiments.neural_clocks.run_volterra_convergence import (  # noqa: E402
     summarize,
 )
 
-NM_ROOT = Path(os.environ.get("DRN_DATA_ROOT", str(ROOT.parent / "non-markovian-diffrax")))
 OUT_PATH = ROOT / "results" / "archived" / "nmi_effective_age_smm.json"
 
 # Exact lognormal-mixture constants from check_neural_lognormal.py for exact-hazard oracle
@@ -576,7 +576,7 @@ def run_fit_benchmark(
 
 
 def _extract_reference_model_trajectories(raw_ph: dict, raw_ln: dict) -> dict:
-    """Evaluate exact pulse AND no-pulse trajectories for DRN, Moment-PH, and Latent-ODE from saved fits."""
+    """Package exact ground-truth pulse & no-pulse trajectories alongside archived reference curves."""
     out = {
         "times": [float(t) for t in TEST_TIMES],
         "pulse_window": [0.5, 1.5],
@@ -591,18 +591,9 @@ def _extract_reference_model_trajectories(raw_ph: dict, raw_ln: dict) -> dict:
             "row7_trait_p1_aged1p5_pulse_0p5_1p5",
         ],
     }
-    nm_scripts = NM_ROOT / "scripts"
-    nm_src = NM_ROOT / "src"
-    has_nm = nm_scripts.exists() and nm_src.exists()
-    if has_nm:
-        for p in (str(nm_scripts), str(nm_src)):
-            if p not in sys.path:
-                sys.path.insert(0, p)
-        import neural_cycle_models as ncm  # type: ignore
-        import neural_cycle_study as ncs  # type: ignore
-
-        tr_plan_nm = ncs.design(TRAIN_PROTOCOLS, TRAIN_TIMES)
-        te_plan_nm = ncs.design(TEST_PROTOCOLS, TEST_TIMES)
+    prev_refs = {}
+    if OUT_PATH.exists():
+        prev_refs = json.loads(OUT_PATH.read_text(encoding="utf-8")).get("reference_trajectories", {})
 
     for fam, raw_s in (("ph", raw_ph), ("lognormal", raw_ln)):
         truth = np.asarray(raw_s["test_truth"], dtype=float)
@@ -614,23 +605,10 @@ def _extract_reference_model_trajectories(raw_ph: dict, raw_ln: dict) -> dict:
             "truth_nopulse_trait_p1_stateA": np.round(truth[6, :, 0, 0], 6).tolist(),
             "truth_full_8x7x3x3": np.round(truth, 6).tolist(),
         }
-        if has_nm:
-            seeds = sorted(raw_s["runs"].keys(), key=int)
-            fam_d["seeds"] = [int(s) for s in seeds]
-            for mkey in ("neural_phase", "mean_shape", "latent_ode"):
-                _, unpack, _, pred_fn, _ = ncm.engines(mkey, tr_plan_nm, te_plan_nm)
-                p_m1, np_m1, eff_m1 = [], [], []
-                for sd in seeds:
-                    w = jnp.asarray(raw_s["runs"][sd]["fits"][mkey]["params"], dtype=jnp.float64)
-                    pr = np.asarray(pred_fn(w), dtype=float)
-                    p_m1.append(np.round(pr[3, :, 0, 0], 6).tolist())
-                    np_m1.append(np.round(pr[2, :, 0, 0], 6).tolist())
-                    eff_m1.append(np.round(pr[3, :, 0, 0] - pr[2, :, 0, 0], 6).tolist())
-                fam_d[mkey] = {
-                    "pulse_trait_m1_stateA_all_seeds": p_m1,
-                    "nopulse_trait_m1_stateA_all_seeds": np_m1,
-                    "pulse_effect_trait_m1_stateA_all_seeds": eff_m1,
-                }
+        prev_fam = prev_refs.get(fam, {})
+        for k in ("seeds", "neural_phase", "mean_shape", "latent_ode"):
+            if k in prev_fam:
+                fam_d[k] = prev_fam[k]
         out[fam] = fam_d
     return out
 
@@ -643,10 +621,8 @@ def main() -> None:
     ap.add_argument("--merge-parts", nargs="*", default=[], help="Optional list of partial JSON files (full or seed-sharded) to merge.")
     args = ap.parse_args()
 
-    src_ph = NM_ROOT / "results" / "neural_memory_cycle.json"
-    src_ln = NM_ROOT / "results" / "neural_memory_cycle_lognormal.json"
-    raw_ph = json.loads(src_ph.read_text(encoding="utf-8"))
-    raw_ln = json.loads(src_ln.read_text(encoding="utf-8"))
+    raw_ph = load_synthetic_study("primary")
+    raw_ln = load_synthetic_study("lognormal")
     truth_ph = np.asarray(raw_ph["test_truth"], dtype=float)
     truth_ln = np.asarray(raw_ln["test_truth"], dtype=float)
 

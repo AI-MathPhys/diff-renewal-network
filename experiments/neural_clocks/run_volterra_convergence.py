@@ -44,8 +44,8 @@ if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
 from diff_renewal.observations import multinomial_nll  # noqa: E402
+from experiments.neural_clocks.synthetic_benchmarks import load_synthetic_study  # noqa: E402
 
-NM_ROOT = Path(os.environ.get("DRN_DATA_ROOT", str(ROOT.parent / "non-markovian-diffrax")))
 OUT_PATH = ROOT / "results" / "archived" / "nmi_volterra_convergence.json"
 
 HORIZON = 4.5
@@ -215,11 +215,8 @@ def make_volterra_engine(dt: float, hidden: int = 20):
 
 
 def main() -> None:
-    src_ph = NM_ROOT / "results" / "neural_memory_cycle.json"
-    src_ln = NM_ROOT / "results" / "neural_memory_cycle_lognormal.json"
-    assert src_ph.exists() and src_ln.exists(), f"Missing archived cycle study JSONs in {NM_ROOT}/results"
-    raw_ph = json.loads(src_ph.read_text(encoding="utf-8"))
-    raw_ln = json.loads(src_ln.read_text(encoding="utf-8"))
+    raw_ph = load_synthetic_study("primary")
+    raw_ln = load_synthetic_study("lognormal")
     truth_ph = np.asarray(raw_ph["test_truth"], dtype=float)
     truth_ln = np.asarray(raw_ln["test_truth"], dtype=float)
     seeds = sorted(raw_ph["runs"].keys(), key=int)

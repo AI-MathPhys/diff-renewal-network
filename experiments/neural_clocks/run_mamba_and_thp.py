@@ -33,8 +33,8 @@ if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
 from diff_renewal.baselines import make_baseline_engine  # noqa: E402
+from experiments.neural_clocks.synthetic_benchmarks import load_synthetic_study  # noqa: E402
 from experiments.neural_clocks.run_modern_baselines import (  # noqa: E402
-    NM_ROOT,
     TEST_PROTOCOLS,
     TEST_TIMES,
     TRAIN_PROTOCOLS,
@@ -97,11 +97,8 @@ def run_synthetic_mamba() -> dict:
         engines.append(eng)
 
     out = {"params": n_params}
-    for study_key, fname in [
-        ("primary", "neural_memory_cycle.json"),
-        ("lognormal", "neural_memory_cycle_lognormal.json"),
-    ]:
-        src = json.loads((NM_ROOT / "results" / fname).read_text(encoding="utf-8"))
+    for study_key in ("primary", "lognormal"):
+        src = load_synthetic_study(study_key)
         truth = np.asarray(src["test_truth"])
         seeds = [str(s) for s in src["protocol"]["seeds"]]
         runs = []

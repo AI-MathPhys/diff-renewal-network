@@ -48,8 +48,8 @@ if str(ROOT / "src") not in sys.path:
 
 from diff_renewal.laplace_solver import solve_renewal_talbot  # noqa: E402
 from diff_renewal.observations import multinomial_nll  # noqa: E402
+from experiments.neural_clocks.synthetic_benchmarks import load_synthetic_study  # noqa: E402
 
-NM_ROOT = Path(os.environ.get("DRN_DATA_ROOT", str(ROOT.parent / "non-markovian-diffrax")))
 OUT_PATH = ROOT / "results" / "archived" / "nmi_neural_semi_markov_baselines.json"
 
 HORIZON = 4.5
@@ -345,10 +345,8 @@ def main() -> None:
         print(f"Prepared {mname} ({n_p} params, {len(starts)} starts)", flush=True)
 
     studies_out = {}
-    for skey, fname in [("primary", "neural_memory_cycle.json"), ("lognormal", "neural_memory_cycle_lognormal.json")]:
-        src_path = NM_ROOT / "results" / fname
-        assert src_path.exists(), f"Missing {src_path}"
-        raw_study = json.loads(src_path.read_text(encoding="utf-8"))
+    for skey in ("primary", "lognormal"):
+        raw_study = load_synthetic_study(skey)
         test_truth = np.asarray(raw_study["test_truth"], dtype=float)
         seeds = sorted(raw_study["runs"].keys(), key=int)
         print(f"\n=== Study: {skey} ({len(seeds)} paired seeds) ===", flush=True)

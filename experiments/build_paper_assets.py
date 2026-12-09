@@ -42,15 +42,12 @@ else:
     require_matplotlib_panel_alignment = None
 
 ARCH = ROOT / "results" / "archived"
-OUT_FIG_REPO = ROOT / "figures"
 _latex_env = os.environ.get("DRN_LATEX_DIR")
 LATEX_DIR = Path(_latex_env) if _latex_env else None
+OUT_FIG_REPO = ROOT / "output" / "figures"
 OUT_FIG_LATEX = LATEX_DIR / "figures" if (LATEX_DIR and LATEX_DIR.exists()) else ROOT / "output" / "figures"
 OUT_TAB_LATEX = LATEX_DIR / "tables" if (LATEX_DIR and LATEX_DIR.exists()) else ROOT / "output" / "tables"
 QA_DIR = ROOT / "output" / "qa"
-
-for folder in (OUT_FIG_REPO, OUT_FIG_LATEX, OUT_TAB_LATEX, QA_DIR):
-    folder.mkdir(parents=True, exist_ok=True)
 
 # Exact ICLR \textwidth = 5.50 true in (396.0 PDF pt).
 # Captions (\small) are 9.0 pt; figure text sits cleanly at 7.8-8.6 pt at 1:1 scale.
@@ -2609,6 +2606,18 @@ def build_tables() -> None:
 
 
 def main() -> None:
+    import argparse
+
+    ap = argparse.ArgumentParser(description="Rebuild base paper tables (17 .tex) and optional legacy figures.")
+    ap.add_argument("--tables-only", action="store_true", help="Only build the 17 base LaTeX tables in output/tables/.")
+    args = ap.parse_args()
+    OUT_TAB_LATEX.mkdir(parents=True, exist_ok=True)
+    if args.tables_only:
+        build_tables()
+        print("Successfully built 17 base LaTeX tables in output/tables/.")
+        return
+    for folder in (OUT_FIG_REPO, OUT_FIG_LATEX, QA_DIR):
+        folder.mkdir(parents=True, exist_ok=True)
     build_fig1()
     build_fig2()
     build_fig3()
@@ -2616,7 +2625,7 @@ def main() -> None:
     build_fig5()
     build_fig6()
     build_tables()
-    print("Successfully built 6 publication figures (PDF/SVG/PNG) and 17 LaTeX tables.")
+    print("Successfully built 6 legacy overview figures (output/figures/) and 17 LaTeX tables.")
 
 
 if __name__ == "__main__":

@@ -87,3 +87,58 @@ def test_reproduce_all_script():
     assert ctl["ecoli_strict_fold_curves_count"] == 5
     assert ctl["eff_age_smm_ph_dt005_traj_seeds"] == 10
     assert ctl["fisher_fitted_clocks_n_datasets"] == 60
+
+
+def test_submission_figures_and_tables_inventory(tmp_path):
+    """Verify exact 13 manuscript PDFs, exact 26 LaTeX tables, and byte-for-byte table regeneration."""
+    expected_figs = {
+        "Figure_1_DRN_vector.pdf",
+        "Figure_2_DRN_sensitivity_compression.pdf",
+        "Figure_3_DRN_inference_transfer.pdf",
+        "Figure_4_DRN_real_world_mechanisms.pdf",
+        "FigS1_computational_scalability.pdf",
+        "FigS2_clock_calibration_recovery.pdf",
+        "FigS3_sensitivity_gap_robustness.pdf",
+        "FigS4_ssm_adaptation.pdf",
+        "FigS5_neural_clock_robustness.pdf",
+        "FigS6_bacterial_validation.pdf",
+        "FigS7_hematopoiesis.pdf",
+        "FigS8_epidemic_identifiability.pdf",
+        "FigS9_temporal_generalization.pdf",
+    }
+    actual_pdfs = {p.name for p in (ROOT / "figures").glob("*.pdf")}
+    assert actual_pdfs == expected_figs
+    assert (ROOT / "figures" / "Figure_1_DRN_vector.png").is_file()
+
+    # Regenerate all 9 NMI/supplementary tables into tmp_path and verify byte-for-byte match
+    tab_out = tmp_path / "tables"
+    subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "experiments" / "build_submission_figures.py"),
+            "--tables-only",
+            "--tab-dir",
+            str(tab_out),
+        ],
+        check=True,
+    )
+    ref_tabs = sorted((ROOT / "output" / "tables").glob("*.tex"))
+    assert len(ref_tabs) == 26
+    gen_tabs = sorted(tab_out.glob("*.tex"))
+    assert len(gen_tabs) == 9
+    for gen_p in gen_tabs:
+        ref_p = ROOT / "output" / "tables" / gen_p.name
+        assert ref_p.is_file()
+        assert gen_p.read_text(encoding="utf-8") == ref_p.read_text(encoding="utf-8"), f"Mismatch in {gen_p.name}"
+
+
+def test_experiments_self_contained_no_external_repo():
+    """Ensure zero source, test, or experiment scripts rely on external repository paths."""
+    forbidden = ("NM_ROOT", "DRN_DATA_ROOT", "non-markovian-diffrax")
+    for folder in ("src", "experiments", "tests"):
+        for p in (ROOT / folder).rglob("*.py"):
+            if p.name == "test_paper_reproducibility.py":
+                continue
+            txt = p.read_text(encoding="utf-8")
+            for tok in forbidden:
+                assert tok not in txt, f"External dependency token {tok!r} found in {p.relative_to(ROOT)}"

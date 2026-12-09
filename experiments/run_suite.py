@@ -41,8 +41,8 @@ GROUPS: dict[str, list[tuple[str, str]]] = {
         ("verify_theory.py", "Independent SymPy + float64 JAX/SciPy proof suite (Thms. 1-7, Props. 1-5, Cor. 1)"),
     ],
     "figures": [
-        ("build_paper_assets.py", "Rebuild base paper figures (figures/) and 17 LaTeX tables (output/tables/)"),
-        ("build_nmi_figures.py", "Rebuild 4-figure main manuscript layout, Figs. S11-S14, and Tables A14-A18"),
+        ("build_paper_assets.py --tables-only", "Rebuild the 17 base LaTeX tables (output/tables/tab1-4, tab_a1-13)"),
+        ("build_submission_figures.py", "Rebuild all 13 manuscript figures (output/figures/) & 9 NMI/supplementary tables"),
     ],
     "theory": [
         ("theory/run_bt_separation.py", "Theorem 6 near-cancellation balanced-truncation sweeps (K=3,4,6 & het [4,3,3])"),
@@ -138,11 +138,12 @@ def main(argv: list[str] | None = None) -> int:
         targets.append(s.removeprefix("experiments/"))
 
     for rel in targets:
-        script_path = EXP_ROOT / rel
+        parts = rel.split()
+        script_path = EXP_ROOT / parts[0]
         if not script_path.is_file():
             print(f"ERROR: script not found: {script_path}", file=sys.stderr)
             return 2
-        cmd = [sys.executable, str(script_path)]
+        cmd = [sys.executable, str(script_path), *parts[1:]]
         print(f"==> Running: {' '.join(cmd)}", flush=True)
         if not args.dry_run:
             subprocess.run(cmd, cwd=str(REPO_ROOT), check=True)
