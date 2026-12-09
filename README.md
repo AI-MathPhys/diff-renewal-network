@@ -6,16 +6,20 @@
 [![JAX + Diffrax](https://img.shields.io/badge/backend-JAX%20%2F%20Diffrax-orange.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/pyproject.toml)
 [![Manuscript](https://img.shields.io/badge/Manuscript-PDF-red.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf)
 
-Python library (`diff-renewal-network`) built on **JAX**, **Diffrax**, **NumPy**, and **SciPy** for modeling, differentiating, compressing, and inferring non-Markovian renewal and semi-Markov networks from population snapshots. Includes the complete self-contained experimental suite (`experiments/`, 46 scripts), 57 SHA-256-verified result archives (`results/`), all 13 submission figures (`figures/`), and 26 LaTeX tables (`output/tables/`) accompanying:
+Many biological, physical, and socio-technical systems are fundamentally **non-Markovian**: how long a cell, patient, or agent has already spent in a state governs both *when* and *where* it transitions next. Standard continuous-time Markov chains (CTMCs) assume memoryless exponential dwell times and erase these timing mechanisms, while black-box neural ODEs and sequence models struggle to recover interpretable waiting-time laws or generalize zero-shot to unseen elapsed ages and mid-visit interventions—especially when observations consist only of aggregate **population snapshots** without single-particle tracking. Moreover, compressing latent dynamical representations purely to match observable trajectories can silently destroy the parameter sensitivities needed for learning (*the sensitivity–compression gap*).
 
-> **Differentiable renewal networks for learning interpretable non-Markovian dynamics**  
-> Aurélien Pélissier · [Manuscript PDF (68 pp.)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf) · [Zenodo Archive (`10.5281/zenodo.24989441`)](https://doi.org/10.5281/zenodo.24989441) · [Reproducibility Map](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) · [Dataset Licenses](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)
+**Differentiable Renewal Networks (`diff-renewal-network`)** is a **JAX** and **Diffrax** library for modeling, differentiating, compressing, and inferring interpretable non-Markovian renewal and semi-Markov dynamics from population snapshots. By representing state residence times with learnable phase-type and neural renewal clocks inside a strictly mass-conserving, end-to-end differentiable master equation, DRNs recover underlying waiting-time distributions (densities, survival curves, and hazards), enable exact analytical age conditioning and mid-visit interventions without retraining, scale to large stiff networks via exact marked-race compilation and Laplace–Talbot solvers, and provide sensitivity-preserving positive model compression and Fisher-guided experimental design.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/AI-MathPhys/diff-renewal-network/main/figures/Figure_1_DRN_vector.png" width="94%" alt="Figure 1: Differentiable renewal networks learn interpretable non-Markovian dynamics"/>
 </p>
 
 *Figure 1 — Differentiable renewal networks encode residence-age memory via learnable phase-type clocks (**a**–**b**) inside a probability-conserving master equation fitted end-to-end from population snapshots (**c**), recovering interpretable waiting-time laws, analytical age conditioning, and mid-visit interventions (**d**) across scientific domains (**e**). All 4 main figures (`Figure_1_DRN_vector.pdf`–`Figure_4_DRN_real_world_mechanisms.pdf`) and 9 supplementary figures (`FigS1`–`FigS9`) are available in [`figures/`](https://github.com/AI-MathPhys/diff-renewal-network/tree/main/figures).*
+
+> **Accompanying Paper &amp; Reproducibility Package**  
+> **Differentiable renewal networks for learning interpretable non-Markovian dynamics** — Aurélien Pélissier  
+> [Manuscript PDF (68 pp.)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf) · [Zenodo Archive (`10.5281/zenodo.24989441`)](https://doi.org/10.5281/zenodo.24989441) · [Reproducibility Map](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) · [Dataset Licenses](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)  
+> Alongside the `diff_renewal` library, this repository includes the complete self-contained experimental suite (`experiments/`, 46 scripts), 57 SHA-256-verified result archives (`results/`), all 13 submission figures (`figures/`), and 26 LaTeX tables (`output/tables/`).
 
 ---
 
