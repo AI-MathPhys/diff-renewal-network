@@ -1,5 +1,4 @@
-# Differentiable Renewal Networks (`diff-renewal-network`)
-
+# Differentiable Renewal Networks
 [![PyPI](https://img.shields.io/pypi/v/diff-renewal-network.svg)](https://pypi.org/project/diff-renewal-network/)
 [![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24989441.svg)](https://doi.org/10.5281/zenodo.24989441)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/LICENSE)
