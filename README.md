@@ -8,17 +8,17 @@
 
 Many biological, physical, and socio-technical systems are fundamentally **non-Markovian**: how long a cell, patient, or agent has already spent in a state governs both *when* and *where* it transitions next. Standard continuous-time Markov chains (CTMCs) assume memoryless exponential dwell times and erase these timing mechanisms, while black-box neural ODEs and sequence models struggle to recover interpretable waiting-time laws or generalize zero-shot to unseen elapsed ages and mid-visit interventions—especially when observations consist only of aggregate **population snapshots** without single-particle tracking. Moreover, compressing latent dynamical representations purely to match observable trajectories can silently destroy the parameter sensitivities needed for learning (*the sensitivity–compression gap*).
 
-**Differentiable Renewal Networks (`diff-renewal-network`)** is a **JAX** and **Diffrax** library for modeling, differentiating, compressing, and inferring interpretable non-Markovian renewal and semi-Markov dynamics from population snapshots. By representing state residence times with learnable phase-type and neural renewal clocks inside a strictly mass-conserving, end-to-end differentiable master equation, DRNs recover underlying waiting-time distributions (densities, survival curves, and hazards), enable exact analytical age conditioning and mid-visit interventions without retraining, scale to large stiff networks via exact marked-race compilation and Laplace–Talbot solvers, and provide sensitivity-preserving positive model compression and Fisher-guided experimental design.
+**Differentiable Renewal Networks (`diff-renewal-network`)** is a **JAX** and **Diffrax** library for modeling, differentiating, compressing, and inferring interpretable non-Markovian renewal and semi-Markov dynamics from population snapshots. By learning distribution-valued neural renewal clocks *g*<sub>ψ</sub>: (*i*, *c*) ↦ *f*<sub>ψ</sub>(τ | *i*, *c*) embedded in a strictly mass-conserving, end-to-end differentiable master equation, DRNs recover underlying waiting-time distributions (densities, survival curves, and hazards) and their nonlinear contextual interactions, enable exact analytical age conditioning and mid-visit interventions without retraining, scale to large stiff networks via exact marked-race compilation and Laplace–Talbot solvers, and provide sensitivity-preserving positive model compression and Fisher-guided experimental design.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/AI-MathPhys/diff-renewal-network/main/figures/Figure_1_DRN_vector.png" width="94%" alt="Figure 1: Differentiable renewal networks learn interpretable non-Markovian dynamics"/>
 </p>
 
-*Figure 1 — Differentiable renewal networks encode residence-age memory via learnable phase-type clocks (**a**–**b**) inside a probability-conserving master equation fitted end-to-end from population snapshots (**c**), recovering interpretable waiting-time laws, analytical age conditioning, and mid-visit interventions (**d**) across scientific domains (**e**). All 4 main figures (`Figure_1_DRN_vector.pdf`–`Figure_4_DRN_real_world_mechanisms.pdf`) and 10 supplementary figures (`FigS1`–`FigS10`) are available in [`figures/`](https://github.com/AI-MathPhys/diff-renewal-network/tree/main/figures).*
+*Figure 1 — Differentiable renewal networks represent history-dependent transition timing (**a**) via a shared neural renewal clock g<sub>ψ</sub>: (i, c) ↦ f<sub>ψ</sub>(τ | i, c) learning nonlinear contextual effects on timescale and shape (**b**), embedded in a probability-conserving master equation fitted end-to-end from population snapshots (**c**). Learned clocks recover interpretable waiting-time laws, analytical age conditioning, and mid-visit interventions (**d**) across scientific domains (**e**). All 4 main figures (`Figure_1_DRN_vector.pdf`–`Figure_4_DRN_real_world_mechanisms.pdf`) and 10 supplementary figures (`FigS1`–`FigS10`) are available in [`figures/`](https://github.com/AI-MathPhys/diff-renewal-network/tree/main/figures).*
 
 > **Accompanying Paper &amp; Reproducibility Package**  
 > **Differentiable renewal networks for learning interpretable non-Markovian dynamics** — Aurélien Pélissier  
-> [Manuscript PDF (72 pp.)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf) · [Zenodo Archive (`10.5281/zenodo.24989441`)](https://doi.org/10.5281/zenodo.24989441) · [Reproducibility Map](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) · [Dataset Licenses](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)  
+> [Manuscript PDF (76 pp.)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf) · [Zenodo Archive (`10.5281/zenodo.24989441`)](https://doi.org/10.5281/zenodo.24989441) · [Reproducibility Map](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) · [Dataset Licenses](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)  
 > Alongside the `diff_renewal` library, this repository includes the complete self-contained experimental suite (`experiments/`, 47 scripts), 58 SHA-256-verified result archives (`results/`), all 14 submission figures (`figures/`), and 27 LaTeX tables (`output/tables/`).
 
 ---
@@ -33,7 +33,7 @@ Many biological, physical, and socio-technical systems are fundamentally **non-M
   - `Talbot-DRN` and `Frailty-DRN` inverting the observable-space Laplace resolvent along a Weideman–Trefethen contour—independent of stage count and timescale stiffness (`38.4 ms/grad` median benchmark on *V* = 98 MOOC vs. `789.5 ms` dense `expm`).
   - Nonlinear occupancy-dependent `MeanFieldDRN` and incoming-edge lifted `EdgeMemoryHyperDRN` (`semi_markov.py`).
 - **Sensitivity-aware positive compression (`reduction.py`):** Minimal predictive realizations (including balanced truncation near pole–zero cancellation and modal pruning in diagonal S4D blocks) can preserve forward trajectories (`O(δ)`) while distorting gradients (`Ω(1)`), and signed reductions can yield negative early-time probabilities. **Pos-Sens** and **Hyper-Pos-Sens** calibrate compact, strictly Metzler positive Coxian clocks against both survival curves and parameter derivatives (`0/400` negativity violations; `6.3×` lower shape-Jacobian defect than signed interpolation at ε = 0.25).
-- **Conditional neural clocks &amp; age conditioning (`neural_clock.py`, `traits.py`):** Map state, traits, and time-varying exposures to flexible phase-type clocks with exact analytical survivor conditioning `Pr(τ > a + t | τ > a) = S(a + t) / S(a)` for zero-shot aged-cohort forecasts and mid-visit interventions.
+- **Conditional neural clocks &amp; age conditioning (`neural_clock.py`, `traits.py`):** Learn distribution-valued maps *g*<sub>ψ</sub>: (*i*, *c*) ↦ *f*<sub>ψ</sub>(τ | *i*, *c*) capturing nonlinear multivariate contextual interactions from snapshots alone (`35%` / `29%` lower normalized *W*<sub>1</sub> waiting-time error than a parameter-matched neural semi-Markov model on withheld contexts across mixed-Erlang and out-of-family lognormal-mixture truth; `10/10` seeds recovering all off-grid interaction signs), with exact analytical survivor conditioning `Pr(τ > a + t | τ > a) = S(a + t) / S(a)` for zero-shot aged-cohort forecasts and mid-visit interventions.
 - **Snapshot inference &amp; Fisher experimental design (`api.py`, `design.py`, `observations.py`):** L-BFGS-B multinomial maximum-likelihood fitting from aggregate population counts and convex scenario-robust A-optimal Fisher observation allocation across preparations and sampling times.
 
 ---
@@ -239,10 +239,10 @@ python -m experiments.run_suite --list
 python -m experiments.run_suite --group theory        # BT near-cancellation, real BT failure, Talbot & trained 24-mode S4D pruning
 python -m experiments.run_suite --group compression   # 400-dataset cyclic Pos-Sens 33 & multiscale D=63->27 benchmarks (Fig. 2)
 python -m experiments.run_suite --group scaling       # Marked-race & SparseDRN scaling to V = 1,024 (Fig. 3)
-python -m experiments.run_suite --group neural        # Conditional neural clocks vs. Volterra semi-Markov & Mamba/S4D/LTC/ODE (Fig. 3)
+python -m experiments.run_suite --group neural        # Nonlinear contextual timing laws & neural clocks vs. Volterra SMM / Mamba / ODE (Fig. 3, S5–S6)
 python -m experiments.run_suite --group biology       # E. coli longitudinal validation, hematopoiesis UQ/growth, Sleep-EDF, Influenza (Fig. 4)
 python -m experiments.run_suite --group systems       # IT Helpdesk, MOOC (V = 98), StackOverflow (V = 22), warm-starts (Fig. 4)
-python -m experiments.run_suite --group defi          # 183,881-window multi-pool DeFi & 2L-Mamba+M4 hybrid (Fig. S9)
+python -m experiments.run_suite --group defi          # 183,881-window multi-pool DeFi & 2L-Mamba+M4 hybrid (Fig. S10)
 python -m experiments.run_suite --group audits        # Cross-domain uniformity & baseline controls
 
 # Or run a single script
@@ -251,7 +251,7 @@ python -m experiments.run_suite --script biology/run_influenza_mean_field.py
 
 ---
 
-## Summary of Cross-Domain Benchmarks (Table 1)
+## Summary of Cross-Domain Benchmarks
 
 Lower is better (`KL` in nats; DeFi binary event `NLL`). All values are verified against `results/claim_ledger.json`:
 
@@ -284,7 +284,7 @@ diff-renewal-network/
 ├── results/                # manifest.json, claim_ledger.json, theory_verification.json & 58 archives
 ├── figures/                # 4 main (`Figure_1_DRN_vector.pdf`–`Figure_4_DRN_real_world_mechanisms.pdf`) + 10 supp. (`FigS1`–`FigS10`)
 ├── output/tables/          # 27 generated LaTeX benchmark tables (.tex)
-├── manuscript/             # Compiled 72-page manuscript PDF snapshot
+├── manuscript/             # Compiled 76-page manuscript PDF snapshot
 ├── CITATION.cff            # Structured citation metadata
 ├── DATA_LICENSES.md        # Upstream dataset licenses, DOIs & terms of use
 ├── REPRODUCIBILITY.md      # Complete claim/figure/table-to-script-and-archive map
