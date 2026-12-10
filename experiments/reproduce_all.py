@@ -1,7 +1,7 @@
 """Audit SHA-256 provenance and replay core Differentiable Renewal Network trajectories.
 
 Verifies:
-1. Cryptographic SHA-256 digests of all 58 archived benchmark summaries.
+1. Cryptographic SHA-256 digests of all 61 archived benchmark summaries.
 2. Live pure Erlang-16 48-vs-33 trajectory equality (< 1e-12) and rate-derivative divergence.
 3. Live JAX/Diffrax R1 mouse embryonic stem-cell (ESC -> EPI -> NPC) trajectory replay
    against the archived continuous-shape optimum (discrepancy < 1e-9).
@@ -136,6 +136,9 @@ def verify_headline_numbers() -> dict:
     eco_im = json.loads((ARCH / "nmi_ecoli_info_matched_audit.json").read_text(encoding="utf-8"))
     eff_smm = json.loads((ARCH / "nmi_effective_age_smm.json").read_text(encoding="utf-8"))
     nlc = json.loads((ARCH / "nmi_nonlinear_contextual_clocks.json").read_text(encoding="utf-8"))
+    hema_aud = json.loads((ARCH / "nmi_hematopoiesis_leakfree_audit.json").read_text(encoding="utf-8"))
+    ms_aud = json.loads((ARCH / "nmi_possens_multiscale_moment_audit.json").read_text(encoding="utf-8"))
+    flu_nr = json.loads((ARCH / "nmi_influenza_nonretro_control.json").read_text(encoding="utf-8"))
 
     # Finding 1: Compression, sensitivity interpolation, and Pos-Sens 33
     joint_primary = [sens["overall"]["primary"][m]["joint"] for m in ("full48", "sym33", "sp33", "sp18")]
@@ -484,6 +487,25 @@ def verify_headline_numbers() -> dict:
             "ln_neural_mix_duv_logm_signs": int(nlc["regimes"]["lognormal_mixture"]["models"]["neural_mixture_drn"]["duv_logm_signs_all_correct_count"]),
             "ln_neural_smm_e_dist": round(nlc["regimes"]["lognormal_mixture"]["models"]["context_neural_smm"]["e_dist"]["median"], 4),
             "ln_wins_vs_smm_edist_of_10": int(nlc["regimes"]["lognormal_mixture"]["paired_neural_mixture_drn_minus_baseline"]["context_neural_smm"]["e_dist"]["n_improved"]),
+        },
+        "methodological_audit_reruns": {
+            "hema_leakfree_comp_hsc_d7_kl": round(hema_aud["hematopoiesis"]["growth_aware_birth_transition_drn"]["leak_free_day1to5_extrapolation"]["comp_only_hsc_t0_5start"]["day7_comp_kl"], 4),
+            "hema_leakfree_comp_day1_d7_kl": round(hema_aud["hematopoiesis"]["growth_aware_birth_transition_drn"]["leak_free_day1to5_extrapolation"]["comp_only_day1_init_5start"]["day7_comp_kl"], 4),
+            "hema_leakfree_growth_d15_5start_d7_kl": round(hema_aud["hematopoiesis"]["growth_aware_birth_transition_drn"]["leak_free_day1to5_extrapolation"]["growth_aware_d15_init_5start"]["day7_comp_kl"], 4),
+            "hema_leakfree_growth_cold_5start_d7_kl": round(hema_aud["hematopoiesis"]["growth_aware_birth_transition_drn"]["leak_free_day1to5_extrapolation"]["growth_aware_cold_5start"]["day7_comp_kl"], 4),
+            "hema_leakfree_growth_d7_fold_pred": round(hema_aud["hematopoiesis"]["growth_aware_birth_transition_drn"]["leak_free_day1to5_extrapolation"]["growth_aware_d15_init_5start"]["day7_fold_pred"], 2),
+            "multiscale_aldous_shepp_satisfied": bool(ms_aud["moment_shape_and_aldous_shepp_audit"]["aldous_shepp_floor_satisfied_strictly"]),
+            "multiscale_full_k_eff_max": round(ms_aud["moment_shape_and_aldous_shepp_audit"]["full_k20_moment_shape_range"][1], 3),
+            "multiscale_possens_mapped_shape_pct": round(100.0 * ms_aud["recovery_summary"]["hyper_pos_sens_27"]["rel_mapped_moment_shape_rms"]["median"], 1),
+            "multiscale_possens_red_shape_pct": round(100.0 * ms_aud["recovery_summary"]["hyper_pos_sens_27"]["rel_moment_shape_rms"]["median"], 1),
+            "multiscale_possens_total_shape_pct": round(100.0 * ms_aud["recovery_summary"]["hyper_pos_sens_27"]["rel_total_moment_shape_rms"]["median"], 1),
+            "multiscale_possens_mapped_ok15": int(ms_aud["recovery_summary"]["hyper_pos_sens_27"]["joint_success_15pct_mapped_moment_shape_count"]),
+            "multiscale_possens_red_ok15": int(ms_aud["recovery_summary"]["hyper_pos_sens_27"]["joint_success_15pct_moment_shape_count"]),
+            "multiscale_plain_trunc_mom_ok15": int(ms_aud["recovery_summary"]["plain_me_trunc_27"]["joint_success_15pct_moment_shape_count"]),
+            "influenza_drn_d9to14_kl": round(flu_nr["mechanistic_models"]["mean_field_drn"]["days_1to8_to_9to14"]["mean_kl_nats"], 4),
+            "influenza_best_neural_fixed_d9to14_kl": round(min(v["days_1to8_to_9to14"]["fixed_default_l2"]["test"]["mean_kl_nats"] for v in flu_nr["neural_comparators"].values()), 4),
+            "influenza_best_neural_causal_d9to14_kl": round(min(v["days_1to8_to_9to14"]["causal_internal_val"]["test"]["mean_kl_nats"] for v in flu_nr["neural_comparators"].values()), 4),
+            "influenza_best_neural_causal_d10to14_kl": round(min(v["days_1to9_to_10to14"]["causal_internal_val"]["test"]["mean_kl_nats"] for v in flu_nr["neural_comparators"].values()), 4),
         },
     }
 

@@ -201,7 +201,13 @@ def pos33_cycle_matrices(theta, psi):
 
 
 def calibrate_positive_33_surrogate(*, seed: int = 0, maxiter: int = 250):
-    """Offline data-free Fisher-sensitivity calibration of the 33-state positive PH family."""
+    """Offline data-free Fisher-sensitivity calibration of Cyclic Pos-Sens 33 on the 3-state directed cycle.
+
+    Matches full-order 3-state cycle occupation probabilities and occupation Jacobians
+    across 20 analytical parameter anchors (no downstream observed datasets, cycle-specific
+    calibration graph; contrast with the strictly topology-independent 1D survival/derivative
+    calibration in ``calibrate_universal_pos_clock``).
+    """
     t0 = time.perf_counter()
     full_eval = make_cycle_engine(reduced=False)
     rng = np.random.default_rng(seed)

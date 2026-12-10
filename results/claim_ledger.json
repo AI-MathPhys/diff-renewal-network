@@ -1,6 +1,6 @@
 {
   "status": "PASSED",
-  "verified_archive_files": 58,
+  "verified_archive_files": 61,
   "erlang16_replay": {
     "nominal_max_error": 1.2434497875801753e-14,
     "rate_sensitivity_defect": 0.26196690222597196
@@ -227,6 +227,25 @@
       "ln_neural_mix_duv_logm_signs": 10,
       "ln_neural_smm_e_dist": 0.0904,
       "ln_wins_vs_smm_edist_of_10": 10
+    },
+    "methodological_audit_reruns": {
+      "hema_leakfree_comp_hsc_d7_kl": 0.0168,
+      "hema_leakfree_comp_day1_d7_kl": 0.0355,
+      "hema_leakfree_growth_d15_5start_d7_kl": 0.0515,
+      "hema_leakfree_growth_cold_5start_d7_kl": 0.0514,
+      "hema_leakfree_growth_d7_fold_pred": 3.91,
+      "multiscale_aldous_shepp_satisfied": true,
+      "multiscale_full_k_eff_max": 7.301,
+      "multiscale_possens_mapped_shape_pct": 14.9,
+      "multiscale_possens_red_shape_pct": 15.4,
+      "multiscale_possens_total_shape_pct": 4.5,
+      "multiscale_possens_mapped_ok15": 15,
+      "multiscale_possens_red_ok15": 13,
+      "multiscale_plain_trunc_mom_ok15": 0,
+      "influenza_drn_d9to14_kl": 0.0168,
+      "influenza_best_neural_fixed_d9to14_kl": 0.113,
+      "influenza_best_neural_causal_d9to14_kl": 0.044,
+      "influenza_best_neural_causal_d10to14_kl": 0.0828
     }
   }
 }

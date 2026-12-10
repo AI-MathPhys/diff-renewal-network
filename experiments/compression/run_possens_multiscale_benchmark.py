@@ -28,6 +28,7 @@ plus a multiscale stiffness sweep over lambda_f / lambda_s in {2, 5, 10, 20, 40}
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 import sys
@@ -66,6 +67,61 @@ def _coxian_generator(rates: jnp.ndarray) -> jnp.ndarray:
     if k > 1:
         g = g.at[jnp.arange(1, k), jnp.arange(k - 1)].set(rates[:-1])
     return g
+
+
+def _slow_full_moment_shape(c_val: float) -> float:
+    """Exact moment-based shape k = m^2 / Var(tau) = E[N]^2 / (E[N] + Var(N)) for K_SLOW_FULL=20 smooth ME."""
+    w = np.asarray(jax.nn.softmax(smooth_erlang_logits(float(c_val), stages=K_SLOW_FULL, width=0.55)), dtype=float)
+    ks = np.arange(1, K_SLOW_FULL + 1, dtype=float)
+    en = float(w @ ks)
+    var_n = float(w @ ((ks - en) ** 2))
+    return float((en**2) / (en + var_n))
+
+
+def _coxian_moment_shape(rates_np: np.ndarray, entry_np: np.ndarray) -> tuple[float, float]:
+    """Exact (mean, moment-based shape m^2 / Var(tau)) for a sequential Coxian phase-type clock."""
+    inv_r = 1.0 / np.asarray(rates_np, dtype=float)
+    inv_r2 = inv_r**2
+    mu_j = np.cumsum(inv_r[::-1])[::-1]
+    var_j = np.cumsum(inv_r2[::-1])[::-1]
+    e = np.asarray(entry_np, dtype=float)
+    m1 = float(e @ mu_j)
+    m2 = float(e @ (var_j + mu_j**2))
+    var = max(m2 - m1**2, 1e-15)
+    return m1, float((m1**2) / var)
+
+
+def _hyper_total_moments(m_slow: float, k_slow_eff: float, alpha_f: float, ratio_fs: float) -> tuple[float, float]:
+    """Exact (total_mean, total_moment_shape) of the two-scale fast-exp + slow-clock Hyper-Erlang law."""
+    m_f = m_slow / ratio_fs
+    m1 = alpha_f * m_f + (1.0 - alpha_f) * m_slow
+    m2_slow = (m_slow**2) * (1.0 + 1.0 / max(k_slow_eff, 1e-12))
+    m2 = alpha_f * 2.0 * (m_f**2) + (1.0 - alpha_f) * m2_slow
+    var = max(m2 - m1**2, 1e-15)
+    return float(m1), float((m1**2) / var)
+
+
+def _plain_me_total_moments(m_slow: float, c_val: float, alpha_f: float, ratio_fs: float, *, mode: str) -> tuple[float, float]:
+    """Exact (total_mean, total_moment_shape) of the actual R_PLAIN=9 uniform-rate mixed-Erlang clock."""
+    ks_r = np.arange(1, R_PLAIN + 1, dtype=float)
+    ks_full = np.arange(1, K_SLOW_FULL + 1, dtype=float)
+    w_f = np.asarray(jax.nn.softmax(smooth_erlang_logits(float(c_val), stages=K_SLOW_FULL, width=0.55)), dtype=float)
+    m_fast = m_slow / ratio_fs
+    m_tot = alpha_f * m_fast + (1.0 - alpha_f) * m_slow
+    if mode == "truncate":
+        w_tr = w_f[:R_PLAIN].copy()
+        w_tr[0] += alpha_f
+        w_tr /= max(float(w_tr.sum()), 1e-12)
+        w_use = w_tr
+    else:
+        mu_u = float(w_f @ ks_full)
+        m2_slow = (m_slow**2) * float(w_f @ (ks_full * (ks_full + 1.0))) / (mu_u**2)
+        m2_tot = alpha_f * 2.0 * (m_fast**2) + (1.0 - alpha_f) * m2_slow
+        k_eff = float(np.clip((m_tot**2) / max(m2_tot - m_tot**2, 1e-9), 1.0, float(R_PLAIN)))
+        w_use = np.asarray(jax.nn.softmax(smooth_erlang_logits(k_eff, stages=R_PLAIN, width=0.55)), dtype=float)
+    en = float(w_use @ ks_r)
+    var_n = float(w_use @ ((ks_r - en) ** 2))
+    return float(m_tot), float((en**2) / (en + var_n))
 
 
 def _slow_full_clock(k_shape: jnp.ndarray):
@@ -303,11 +359,45 @@ def build_balanced_truncation_basis(A_nom: np.ndarray, B_nom: np.ndarray, C_nom:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Multiscale Hyper-Erlang compression & exact moment-shape benchmark.")
+    parser.add_argument("--out", type=Path, default=OUT_PATH, help="Output JSON archive path.")
+    args = parser.parse_args()
+    out_path = args.out
     print("=== 1. Calibrating 1D R=8 Positive Coxian Clocks (K_full=20, k in [1.6, 7.6]) ===", flush=True)
     psi_sens, dec_sens, cert_sens = calibrate_slow_coxian_family(use_sensitivity_loss=True)
     psi_fwd, dec_fwd, cert_fwd = calibrate_slow_coxian_family(use_sensitivity_loss=False)
     print("  Pos-Sens cert:", cert_sens, flush=True)
     print("  Pos-Fwd  cert:", cert_fwd, flush=True)
+
+    # Exact moment-based shape audit across calibration range c in [1.6, 7.6] & Aldous-Shepp verification
+    c_grid_audit = np.linspace(1.6, 7.6, 61)
+    k_eff_full_grid = np.array([_slow_full_moment_shape(c) for c in c_grid_audit])
+    k_eff_sens_grid = np.array([_coxian_moment_shape(*[np.asarray(v) for v in dec_sens(psi_sens, jnp.array(c))])[1] for c in c_grid_audit])
+    k_eff_fwd_grid = np.array([_coxian_moment_shape(*[np.asarray(v) for v in dec_fwd(psi_fwd, jnp.array(c))])[1] for c in c_grid_audit])
+    # Verify exact Coxian moment formula against direct matrix inversion (-b^T T^{-1} 1, 2 b^T T^{-2} 1)
+    r_chk, e_chk = [np.asarray(v) for v in dec_sens(psi_sens, jnp.array(5.5))]
+    T_chk = np.asarray(_coxian_generator(jnp.asarray(r_chk)))
+    m1_inv = float(-np.sum(np.linalg.solve(T_chk, e_chk)))
+    m2_inv = float(2.0 * np.sum(np.linalg.solve(T_chk, np.linalg.solve(T_chk, e_chk))))
+    m1_cl, k_cl = _coxian_moment_shape(r_chk, e_chk)
+    assert abs(m1_cl - m1_inv) < 1e-12 and abs(k_cl - (m1_inv**2) / (m2_inv - m1_inv**2)) < 1e-12
+    aldous_shepp_audit = {
+        "coord_range": [1.6, 7.6],
+        "full_k20_moment_shape_range": [float(k_eff_full_grid.min()), float(k_eff_full_grid.max())],
+        "hyper_pos_sens_r8_moment_shape_range": [float(k_eff_sens_grid.min()), float(k_eff_sens_grid.max())],
+        "hyper_pos_fwd_r8_moment_shape_range": [float(k_eff_fwd_grid.min()), float(k_eff_fwd_grid.max())],
+        "max_abs_coord_minus_moment_shape_full": float(np.max(np.abs(c_grid_audit - k_eff_full_grid))),
+        "max_rel_coord_minus_moment_shape_full": float(np.max(np.abs(c_grid_audit - k_eff_full_grid) / k_eff_full_grid)),
+        "max_abs_sens_vs_full_moment_shape": float(np.max(np.abs(k_eff_sens_grid - k_eff_full_grid))),
+        "max_abs_fwd_vs_full_moment_shape": float(np.max(np.abs(k_eff_fwd_grid - k_eff_full_grid))),
+        "r_slow_red": R_SLOW_RED,
+        "aldous_shepp_floor_satisfied_strictly": bool(
+            k_eff_full_grid.max() <= float(R_SLOW_RED)
+            and k_eff_sens_grid.max() <= float(R_SLOW_RED) + 1e-9
+            and k_eff_fwd_grid.max() <= float(R_SLOW_RED) + 1e-9
+        ),
+    }
+    print("  Moment-shape & Aldous-Shepp audit:", aldous_shepp_audit, flush=True)
 
     # Parameter vector th (9 params): log m_slow (3), logit((k_slow-1.6)/6.0) (3), logit((alpha_f-0.03)/0.84) (3)
     def unpack(th):
@@ -464,6 +554,43 @@ def main() -> None:
             err_m = float(np.sqrt(np.mean(((ms_h - ms_t) / ms_t) ** 2)))
             err_k = float(np.sqrt(np.mean(((ks_h - ks_t) / ks_t) ** 2)))
             err_a = float(np.sqrt(np.mean(((af_h - af_t) / af_t) ** 2)))
+
+            # Exact moment-based slow-clock shape k = m^2 / Var(tau) & total two-scale moments!
+            k_slow_eff_t = np.array([_slow_full_moment_shape(c) for c in ks_t])
+            tot_t = [_hyper_total_moments(ms_t[i], k_slow_eff_t[i], af_t[i], ratio_main) for i in range(3)]
+            m_tot_t = np.array([z[0] for z in tot_t])
+            k_tot_t = np.array([z[1] for z in tot_t])
+
+            if mk in ("full_63", "balanced_trunc_27"):
+                k_slow_eff_h = np.array([_slow_full_moment_shape(c) for c in ks_h])
+                tot_h = [_hyper_total_moments(ms_h[i], k_slow_eff_h[i], af_h[i], ratio_main) for i in range(3)]
+            elif mk == "hyper_pos_sens_27":
+                k_slow_eff_h = np.array(
+                    [_coxian_moment_shape(*[np.asarray(v) for v in dec_sens(psi_sens, jnp.array(c))])[1] for c in ks_h]
+                )
+                tot_h = [_hyper_total_moments(ms_h[i], k_slow_eff_h[i], af_h[i], ratio_main) for i in range(3)]
+            elif mk == "hyper_pos_fwd_27":
+                k_slow_eff_h = np.array(
+                    [_coxian_moment_shape(*[np.asarray(v) for v in dec_fwd(psi_fwd, jnp.array(c))])[1] for c in ks_h]
+                )
+                tot_h = [_hyper_total_moments(ms_h[i], k_slow_eff_h[i], af_h[i], ratio_main) for i in range(3)]
+            elif mk == "plain_me_trunc_27":
+                k_slow_eff_h = np.array([_slow_full_moment_shape(c) for c in ks_h])
+                tot_h = [_plain_me_total_moments(ms_h[i], ks_h[i], af_h[i], ratio_main, mode="truncate") for i in range(3)]
+            elif mk == "plain_me_moment_27":
+                k_slow_eff_h = np.array([_slow_full_moment_shape(c) for c in ks_h])
+                tot_h = [_plain_me_total_moments(ms_h[i], ks_h[i], af_h[i], ratio_main, mode="moment") for i in range(3)]
+            else:
+                raise ValueError(mk)
+
+            m_tot_h = np.array([z[0] for z in tot_h])
+            k_tot_h = np.array([z[1] for z in tot_h])
+            k_slow_eff_mapped_h = np.array([_slow_full_moment_shape(c) for c in ks_h])
+            err_k_mom = float(np.sqrt(np.mean(((k_slow_eff_h - k_slow_eff_t) / k_slow_eff_t) ** 2)))
+            err_k_mapped = float(np.sqrt(np.mean(((k_slow_eff_mapped_h - k_slow_eff_t) / k_slow_eff_t) ** 2)))
+            err_mtot = float(np.sqrt(np.mean(((m_tot_h - m_tot_t) / m_tot_t) ** 2)))
+            err_ktot = float(np.sqrt(np.mean(((k_tot_h - k_tot_t) / k_tot_t) ** 2)))
+
             p_fit = np.asarray(pf(jnp.asarray(r.x)))
             p_fit_safe = np.clip(p_fit, 1e-12, 1.0)
             p_fit_safe /= p_fit_safe.sum(axis=-1, keepdims=True)
@@ -474,12 +601,27 @@ def main() -> None:
                     "dataset": ds_id,
                     "rel_mean_rms": err_m,
                     "rel_shape_rms": err_k,
+                    "rel_moment_shape_rms": err_k_mom,
+                    "rel_mapped_moment_shape_rms": err_k_mapped,
                     "rel_alpha_rms": err_a,
+                    "rel_total_mean_rms": err_mtot,
+                    "rel_total_moment_shape_rms": err_ktot,
                     "true_kl": kl_true,
                     "fit_ms": fit_ms,
                     "min_early_prob": min_p,
                     "has_negativity": bool(min_p < -1e-9),
                     "joint_success_15pct": bool(err_m < 0.15 and err_k < 0.15 and err_a < 0.15),
+                    "joint_success_15pct_moment_shape": bool(err_m < 0.15 and err_k_mom < 0.15 and err_a < 0.15),
+                    "joint_success_15pct_mapped_moment_shape": bool(err_m < 0.15 and err_k_mapped < 0.15 and err_a < 0.15),
+                    "ms_true": np.round(ms_t, 6).tolist(),
+                    "ks_coord_true": np.round(ks_t, 6).tolist(),
+                    "k_slow_eff_true": np.round(k_slow_eff_t, 6).tolist(),
+                    "af_true": np.round(af_t, 6).tolist(),
+                    "ms_fit": np.round(ms_h, 6).tolist(),
+                    "ks_coord_fit": np.round(ks_h, 6).tolist(),
+                    "k_slow_eff_fit": np.round(k_slow_eff_h, 6).tolist(),
+                    "k_slow_eff_mapped_fit": np.round(k_slow_eff_mapped_h, 6).tolist(),
+                    "af_fit": np.round(af_h, 6).tolist(),
                 }
             )
 
@@ -493,20 +635,28 @@ def main() -> None:
             "states": 63 if mk == "full_63" else d_red,
             "rel_mean_rms": _stat("rel_mean_rms"),
             "rel_shape_rms": _stat("rel_shape_rms"),
+            "rel_moment_shape_rms": _stat("rel_moment_shape_rms"),
+            "rel_mapped_moment_shape_rms": _stat("rel_mapped_moment_shape_rms"),
             "rel_alpha_rms": _stat("rel_alpha_rms"),
+            "rel_total_mean_rms": _stat("rel_total_mean_rms"),
+            "rel_total_moment_shape_rms": _stat("rel_total_moment_shape_rms"),
             "true_kl": _stat("true_kl"),
             "fit_ms": _stat("fit_ms"),
             "min_early_prob_worst": float(min(r["min_early_prob"] for r in recs)),
             "early_negativity_count": int(sum(r["has_negativity"] for r in recs)),
             "joint_success_15pct_count": int(sum(r["joint_success_15pct"] for r in recs)),
+            "joint_success_15pct_moment_shape_count": int(sum(r["joint_success_15pct_moment_shape"] for r in recs)),
+            "joint_success_15pct_mapped_moment_shape_count": int(sum(r["joint_success_15pct_mapped_moment_shape"] for r in recs)),
             "n_datasets": n_datasets,
         }
         s = summary[mk]
         print(
             f"  {mk:20s} (D={s['states']:2d}): mean={100*s['rel_mean_rms']['median']:5.1f}% "
-            f"shape={100*s['rel_shape_rms']['median']:5.1f}% alpha={100*s['rel_alpha_rms']['median']:5.1f}% "
-            f"| KL={s['true_kl']['median']:.5f} | ok15={s['joint_success_15pct_count']:2d}/{n_datasets} "
-            f"| neg={s['early_negativity_count']:2d}/{n_datasets} | fit={s['fit_ms']['median']:6.1f} ms",
+            f"shape(coord/map/red)={100*s['rel_shape_rms']['median']:4.1f}%/{100*s['rel_mapped_moment_shape_rms']['median']:4.1f}%/{100*s['rel_moment_shape_rms']['median']:4.1f}% "
+            f"alpha={100*s['rel_alpha_rms']['median']:4.1f}% "
+            f"| ok15(c/m/r)={s['joint_success_15pct_count']:2d}/{s['joint_success_15pct_mapped_moment_shape_count']:2d}/{s['joint_success_15pct_moment_shape_count']:2d} "
+            f"| tot(m/k)={100*s['rel_total_mean_rms']['median']:4.1f}%/{100*s['rel_total_moment_shape_rms']['median']:4.1f}% "
+            f"| neg={s['early_negativity_count']:2d}",
             flush=True,
         )
 
@@ -523,6 +673,7 @@ def main() -> None:
     payload = {
         "config": {"k_slow_full": K_SLOW_FULL, "r_slow_red": R_SLOW_RED, "r_plain": R_PLAIN, "full_states": 63, "reduced_states": d_red, "ratio_main": ratio_main, "n_datasets": n_datasets, "cells_per_dataset": 27 * 370},
         "calibration_certificates": {"pos_sens": cert_sens, "pos_fwd": cert_fwd},
+        "moment_shape_and_aldous_shepp_audit": aldous_shepp_audit,
         "stiffness_sweep": sweep_out,
         "recovery_summary": summary,
         "recovery_records": per_method_records,
@@ -536,8 +687,9 @@ def main() -> None:
             "pos_fwd_ds_dlogk": ds_pf.tolist(),
         },
     }
-    OUT_PATH.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-    print(f"\nSaved -> {OUT_PATH} ({OUT_PATH.stat().st_size / 1024:.1f} KB)", flush=True)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    print(f"\nSaved -> {out_path} ({out_path.stat().st_size / 1024:.1f} KB)", flush=True)
 
 
 if __name__ == "__main__":

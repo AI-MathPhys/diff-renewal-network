@@ -263,30 +263,241 @@ def run_hematopoiesis_uq_and_proliferation() -> dict:
         flush=True,
     )
 
-    # Compute Day-7 fit accuracy of growth-aware DRN (Days 1-5 -> Day 7 extrapolation on BOTH total expansion and composition!)
-    mask15 = np.array([1, 1, 1, 1, 1, 0, 0], dtype=float)[:, None]
-    p_15 = p_full * mask15
+    # Strict leak-free Days 1-5 -> Day 7 extrapolation (ZERO Day 6/7 access in initialization or training!)
+    # Compare matched composition-only DRNs (HSC t=0 init & Day-1 observed init) vs. growth-aware DRN
+    # initialized EXCLUSIVELY from the Days 1-5-only composition fit (matched 5-start L-BFGS-B), plus
+    # a cold-initialized 5-start growth-aware check and 5-fold leave-donor-out Day 1-5 -> Day 7 CV.
+    p_train_15 = p_full[:5]
+    a_train_15 = a_full[:5]
+    y0_d1_tr = a_train_15[0]
+    p0_d1_tr = y0_d1_tr / np.maximum(y0_d1_tr.sum(), 1e-12)
+    q_d6 = p_full[5] / np.maximum(p_full[5].sum(), 1e-12)
+    q_d7 = p_full[6] / np.maximum(p_full[6].sum(), 1e-12)
+
+    def _kl_vec(q_obs: np.ndarray, p_pred: np.ndarray) -> float:
+        p_c = np.clip(p_pred, 1e-12, 1.0)
+        p_c = p_c / p_c.sum()
+        return float(np.sum(np.where(q_obs > 0, q_obs * (np.log(np.maximum(q_obs, 1e-30)) - np.log(p_c)), 0.0)))
+
+    def _rmse_vec(q_obs: np.ndarray, p_pred: np.ndarray) -> float:
+        p_c = np.clip(p_pred, 1e-12, 1.0)
+        p_c = p_c / p_c.sum()
+        return float(np.sqrt(np.mean((p_c - q_obs) ** 2)))
+
     @jax.jit
-    def vg_growth_15(th):
+    def vg_comp_15_hsc(th, prop_15):
+        def lf(x):
+            m6, k6, p_mlp, p_gmp = unpack_comp(x)
+            A, B = assemble_univ_pos(m6, k6, p_mlp, p_gmp, growth_7=zeros_g)
+            x0 = B[:, 0]
+            def ot(tv):
+                y = jnp.maximum(read_u_j @ (jl.expm(tv * A) @ x0), 1e-12)
+                return y / jnp.sum(y)
+            P = jax.vmap(ot)(ts_day[:5])
+            nll = -jnp.sum(prop_15 * jnp.log(jnp.maximum(P, 1e-12))) / jnp.maximum(jnp.sum(prop_15), 1e-12)
+            return nll + 5e-4 * jnp.sum(x[6:12] ** 2) + 1e-4 * jnp.sum(x[:6] ** 2)
+        return jax.value_and_grad(lf)(th)
+
+    @jax.jit
+    def vg_comp_15_day1(th, prop_15, p0_d1):
+        def lf(x):
+            m6, k6, p_mlp, p_gmp = unpack_comp(x)
+            A, B = assemble_univ_pos(m6, k6, p_mlp, p_gmp, growth_7=zeros_g)
+            x0 = B @ p0_d1
+            def ot(tv):
+                y = jnp.maximum(read_u_j @ (jl.expm(tv * A) @ x0), 1e-12)
+                return y / jnp.sum(y)
+            P = jax.vmap(ot)(ts_j[:5])
+            nll = -jnp.sum(prop_15 * jnp.log(jnp.maximum(P, 1e-12))) / jnp.maximum(jnp.sum(prop_15), 1e-12)
+            return nll + 5e-4 * jnp.sum(x[6:12] ** 2) + 1e-4 * jnp.sum(x[:6] ** 2)
+        return jax.value_and_grad(lf)(th)
+
+    @jax.jit
+    def vg_growth_15(th, abs_15, prop_15, y0_d1):
         def lf(x):
             m6, k6, p_mlp, p_gmp, g7 = unpack_growth(x)
             A, B = assemble_univ_pos(m6, k6, p_mlp, p_gmp, growth_7=g7)
-            x0 = B @ jnp.asarray(a_full[0])
+            x0 = B @ y0_d1
             Y_hat = jax.vmap(lambda tv: jnp.maximum(read_u_j @ (jl.expm(tv * A) @ x0), 1e-6))(ts_j[:5])
             P_hat = Y_hat / jnp.sum(Y_hat, axis=1, keepdims=True)
-            l_abs = jnp.mean((jnp.log(Y_hat + 0.005) - jnp.log(jnp.asarray(a_full[:5]) + 0.005)) ** 2)
-            l_comp = -jnp.sum(jnp.asarray(p_full[:5]) * jnp.log(jnp.maximum(P_hat, 1e-12))) / jnp.sum(jnp.asarray(p_full[:5]))
-            return l_comp + 0.35 * l_abs + 5e-4 * jnp.sum(x[6:12] ** 2) + 5e-3 * jnp.sum((g7 - jnp.mean(g7)) ** 2)
+            l_abs = jnp.mean((jnp.log(Y_hat + 0.005) - jnp.log(abs_15 + 0.005)) ** 2)
+            l_comp = -jnp.sum(prop_15 * jnp.log(jnp.maximum(P_hat, 1e-12))) / jnp.maximum(jnp.sum(prop_15), 1e-12)
+            reg = 5e-4 * jnp.sum(x[6:12] ** 2) + 5e-3 * jnp.sum((g7 - jnp.mean(g7)) ** 2) + 1e-4 * jnp.sum(x[:6] ** 2)
+            return l_comp + 0.35 * l_abs + reg
         return jax.value_and_grad(lf)(th)
-    rg15 = minimize(lambda x: tuple(np.asarray(v, dtype=float) for v in vg_growth_15(jnp.asarray(x))),
-                    x0_g, jac=True, method="L-BFGS-B", options={"maxiter": 250})
-    m15, k15, pm15, pg15, g15 = unpack_growth(jnp.asarray(rg15.x))
-    A15, B15 = assemble_univ_pos(m15, k15, pm15, pg15, growth_7=g15)
-    y_d7_hat = np.asarray(jnp.maximum(read_u_j @ (jl.expm(6.0 * A15) @ (B15 @ jnp.asarray(a_full[0]))), 1e-6))
-    p_d7_hat = y_d7_hat / y_d7_hat.sum()
-    q_d7 = p_full[6] / p_full[6].sum()
-    kl_d7_growth = float(np.sum(np.where(q_d7 > 0, q_d7 * (np.log(np.maximum(q_d7, 1e-30)) - np.log(p_d7_hat)), 0.0)))
-    print(f"  Growth-aware Days 1-5 -> Day 7 extrap: comp KL={kl_d7_growth:.4f}, pred fold={y_d7_hat.sum():.2f} vs obs {a_full[6].sum():.2f}", flush=True)
+
+    def _fit_multistart(obj_fn, starts: list[np.ndarray], maxiter: int = 280):
+        best = None
+        all_runs = []
+        for s_idx, x_init in enumerate(starts):
+            res = minimize(obj_fn, x_init, jac=True, method="L-BFGS-B", options={"maxiter": maxiter, "ftol": 1e-12})
+            all_runs.append((float(res.fun), res.x.copy(), s_idx))
+            if best is None or res.fun < best.fun:
+                best = res
+        return best, all_runs
+
+    rng_ex = np.random.default_rng(20261215)
+    comp_starts = [x0_c.copy()] + [x0_c + rng_ex.normal(0.0, 0.35, size=14) for _ in range(4)]
+
+    # (A) Composition-only DRN (Days 1-5 only, HSC t=0 init, matched 5-start)
+    p_tr_j = jnp.asarray(p_train_15)
+    a_tr_j = jnp.asarray(a_train_15)
+    y0_tr_j = jnp.asarray(y0_d1_tr)
+    p0_tr_j = jnp.asarray(p0_d1_tr)
+    rc15_hsc, _ = _fit_multistart(
+        lambda x: tuple(np.asarray(v, dtype=float) for v in vg_comp_15_hsc(jnp.asarray(x), p_tr_j)),
+        comp_starts,
+    )
+    m_ch, k_ch, pm_ch, pg_ch = unpack_comp(jnp.asarray(rc15_hsc.x))
+    A_ch, B_ch = assemble_univ_pos(m_ch, k_ch, pm_ch, pg_ch, growth_7=zeros_g)
+    p_d6_ch = np.array(jnp.maximum(read_u_j @ (jl.expm(6.0 * A_ch) @ B_ch[:, 0]), 1e-12), dtype=float)
+    p_d7_ch = np.array(jnp.maximum(read_u_j @ (jl.expm(7.0 * A_ch) @ B_ch[:, 0]), 1e-12), dtype=float)
+    p_d6_ch = p_d6_ch / p_d6_ch.sum()
+    p_d7_ch = p_d7_ch / p_d7_ch.sum()
+
+    # (B) Composition-only DRN (Days 1-5 only, Day-1 observed init, matched 5-start)
+    rc15_d1, _ = _fit_multistart(
+        lambda x: tuple(np.asarray(v, dtype=float) for v in vg_comp_15_day1(jnp.asarray(x), p_tr_j, p0_tr_j)),
+        comp_starts,
+    )
+    m_cd1, k_cd1, pm_cd1, pg_cd1 = unpack_comp(jnp.asarray(rc15_d1.x))
+    A_cd1, B_cd1 = assemble_univ_pos(m_cd1, k_cd1, pm_cd1, pg_cd1, growth_7=zeros_g)
+    p_d6_cd1 = np.array(jnp.maximum(read_u_j @ (jl.expm(5.0 * A_cd1) @ (B_cd1 @ p0_tr_j)), 1e-12), dtype=float)
+    p_d7_cd1 = np.array(jnp.maximum(read_u_j @ (jl.expm(6.0 * A_cd1) @ (B_cd1 @ p0_tr_j)), 1e-12), dtype=float)
+    p_d6_cd1 = p_d6_cd1 / p_d6_cd1.sum()
+    p_d7_cd1 = p_d7_cd1 / p_d7_cd1.sum()
+
+    # (C) Growth-aware DRN initialized EXCLUSIVELY from Days 1-5 composition fit (rc15_d1.x), matched 5-start
+    g_inits = [
+        np.zeros(7),
+        np.full(7, -0.4),  # uniform moderate positive growth (~0.4 day^-1)
+        np.array([-0.2, 0.2, -0.3, -0.3, -0.3, -0.3, -1.2]),  # progenitor-higher profile
+        rng_ex.normal(-0.3, 0.4, size=7),
+        rng_ex.normal(0.0, 0.5, size=7),
+    ]
+    g_starts_from_d15 = [
+        np.concatenate([rc15_d1.x + (0.0 if idx == 0 else rng_ex.normal(0.0, 0.25, size=14)), g_inits[idx]])
+        for idx in range(5)
+    ]
+    rg15_warm, rg15_warm_runs = _fit_multistart(
+        lambda x: tuple(np.asarray(v, dtype=float) for v in vg_growth_15(jnp.asarray(x), a_tr_j, p_tr_j, y0_tr_j)),
+        g_starts_from_d15,
+    )
+    # Single-start leak-free (start 0: exact direct analogue of original script, but using rc15_d1.x instead of res_c_full.x)
+    x_g15_s0 = rg15_warm_runs[0][1]
+
+    # (D) Cold-initialized 5-start growth-aware DRN (zero composition pre-fit!)
+    g_starts_cold = [np.concatenate([comp_starts[idx], g_inits[idx]]) for idx in range(5)]
+    rg15_cold, _ = _fit_multistart(
+        lambda x: tuple(np.asarray(v, dtype=float) for v in vg_growth_15(jnp.asarray(x), a_tr_j, p_tr_j, y0_tr_j)),
+        g_starts_cold,
+    )
+
+    def _eval_growth_params(th_arr: np.ndarray, y0_vec: np.ndarray, q6_obs: np.ndarray, q7_obs: np.ndarray, a7_obs: float) -> dict:
+        m_, k_, pm_, pg_, g_ = unpack_growth(jnp.asarray(th_arr))
+        A_, B_ = assemble_univ_pos(m_, k_, pm_, pg_, growth_7=g_)
+        x0_ = B_ @ jnp.asarray(y0_vec)
+        y6 = np.asarray(jnp.maximum(read_u_j @ (jl.expm(5.0 * A_) @ x0_), 1e-6))
+        y7 = np.asarray(jnp.maximum(read_u_j @ (jl.expm(6.0 * A_) @ x0_), 1e-6))
+        p6 = y6 / y6.sum(); p7 = y7 / y7.sum()
+        kl6, kl7 = _kl_vec(q6_obs, p6), _kl_vec(q7_obs, p7)
+        return {
+            "day7_comp_kl": kl7,
+            "day7_comp_rmse": _rmse_vec(q7_obs, p7),
+            "day6_comp_kl": kl6,
+            "days6to7_mean_comp_kl": 0.5 * (kl6 + kl7),
+            "day7_fold_pred": float(y7.sum()),
+            "day7_fold_obs": float(a7_obs),
+            "p_mpp_to_mlp": float(pm_),
+            "p_cmp_to_gmp": float(pg_),
+            "net_growth_per_day": {COMP_LABELS[i]: float(np.asarray(g_)[i]) for i in range(7)},
+        }
+
+    eval_g15_warm5 = _eval_growth_params(rg15_warm.x, y0_d1_tr, q_d6, q_d7, float(a_full[6].sum()))
+    eval_g15_warm5["train_obj"] = float(rg15_warm.fun)
+    eval_g15_warm1 = _eval_growth_params(x_g15_s0, y0_d1_tr, q_d6, q_d7, float(a_full[6].sum()))
+    eval_g15_warm1["train_obj"] = float(rg15_warm_runs[0][0])
+    eval_g15_cold5 = _eval_growth_params(rg15_cold.x, y0_d1_tr, q_d6, q_d7, float(a_full[6].sum()))
+    eval_g15_cold5["train_obj"] = float(rg15_cold.fun)
+
+    eval_c15_hsc5 = {
+        "day7_comp_kl": _kl_vec(q_d7, p_d7_ch),
+        "day7_comp_rmse": _rmse_vec(q_d7, p_d7_ch),
+        "day6_comp_kl": _kl_vec(q_d6, p_d6_ch),
+        "days6to7_mean_comp_kl": 0.5 * (_kl_vec(q_d6, p_d6_ch) + _kl_vec(q_d7, p_d7_ch)),
+        "train_obj": float(rc15_hsc.fun),
+        "p_mpp_to_mlp": float(pm_ch),
+        "p_cmp_to_gmp": float(pg_ch),
+    }
+    eval_c15_day1_5 = {
+        "day7_comp_kl": _kl_vec(q_d7, p_d7_cd1),
+        "day7_comp_rmse": _rmse_vec(q_d7, p_d7_cd1),
+        "day6_comp_kl": _kl_vec(q_d6, p_d6_cd1),
+        "days6to7_mean_comp_kl": 0.5 * (_kl_vec(q_d6, p_d6_cd1) + _kl_vec(q_d7, p_d7_cd1)),
+        "train_obj": float(rc15_d1.fun),
+        "p_mpp_to_mlp": float(pm_cd1),
+        "p_cmp_to_gmp": float(pg_cd1),
+    }
+
+    # 5-fold donor-held-out leak-free Day 1-5 -> Day 7 extrapolation (train donors Days 1-5 -> test donors Day 7)
+    donor_folds = [donors[i::5] for i in range(5)]
+    donor_d7_audit = {"comp_hsc_init": [], "comp_day1_init": [], "growth_aware_d15_init": []}
+    for f_i, te_donors in enumerate(donor_folds):
+        tr_mask = ~np.isin(df_donor, te_donors)
+        te_mask = np.isin(df_donor, te_donors)
+        p_tr_f, a_tr_f = aggregate_rows(np.flatnonzero(tr_mask))
+        p_te_f, a_te_f = aggregate_rows(np.flatnonzero(te_mask))
+        if p_te_f[6].sum() <= 0 or a_tr_f[0].sum() <= 0:
+            continue
+        q7_te = p_te_f[6] / p_te_f[6].sum()
+        p0_tr_f = a_tr_f[0] / a_tr_f[0].sum()
+        p0_te_f = a_te_f[0] / np.maximum(a_te_f[0].sum(), 1e-12) if a_te_f[0].sum() > 0 else p0_tr_f
+        y0_te_f = a_te_f[0] if a_te_f[0].sum() > 0 else a_tr_f[0]
+        r_ch_f, _ = _fit_multistart(
+            lambda x, pt=jnp.asarray(p_tr_f[:5]): tuple(np.asarray(v, dtype=float) for v in vg_comp_15_hsc(jnp.asarray(x), pt)),
+            comp_starts[:3], maxiter=220,
+        )
+        mc_f, kc_f, pmc_f, pgc_f = unpack_comp(jnp.asarray(r_ch_f.x))
+        Ac_f, Bc_f = assemble_univ_pos(mc_f, kc_f, pmc_f, pgc_f, growth_7=zeros_g)
+        p7_ch_f = np.asarray(jnp.maximum(read_u_j @ (jl.expm(7.0 * Ac_f) @ Bc_f[:, 0]), 1e-12))
+        donor_d7_audit["comp_hsc_init"].append(_kl_vec(q7_te, p7_ch_f))
+
+        r_cd_f, _ = _fit_multistart(
+            lambda x, pt=jnp.asarray(p_tr_f[:5]), p0=jnp.asarray(p0_tr_f): tuple(np.asarray(v, dtype=float) for v in vg_comp_15_day1(jnp.asarray(x), pt, p0)),
+            comp_starts[:3], maxiter=220,
+        )
+        md_f, kd_f, pmd_f, pgd_f = unpack_comp(jnp.asarray(r_cd_f.x))
+        Ad_f, Bd_f = assemble_univ_pos(md_f, kd_f, pmd_f, pgd_f, growth_7=zeros_g)
+        p7_cd_f = np.asarray(jnp.maximum(read_u_j @ (jl.expm(6.0 * Ad_f) @ (Bd_f @ jnp.asarray(p0_te_f))), 1e-12))
+        donor_d7_audit["comp_day1_init"].append(_kl_vec(q7_te, p7_cd_f))
+
+        g_st_f = [np.concatenate([r_cd_f.x, g_inits[k]]) for k in range(3)]
+        r_g_f, _ = _fit_multistart(
+            lambda x, at=jnp.asarray(a_tr_f[:5]), pt=jnp.asarray(p_tr_f[:5]), y0=jnp.asarray(a_tr_f[0]): tuple(np.asarray(v, dtype=float) for v in vg_growth_15(jnp.asarray(x), at, pt, y0)),
+            g_st_f, maxiter=220,
+        )
+        mg_f, kg_f, pmg_f, pgg_f, gg_f = unpack_growth(jnp.asarray(r_g_f.x))
+        Ag_f, Bg_f = assemble_univ_pos(mg_f, kg_f, pmg_f, pgg_f, growth_7=gg_f)
+        y7_g_f = np.asarray(jnp.maximum(read_u_j @ (jl.expm(6.0 * Ag_f) @ (Bg_f @ jnp.asarray(y0_te_f))), 1e-6))
+        donor_d7_audit["growth_aware_d15_init"].append(_kl_vec(q7_te, y7_g_f))
+
+    donor_d7_summary = {
+        k: {"kl_mean": float(np.mean(v)), "kl_sd": float(np.std(v, ddof=1)) if len(v) > 1 else 0.0, "folds": v}
+        for k, v in donor_d7_audit.items()
+    }
+
+    kl_d7_growth = eval_g15_warm5["day7_comp_kl"]
+    print(
+        f"  [LEAK-FREE Days 1-5 -> Day 7 extrap (5-start matched)]:\n"
+        f"    Comp-only (HSC t=0 init)   : D7 KL={eval_c15_hsc5['day7_comp_kl']:.4f}, D6-7 KL={eval_c15_hsc5['days6to7_mean_comp_kl']:.4f}\n"
+        f"    Comp-only (Day-1 init)     : D7 KL={eval_c15_day1_5['day7_comp_kl']:.4f}, D6-7 KL={eval_c15_day1_5['days6to7_mean_comp_kl']:.4f}\n"
+        f"    Growth-aware (D1-5 1-start): D7 KL={eval_g15_warm1['day7_comp_kl']:.4f}, pred fold={eval_g15_warm1['day7_fold_pred']:.2f}x (obs {a_full[6].sum():.2f}x)\n"
+        f"    Growth-aware (D1-5 5-start): D7 KL={eval_g15_warm5['day7_comp_kl']:.4f}, D6-7 KL={eval_g15_warm5['days6to7_mean_comp_kl']:.4f}, pred fold={eval_g15_warm5['day7_fold_pred']:.2f}x\n"
+        f"    Growth-aware (Cold 5-start): D7 KL={eval_g15_cold5['day7_comp_kl']:.4f}, pred fold={eval_g15_cold5['day7_fold_pred']:.2f}x\n"
+        f"    Donor-held-out D7 KL (5-fold): comp_hsc={donor_d7_summary['comp_hsc_init']['kl_mean']:.4f}, "
+        f"comp_d1={donor_d7_summary['comp_day1_init']['kl_mean']:.4f}, growth={donor_d7_summary['growth_aware_d15_init']['kl_mean']:.4f}",
+        flush=True,
+    )
 
     # 1B. 100-replicate donor-cluster bootstrap 95% CIs (both normalized and growth-aware!)
     rng = np.random.default_rng(202612)
@@ -366,8 +577,17 @@ def run_hematopoiesis_uq_and_proliferation() -> dict:
             "bootstrap_p_cmp_to_gmp": ci95(b_pgmp_g),
             "bootstrap_net_growth_per_day": {COMP_LABELS[i]: ci95(b_g7[:, i]) for i in range(7)},
             "day1to5_extrap_day7_comp_kl": kl_d7_growth,
-            "day1to5_extrap_day7_fold_pred": float(y_d7_hat.sum()),
+            "day1to5_extrap_day7_fold_pred": eval_g15_warm5["day7_fold_pred"],
             "day1to5_extrap_day7_fold_obs": float(a_full[6].sum()),
+            "leak_free_day1to5_extrapolation": {
+                "protocol": "Strict Days 1-5-only training & initialization (zero Day 6/7 access), matched 5-start L-BFGS-B",
+                "comp_only_hsc_t0_5start": eval_c15_hsc5,
+                "comp_only_day1_init_5start": eval_c15_day1_5,
+                "growth_aware_d15_init_1start": eval_g15_warm1,
+                "growth_aware_d15_init_5start": eval_g15_warm5,
+                "growth_aware_cold_5start": eval_g15_cold5,
+                "donor_5fold_heldout_day7": donor_d7_summary,
+            },
         },
         "differential_proliferation_sweep": {
             "mlp_vs_cmp": sweep_mlp,
@@ -497,9 +717,16 @@ def run_sleep_participant_bootstrap() -> dict:
 
 
 def main() -> None:
+    out_path = OUT_PATH
+    if "--out" in sys.argv:
+        idx = sys.argv.index("--out")
+        out_path = Path(sys.argv[idx + 1])
     if "--only-influenza" in sys.argv and OUT_PATH.exists():
         payload = json.loads(OUT_PATH.read_text(encoding="utf-8"))
         payload["influenza_1978"] = run_influenza_bootstrap_uq()
+    elif "--only-hematopoiesis" in sys.argv and OUT_PATH.exists():
+        payload = json.loads(OUT_PATH.read_text(encoding="utf-8"))
+        payload["hematopoiesis"] = run_hematopoiesis_uq_and_proliferation()
     else:
         hema = run_hematopoiesis_uq_and_proliferation()
         inf = run_influenza_bootstrap_uq()
@@ -509,8 +736,9 @@ def main() -> None:
             "influenza_1978": inf,
             "sleep_edf": slp,
         }
-    OUT_PATH.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-    print(f"\nSaved -> {OUT_PATH} ({OUT_PATH.stat().st_size / 1024:.1f} KB)", flush=True)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    print(f"\nSaved -> {out_path} ({out_path.stat().st_size / 1024:.1f} KB)", flush=True)
 
 
 if __name__ == "__main__":

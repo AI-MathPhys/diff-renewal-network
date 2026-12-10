@@ -1,0 +1,747 @@
+{
+  "benchmark": "1978_boarding_school_influenza_nonretro_control",
+  "protocols": {
+    "fixed_default_l2": "Uniform fixed L2=5e-4 across all neural comparators (zero hyperparameter selection).",
+    "causal_internal_val": "Strictly causal temporal split within the training window: Days 1-6 train / Days 7-8 val for Days 9-14 test; Days 1-7 train / Days 8-9 val for Days 10-14 test; refit on full training window at selected reg*.",
+    "retrospective_test_selected_upper_bound": "Previously disclosed retrospective upper bound selecting best L2 on held-out test KL (retained only to quantify optimistic selection bias)."
+  },
+  "mechanistic_models": {
+    "mean_field_drn": {
+      "params": 9,
+      "fixed_l2": 1e-05,
+      "full_days_1to14": {
+        "mean_kl_nats": 0.006022534150814598,
+        "count_rmse_boys": 19.600527299044025,
+        "frac_rmse": 0.02568876448105377
+      },
+      "days_1to8_to_9to14": {
+        "mean_kl_nats": 0.01677214337215857,
+        "count_rmse_boys": 29.783363826308527,
+        "frac_rmse": 0.039034552852304755
+      },
+      "days_1to9_to_10to14": {
+        "mean_kl_nats": 0.010712068655610788,
+        "count_rmse_boys": 17.144609080853126,
+        "frac_rmse": 0.022469998795351408
+      }
+    },
+    "markov_seicr": {
+      "params": 6,
+      "fixed_l2": 1e-05,
+      "full_days_1to14": {
+        "mean_kl_nats": 0.017010281077467333,
+        "count_rmse_boys": 30.25442836092965,
+        "frac_rmse": 0.039651937563472676
+      },
+      "days_1to8_to_9to14": {
+        "mean_kl_nats": 0.057319062769423,
+        "count_rmse_boys": 59.87422777248791,
+        "frac_rmse": 0.07847212027849006
+      },
+      "days_1to9_to_10to14": {
+        "mean_kl_nats": 0.045798544736424154,
+        "count_rmse_boys": 48.45125171854675,
+        "frac_rmse": 0.06350098521434698
+      }
+    }
+  },
+  "neural_comparators": {
+    "latent_ode": {
+      "params": 232,
+      "seeds": [
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "reg_grid": [
+        0.0005,
+        0.005,
+        0.02,
+        0.1
+      ],
+      "full_days_1to14_default_l2": {
+        "mean_kl_nats": 0.0008075924453911785,
+        "count_rmse_boys": 6.149095782202379,
+        "frac_rmse": 0.008059103253214133
+      },
+      "days_1to8_to_9to14": {
+        "fixed_default_l2": {
+          "l2": 0.0005,
+          "test": {
+            "mean_kl_nats": 0.734763469473431,
+            "count_rmse_boys": 229.50965677350234,
+            "frac_rmse": 0.3007990259154683
+          }
+        },
+        "causal_internal_val": {
+          "train_sub_days": "1-6",
+          "val_days": "7-8",
+          "selected_l2": 0.02,
+          "val_kl_by_l2": {
+            "0.0005": 0.15746968787909715,
+            "0.005": 0.12524071266089204,
+            "0.02": 0.12031822780457088,
+            "0.1": 0.17169806477875588
+          },
+          "test": {
+            "mean_kl_nats": 0.7007445085614189,
+            "count_rmse_boys": 220.8651726821985,
+            "frac_rmse": 0.28946942684429694
+          }
+        },
+        "retrospective_test_selected_upper_bound": {
+          "retro_best_l2": 0.02,
+          "test": {
+            "mean_kl_nats": 0.7007445085614189,
+            "count_rmse_boys": 220.8651726821985,
+            "frac_rmse": 0.28946942684429694
+          }
+        },
+        "full_l2_grid": {
+          "0.0005": {
+            "mean_kl_nats": 0.734763469473431,
+            "count_rmse_boys": 229.50965677350234,
+            "frac_rmse": 0.3007990259154683
+          },
+          "0.005": {
+            "mean_kl_nats": 0.9558910961757342,
+            "count_rmse_boys": 241.75266287145658,
+            "frac_rmse": 0.3168449054671777
+          },
+          "0.02": {
+            "mean_kl_nats": 0.7007445085614189,
+            "count_rmse_boys": 220.8651726821985,
+            "frac_rmse": 0.28946942684429694
+          },
+          "0.1": {
+            "mean_kl_nats": 0.8715380362474933,
+            "count_rmse_boys": 240.00625953349646,
+            "frac_rmse": 0.31455604132830467
+          }
+        }
+      },
+      "days_1to9_to_10to14": {
+        "fixed_default_l2": {
+          "l2": 0.0005,
+          "test": {
+            "mean_kl_nats": 0.310401672119711,
+            "count_rmse_boys": 144.0834641615198,
+            "frac_rmse": 0.1888380919548097
+          }
+        },
+        "causal_internal_val": {
+          "train_sub_days": "1-7",
+          "val_days": "8-9",
+          "selected_l2": 0.005,
+          "val_kl_by_l2": {
+            "0.0005": 0.06025343462438233,
+            "0.005": 0.026896371362103006,
+            "0.02": 0.34387008856957213,
+            "0.1": 0.12224038936142026
+          },
+          "test": {
+            "mean_kl_nats": 0.27563954562989007,
+            "count_rmse_boys": 131.27477817241044,
+            "frac_rmse": 0.1720508232928053
+          }
+        },
+        "retrospective_test_selected_upper_bound": {
+          "retro_best_l2": 0.02,
+          "test": {
+            "mean_kl_nats": 0.14830535216891266,
+            "count_rmse_boys": 89.61893151431926,
+            "frac_rmse": 0.117456004605923
+          }
+        },
+        "full_l2_grid": {
+          "0.0005": {
+            "mean_kl_nats": 0.310401672119711,
+            "count_rmse_boys": 144.0834641615198,
+            "frac_rmse": 0.1888380919548097
+          },
+          "0.005": {
+            "mean_kl_nats": 0.27563954562989007,
+            "count_rmse_boys": 131.27477817241044,
+            "frac_rmse": 0.1720508232928053
+          },
+          "0.02": {
+            "mean_kl_nats": 0.14830535216891266,
+            "count_rmse_boys": 89.61893151431926,
+            "frac_rmse": 0.117456004605923
+          },
+          "0.1": {
+            "mean_kl_nats": 0.17994086885133406,
+            "count_rmse_boys": 54.21771331498333,
+            "frac_rmse": 0.07105860198556138
+          }
+        }
+      }
+    },
+    "ltc_ode": {
+      "params": 166,
+      "seeds": [
+        10,
+        11,
+        12
+      ],
+      "reg_grid": [
+        0.0005,
+        0.005,
+        0.02,
+        0.1
+      ],
+      "full_days_1to14_default_l2": {
+        "mean_kl_nats": 0.002927612774926263,
+        "count_rmse_boys": 12.19751860443266,
+        "frac_rmse": 0.01598626291537702
+      },
+      "days_1to8_to_9to14": {
+        "fixed_default_l2": {
+          "l2": 0.0005,
+          "test": {
+            "mean_kl_nats": 2.486289453433297,
+            "count_rmse_boys": 306.953712114753,
+            "frac_rmse": 0.4022984431386016
+          }
+        },
+        "causal_internal_val": {
+          "train_sub_days": "1-6",
+          "val_days": "7-8",
+          "selected_l2": 0.02,
+          "val_kl_by_l2": {
+            "0.0005": 1.3690301310072341,
+            "0.005": 0.4407252311067239,
+            "0.02": 0.23595658766630528,
+            "0.1": 0.25051652406304264
+          },
+          "test": {
+            "mean_kl_nats": 0.8386345894368996,
+            "count_rmse_boys": 282.9853527176939,
+            "frac_rmse": 0.37088512807037205
+          }
+        },
+        "retrospective_test_selected_upper_bound": {
+          "retro_best_l2": 0.005,
+          "test": {
+            "mean_kl_nats": 0.49683902522811807,
+            "count_rmse_boys": 202.00242265265027,
+            "frac_rmse": 0.2647476050493451
+          }
+        },
+        "full_l2_grid": {
+          "0.0005": {
+            "mean_kl_nats": 2.486289453433297,
+            "count_rmse_boys": 306.953712114753,
+            "frac_rmse": 0.4022984431386016
+          },
+          "0.005": {
+            "mean_kl_nats": 0.49683902522811807,
+            "count_rmse_boys": 202.00242265265027,
+            "frac_rmse": 0.2647476050493451
+          },
+          "0.02": {
+            "mean_kl_nats": 0.8386345894368996,
+            "count_rmse_boys": 282.9853527176939,
+            "frac_rmse": 0.37088512807037205
+          },
+          "0.1": {
+            "mean_kl_nats": 0.7204355633270842,
+            "count_rmse_boys": 296.1652754835126,
+            "frac_rmse": 0.3881589455878277
+          }
+        }
+      },
+      "days_1to9_to_10to14": {
+        "fixed_default_l2": {
+          "l2": 0.0005,
+          "test": {
+            "mean_kl_nats": 0.09719620781613796,
+            "count_rmse_boys": 74.20640894817859,
+            "frac_rmse": 0.09725610609197718
+          }
+        },
+        "causal_internal_val": {
+          "train_sub_days": "1-7",
+          "val_days": "8-9",
+          "selected_l2": 0.1,
+          "val_kl_by_l2": {
+            "0.0005": 0.7010076512959273,
+            "0.005": 0.4053417019692739,
+            "0.02": 0.29412033000466903,
+            "0.1": 0.011234832953828901
+          },
+          "test": {
+            "mean_kl_nats": 0.2417143248716552,
+            "count_rmse_boys": 135.77699783115705,
+            "frac_rmse": 0.17795150436586768
+          }
+        },
+        "retrospective_test_selected_upper_bound": {
+          "retro_best_l2": 0.0005,
+          "test": {
+            "mean_kl_nats": 0.09719620781613796,
+            "count_rmse_boys": 74.20640894817859,
+            "frac_rmse": 0.09725610609197718
+          }
+        },
+        "full_l2_grid": {
+          "0.0005": {
+            "mean_kl_nats": 0.09719620781613796,
+            "count_rmse_boys": 74.20640894817859,
+            "frac_rmse": 0.09725610609197718
+          },
+          "0.005": {
+            "mean_kl_nats": 0.22470876003789195,
+            "count_rmse_boys": 114.92986838835235,
+            "frac_rmse": 0.1506289231826374
+          },
+          "0.02": {
+            "mean_kl_nats": 0.24371656634756453,
+            "count_rmse_boys": 120.6540614092359,
+            "frac_rmse": 0.15813114208287798
+          },
+          "0.1": {
+            "mean_kl_nats": 0.2417143248716552,
+            "count_rmse_boys": 135.77699783115705,
+            "frac_rmse": 0.17795150436586768
+          }
+        }
+      }
+    },
+    "s4d_ode": {
+      "params": 148,
+      "seeds": [
+        10,
+        11,
+        12
+      ],
+      "reg_grid": [
+        0.0005,
+        0.005,
+        0.02,
+        0.1
+      ],
+      "full_days_1to14_default_l2": {
+        "mean_kl_nats": 0.0015006488993336415,
+        "count_rmse_boys": 10.72174335552382,
+        "frac_rmse": 0.0140520882772265
+      },
+      "days_1to8_to_9to14": {
+        "fixed_default_l2": {
+          "l2": 0.0005,
+          "test": {
+            "mean_kl_nats": 0.4943576694167387,
+            "count_rmse_boys": 240.52930101657,
+            "frac_rmse": 0.31524154785920055
+          }
+        },
+        "causal_internal_val": {
+          "train_sub_days": "1-6",
+          "val_days": "7-8",
+          "selected_l2": 0.02,
+          "val_kl_by_l2": {
+            "0.0005": 1.0581510845601065,
+            "0.005": 0.39655685321285394,
+            "0.02": 0.18431035631596376,
+            "0.1": 0.23450563182334289
+          },
+          "test": {
+            "mean_kl_nats": 0.3941338266402392,
+            "count_rmse_boys": 194.93442454711825,
+            "frac_rmse": 0.2554841737183725
+          }
+        },
+        "retrospective_test_selected_upper_bound": {
+          "retro_best_l2": 0.005,
+          "test": {
+            "mean_kl_nats": 0.24595500324242803,
+            "count_rmse_boys": 145.75208830633858,
+            "frac_rmse": 0.1910250174395001
+          }
+        },
+        "full_l2_grid": {
+          "0.0005": {
+            "mean_kl_nats": 0.4943576694167387,
+            "count_rmse_boys": 240.52930101657,
+            "frac_rmse": 0.31524154785920055
+          },
+          "0.005": {
+            "mean_kl_nats": 0.24595500324242803,
+            "count_rmse_boys": 145.75208830633858,
+            "frac_rmse": 0.1910250174395001
+          },
+          "0.02": {
+            "mean_kl_nats": 0.3941338266402392,
+            "count_rmse_boys": 194.93442454711825,
+            "frac_rmse": 0.2554841737183725
+          },
+          "0.1": {
+            "mean_kl_nats": 2.2306872087035887,
+            "count_rmse_boys": 399.8127059126378,
+            "frac_rmse": 0.5240009251803902
+          }
+        }
+      },
+      "days_1to9_to_10to14": {
+        "fixed_default_l2": {
+          "l2": 0.0005,
+          "test": {
+            "mean_kl_nats": 0.09317130537305063,
+            "count_rmse_boys": 70.92597834766781,
+            "frac_rmse": 0.09295672129445322
+          }
+        },
+        "causal_internal_val": {
+          "train_sub_days": "1-7",
+          "val_days": "8-9",
+          "selected_l2": 0.02,
+          "val_kl_by_l2": {
+            "0.0005": 6.4385392958631105,
+            "0.005": 0.34291388997482797,
+            "0.02": 0.1910311917550986,
+            "0.1": 0.2098504677264841
+          },
+          "test": {
+            "mean_kl_nats": 0.2657404549009651,
+            "count_rmse_boys": 132.794156196044,
+            "frac_rmse": 0.1740421444246973
+          }
+        },
+        "retrospective_test_selected_upper_bound": {
+          "retro_best_l2": 0.0005,
+          "test": {
+            "mean_kl_nats": 0.09317130537305063,
+            "count_rmse_boys": 70.92597834766781,
+            "frac_rmse": 0.09295672129445322
+          }
+        },
+        "full_l2_grid": {
+          "0.0005": {
+            "mean_kl_nats": 0.09317130537305063,
+            "count_rmse_boys": 70.92597834766781,
+            "frac_rmse": 0.09295672129445322
+          },
+          "0.005": {
+            "mean_kl_nats": 0.5441898593061535,
+            "count_rmse_boys": 244.35277760260072,
+            "frac_rmse": 0.3202526574083889
+          },
+          "0.02": {
+            "mean_kl_nats": 0.2657404549009651,
+            "count_rmse_boys": 132.794156196044,
+            "frac_rmse": 0.1740421444246973
+          },
+          "0.1": {
+            "mean_kl_nats": 0.320555104761907,
+            "count_rmse_boys": 148.7303674420556,
+            "frac_rmse": 0.19492839769601
+          }
+        }
+      }
+    },
+    "neural_cme": {
+      "params": 168,
+      "seeds": [
+        20,
+        21,
+        22
+      ],
+      "reg_grid": [
+        0.0005,
+        0.005,
+        0.02,
+        0.1
+      ],
+      "full_days_1to14_default_l2": {
+        "mean_kl_nats": 0.00017284628512826946,
+        "count_rmse_boys": 3.1153181054562915,
+        "frac_rmse": 0.004082985721436818
+      },
+      "days_1to8_to_9to14": {
+        "fixed_default_l2": {
+          "l2": 0.0005,
+          "test": {
+            "mean_kl_nats": 0.11300710923766545,
+            "count_rmse_boys": 42.53915734665764,
+            "frac_rmse": 0.05575249979902706
+          }
+        },
+        "causal_internal_val": {
+          "train_sub_days": "1-6",
+          "val_days": "7-8",
+          "selected_l2": 0.1,
+          "val_kl_by_l2": {
+            "0.0005": 0.1280712561821912,
+            "0.005": 0.14680886470230645,
+            "0.02": 0.07841291810448309,
+            "0.1": 0.06557509814081763
+          },
+          "test": {
+            "mean_kl_nats": 0.04400709962936337,
+            "count_rmse_boys": 42.722898583913164,
+            "frac_rmse": 0.055993314002507434
+          }
+        },
+        "retrospective_test_selected_upper_bound": {
+          "retro_best_l2": 0.005,
+          "test": {
+            "mean_kl_nats": 0.03929480313509109,
+            "count_rmse_boys": 33.48968512742327,
+            "frac_rmse": 0.04389211681182604
+          }
+        },
+        "full_l2_grid": {
+          "0.0005": {
+            "mean_kl_nats": 0.11300710923766545,
+            "count_rmse_boys": 42.53915734665764,
+            "frac_rmse": 0.05575249979902706
+          },
+          "0.005": {
+            "mean_kl_nats": 0.03929480313509109,
+            "count_rmse_boys": 33.48968512742327,
+            "frac_rmse": 0.04389211681182604
+          },
+          "0.02": {
+            "mean_kl_nats": 0.06039565389236918,
+            "count_rmse_boys": 35.33364720033968,
+            "frac_rmse": 0.046308842988649644
+          },
+          "0.1": {
+            "mean_kl_nats": 0.04400709962936337,
+            "count_rmse_boys": 42.722898583913164,
+            "frac_rmse": 0.055993314002507434
+          }
+        }
+      },
+      "days_1to9_to_10to14": {
+        "fixed_default_l2": {
+          "l2": 0.0005,
+          "test": {
+            "mean_kl_nats": 0.11290424131221614,
+            "count_rmse_boys": 35.22185925342667,
+            "frac_rmse": 0.0461623319179904
+          }
+        },
+        "causal_internal_val": {
+          "train_sub_days": "1-7",
+          "val_days": "8-9",
+          "selected_l2": 0.02,
+          "val_kl_by_l2": {
+            "0.0005": 0.11758925942164972,
+            "0.005": 0.03592302052798622,
+            "0.02": 0.012473092020753638,
+            "0.1": 0.015665127349314557
+          },
+          "test": {
+            "mean_kl_nats": 0.08275682507663121,
+            "count_rmse_boys": 38.48425051580016,
+            "frac_rmse": 0.05043807407051135
+          }
+        },
+        "retrospective_test_selected_upper_bound": {
+          "retro_best_l2": 0.1,
+          "test": {
+            "mean_kl_nats": 0.04646582691436106,
+            "count_rmse_boys": 30.487196406941077,
+            "frac_rmse": 0.03995700708642343
+          }
+        },
+        "full_l2_grid": {
+          "0.0005": {
+            "mean_kl_nats": 0.11290424131221614,
+            "count_rmse_boys": 35.22185925342667,
+            "frac_rmse": 0.0461623319179904
+          },
+          "0.005": {
+            "mean_kl_nats": 0.05474932982835823,
+            "count_rmse_boys": 46.8647311643588,
+            "frac_rmse": 0.06142166600833395
+          },
+          "0.02": {
+            "mean_kl_nats": 0.08275682507663121,
+            "count_rmse_boys": 38.48425051580016,
+            "frac_rmse": 0.05043807407051135
+          },
+          "0.1": {
+            "mean_kl_nats": 0.04646582691436106,
+            "count_rmse_boys": 30.487196406941077,
+            "frac_rmse": 0.03995700708642343
+          }
+        }
+      }
+    },
+    "mamba_ssm": {
+      "params": 144,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "reg_grid": [
+        0.0001,
+        0.0005,
+        0.001,
+        0.005,
+        0.01,
+        0.02,
+        0.1
+      ],
+      "full_days_1to14_default_l2": {
+        "mean_kl_nats": 0.002196201211766565,
+        "count_rmse_boys": 12.430932653336068,
+        "frac_rmse": 0.01629217910004727
+      },
+      "days_1to8_to_9to14": {
+        "fixed_default_l2": {
+          "l2": 0.0005,
+          "test": {
+            "mean_kl_nats": 0.2856861787253353,
+            "count_rmse_boys": 134.7595921856984,
+            "frac_rmse": 0.1766180762591067
+          }
+        },
+        "causal_internal_val": {
+          "train_sub_days": "1-6",
+          "val_days": "7-8",
+          "selected_l2": 0.02,
+          "val_kl_by_l2": {
+            "0.0001": 0.194825490151326,
+            "0.0005": 0.5865916467400727,
+            "0.001": 0.32452977153519014,
+            "0.005": 0.09697208765047197,
+            "0.01": 0.1373717644585149,
+            "0.02": 0.07512157010769051,
+            "0.1": 0.13731735894798575
+          },
+          "test": {
+            "mean_kl_nats": 0.45943401084948204,
+            "count_rmse_boys": 246.0040894943192,
+            "frac_rmse": 0.3224168931773515
+          }
+        },
+        "retrospective_test_selected_upper_bound": {
+          "retro_best_l2": 0.001,
+          "test": {
+            "mean_kl_nats": 0.28355473464063946,
+            "count_rmse_boys": 133.87053190547883,
+            "frac_rmse": 0.17545285964020815
+          }
+        },
+        "full_l2_grid": {
+          "0.0001": {
+            "mean_kl_nats": 0.2999078106436368,
+            "count_rmse_boys": 138.20056318489503,
+            "frac_rmse": 0.18112786787011148
+          },
+          "0.0005": {
+            "mean_kl_nats": 0.2856861787253353,
+            "count_rmse_boys": 134.7595921856984,
+            "frac_rmse": 0.1766180762591067
+          },
+          "0.001": {
+            "mean_kl_nats": 0.28355473464063946,
+            "count_rmse_boys": 133.87053190547883,
+            "frac_rmse": 0.17545285964020815
+          },
+          "0.005": {
+            "mean_kl_nats": 0.31939955992740204,
+            "count_rmse_boys": 181.88198893536492,
+            "frac_rmse": 0.2383774429034927
+          },
+          "0.01": {
+            "mean_kl_nats": 0.373086717584523,
+            "count_rmse_boys": 218.58367766058348,
+            "frac_rmse": 0.28647926298896914
+          },
+          "0.02": {
+            "mean_kl_nats": 0.45943401084948204,
+            "count_rmse_boys": 246.0040894943192,
+            "frac_rmse": 0.3224168931773515
+          },
+          "0.1": {
+            "mean_kl_nats": 0.8515242187531723,
+            "count_rmse_boys": 322.19838585720817,
+            "frac_rmse": 0.4222783563004039
+          }
+        }
+      },
+      "days_1to9_to_10to14": {
+        "fixed_default_l2": {
+          "l2": 0.0005,
+          "test": {
+            "mean_kl_nats": 0.27872288475399065,
+            "count_rmse_boys": 132.2325830355777,
+            "frac_rmse": 0.17330613766130762
+          }
+        },
+        "causal_internal_val": {
+          "train_sub_days": "1-7",
+          "val_days": "8-9",
+          "selected_l2": 0.02,
+          "val_kl_by_l2": {
+            "0.0001": 3.74016702011887,
+            "0.0005": 5.164087428863777,
+            "0.001": 2.051246298800052,
+            "0.005": 0.707430121907136,
+            "0.01": 0.18781750710503065,
+            "0.02": 0.17884742821781344,
+            "0.1": 0.3149292322490218
+          },
+          "test": {
+            "mean_kl_nats": 0.24388963221086435,
+            "count_rmse_boys": 156.95883851349612,
+            "frac_rmse": 0.20571276345150213
+          }
+        },
+        "retrospective_test_selected_upper_bound": {
+          "retro_best_l2": 0.01,
+          "test": {
+            "mean_kl_nats": 0.20184560733481932,
+            "count_rmse_boys": 136.28296683027932,
+            "frac_rmse": 0.1786146354263163
+          }
+        },
+        "full_l2_grid": {
+          "0.0001": {
+            "mean_kl_nats": 0.2717444653336206,
+            "count_rmse_boys": 129.61962272766272,
+            "frac_rmse": 0.16988155010178602
+          },
+          "0.0005": {
+            "mean_kl_nats": 0.27872288475399065,
+            "count_rmse_boys": 132.2325830355777,
+            "frac_rmse": 0.17330613766130762
+          },
+          "0.001": {
+            "mean_kl_nats": 0.2807499998538992,
+            "count_rmse_boys": 136.62031415970927,
+            "frac_rmse": 0.17905676823028735
+          },
+          "0.005": {
+            "mean_kl_nats": 0.22641175232551514,
+            "count_rmse_boys": 123.74599085848239,
+            "frac_rmse": 0.16218347425751298
+          },
+          "0.01": {
+            "mean_kl_nats": 0.20184560733481932,
+            "count_rmse_boys": 136.28296683027932,
+            "frac_rmse": 0.1786146354263163
+          },
+          "0.02": {
+            "mean_kl_nats": 0.24388963221086435,
+            "count_rmse_boys": 156.95883851349612,
+            "frac_rmse": 0.20571276345150213
+          },
+          "0.1": {
+            "mean_kl_nats": 0.41558869390256303,
+            "count_rmse_boys": 215.47704724577343,
+            "frac_rmse": 0.28240766349380536
+          }
+        }
+      }
+    }
+  },
+  "runtime_seconds": 300.95993972100405
+}

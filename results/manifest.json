@@ -90,6 +90,14 @@
       "sha256": "50a7afdf481c4fdaf454b6adede0e77bb6ed9357977b3ea271daa706a75f4b62",
       "bytes": 3135507
     },
+    "results/archived/nmi_hematopoiesis_leakfree_audit.json": {
+      "sha256": "28c8ec9e5ccb19ed3dbb98d5b7b5f3da93e99abb8c90f0f231ae4e6656c7945e",
+      "bytes": 22145
+    },
+    "results/archived/nmi_influenza_nonretro_control.json": {
+      "sha256": "6a167a3d546e2588891c30f348cfe73a95694d39ce2e97df50bfb330f56644d4",
+      "bytes": 23295
+    },
     "results/archived/nmi_influenza_uq_audit.json": {
       "sha256": "5f5a5e1e8234e6395c18b1ff1063fba79cf4c72298aedf05fdb91a4eb04b99e7",
       "bytes": 11851
@@ -105,6 +113,10 @@
     "results/archived/nmi_possens_multiscale_compression.json": {
       "sha256": "168aaac5c62a66146a4dfee4e89734ea6205e2efae22a2db3eb557e7de1b2d3e",
       "bytes": 105176
+    },
+    "results/archived/nmi_possens_multiscale_moment_audit.json": {
+      "sha256": "deef915fbf2aaae9eb3d1c5c267874b692c831e9f66db01a519f76d47e2418d7",
+      "bytes": 324400
     },
     "results/archived/nmi_ssm_trained_adaptation.json": {
       "sha256": "09a7d68b988d2604d0ee318701035983a34c8e9c5c5d58139b1b40282599dc00",

@@ -17,7 +17,7 @@ def test_reproduce_all_script():
     )
     summary = json.loads(proc.stdout)
     assert summary["status"] == "PASSED"
-    assert summary["verified_archive_files"] == 58
+    assert summary["verified_archive_files"] == 61
     assert summary["erlang16_replay"]["nominal_max_error"] < 1e-12
     assert summary["stem_cell_replay"]["abs_drift"] < 1e-8
     assert summary["headline_claims"]["mooc_v98_real_sparse_drn"]["sparse_hyper_drn_0shot_aged_kl"] < 0.35
@@ -94,6 +94,13 @@ def test_reproduce_all_script():
     assert nlc["me_wins_vs_smm_edist_of_10"] == 10
     assert nlc["ln_neural_mix_occ_kl"] < 0.0013 and nlc["ln_neural_mix_e_dist"] < 0.070
     assert nlc["ln_neural_mix_duv_logm_signs"] == 10 and nlc["ln_wins_vs_smm_edist_of_10"] == 10
+    ma = summary["headline_claims"]["methodological_audit_reruns"]
+    assert ma["hema_leakfree_comp_hsc_d7_kl"] < ma["hema_leakfree_comp_day1_d7_kl"] < ma["hema_leakfree_growth_d15_5start_d7_kl"]
+    assert abs(ma["hema_leakfree_growth_d15_5start_d7_kl"] - ma["hema_leakfree_growth_cold_5start_d7_kl"]) < 0.001
+    assert ma["multiscale_aldous_shepp_satisfied"] is True and ma["multiscale_full_k_eff_max"] <= 8.0
+    assert ma["multiscale_plain_trunc_mom_ok15"] == 0 and ma["multiscale_possens_total_shape_pct"] < 5.0
+    assert ma["influenza_drn_d9to14_kl"] < ma["influenza_best_neural_causal_d9to14_kl"]
+    assert ma["influenza_drn_d9to14_kl"] < ma["influenza_best_neural_fixed_d9to14_kl"]
 
 
 def test_submission_figures_and_tables_inventory(tmp_path):

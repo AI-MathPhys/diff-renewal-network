@@ -2,7 +2,7 @@
 
 This document maps every theoretical claim (**Theorems 1–7, Propositions 1–5, Corollary 1**), publication figure, and LaTeX benchmark table (**27 `.tex` tables**) to its executable script under `experiments/` and its SHA-256-verified archive under `results/archived/`.
 
-All 58 archived JSON checksums are recorded in [`results/manifest.json`](results/manifest.json) and verified automatically by:
+All 61 archived JSON checksums are recorded in [`results/manifest.json`](results/manifest.json) and verified automatically by:
 
 ```bash
 python -m experiments.run_suite --group reproduce   # <3 s
@@ -44,7 +44,7 @@ python -m experiments.run_suite --group verify
 
 ## 2. Publication Figures (`figures/`) & LaTeX Tables (`output/tables/`)
 
-`figures/` contains the exact **14 publication vector PDFs** included in the compiled manuscript (4 main figures + 10 supplementary figures, plus `Figure_1_DRN_vector.png` for the README). To reproduce all **14 figures** (into `output/figures/`) and all **27 LaTeX tables** (into `output/tables/`, verified byte-for-byte against the manuscript tables) directly from `diff_renewal` and the 58 archived JSONs:
+`figures/` contains the exact **14 publication vector PDFs** included in the compiled manuscript (4 main figures + 10 supplementary figures, plus `Figure_1_DRN_vector.png` for the README). To reproduce all **14 figures** (into `output/figures/`) and all **27 LaTeX tables** (into `output/tables/`, verified byte-for-byte against the manuscript tables) directly from `diff_renewal` and the archived JSONs:
 
 ```bash
 python -m experiments.run_suite --group figures
@@ -78,7 +78,7 @@ python -m experiments.run_suite --group figures
 | `theory` | `theory/run_talbot_and_ssm_pruning.py` | `r10_theory_talbot_and_ssm_pruning.json` |
 | `theory` | `theory/run_ssm_adaptation_benchmark.py` | `nmi_ssm_trained_adaptation.json` |
 | `compression` | `compression/run_positive_sensitivity.py` | `positive_sensitivity_summary.json` |
-| `compression` | `compression/run_possens_multiscale_benchmark.py` | `nmi_possens_multiscale_compression.json` |
+| `compression` | `compression/run_possens_multiscale_benchmark.py` | `nmi_possens_multiscale_compression.json`, `nmi_possens_multiscale_moment_audit.json` |
 | `scaling` | `scaling/run_graph_scaling.py` | `graph_scaling_summary.json` |
 | `scaling` | `scaling/run_sparse_large_graph.py` | `sparse_large_graph_scaling.json` |
 | `scaling` | `scaling/run_sparse_e2e_memory.py` | `sparse_e2e_and_memory.json` |
@@ -93,7 +93,7 @@ python -m experiments.run_suite --group figures
 | `biology` | `biology/run_ecoli_mechanism_validation.py` | `nmi_ecoli_mechanism_validation.json` |
 | `biology` | `biology/run_ecoli_protocol_audit.py` | `nmi_ecoli_protocol_audit.json` |
 | `biology` | `biology/run_ecoli_info_matched_audit.py` | `nmi_ecoli_info_matched_audit.json` |
-| `biology` | `biology/run_bio_uncertainty_and_proliferation.py` | `nmi_bio_uncertainty_and_proliferation.json` |
+| `biology` | `biology/run_bio_uncertainty_and_proliferation.py` | `nmi_bio_uncertainty_and_proliferation.json`, `nmi_hematopoiesis_leakfree_audit.json` |
 | `biology` | `biology/run_influenza_uq_audit.py` | `nmi_influenza_uq_audit.json` |
 | `biology` | `biology/run_hematopoiesis.py` | `hematopoiesis_branching_summary.json` |
 | `biology` | `biology/run_hematopoiesis_donor_extrap.py` | `hematopoiesis_donor_extrap.json` |
@@ -101,6 +101,7 @@ python -m experiments.run_suite --group figures
 | `biology` | `biology/run_sleep_edge_memory.py` | `edge_memory_sleep_summary.json` |
 | `biology` | `biology/run_sleep_extended.py` | `sleep_extended_baselines.json` |
 | `biology` | `biology/run_influenza_mean_field.py` | `mean_field_epidemic_summary.json` |
+| `biology` | `biology/run_influenza_nonretro_control.py` | `nmi_influenza_nonretro_control.json` |
 | `biology` | `biology/run_bio_influenza_suite.py` | `bio_influenza_r5_complete.json` |
 | `systems` | `systems/run_helpdesk.py` | `helpdesk_systems_summary.json` |
 | `systems` | `systems/run_helpdesk_extended.py` | `helpdesk_extended_baselines.json` |
@@ -133,10 +134,10 @@ pytest -q
 | `tests/test_reduction_and_theory.py` | Symmetry reduction, two-sided Laplace interpolation, and resolvent diagnostics |
 | `tests/test_traits_and_design.py` | Custom-JVP shape matching, trait regressions, and convex A-optimal Fisher allocation |
 | `tests/test_fetch_data.py` | Offline license-gate, registry completeness, 16-panel DeFi manifest, and CLI tests for `experiments/fetch_data.py` |
-| `tests/test_paper_reproducibility.py` | End-to-end execution of `experiments/reproduce_all.py` (57 SHA-256 archives), exact 26-table regeneration parity, 13-figure inventory, and self-contained script audit |
+| `tests/test_paper_reproducibility.py` | End-to-end execution of `experiments/reproduce_all.py` (61 SHA-256 archives), exact 27-table regeneration parity, 14-figure inventory, and self-contained script audit |
 
 ---
 
 ## 5. LaTeX Tables (`output/tables/`)
 
-All 26 `.tex` tables (`tab1`–`tab4`, `tab_a1`–`tab_a18`, and `tab_supp_cfse_divisions.tex`, `tab_supp_financial_head_metrics.tex`, `tab_supp_multiscale_forward.tex`, `tab_supp_persistence.tex`) are snapshotted in `output/tables/`.
+All 27 `.tex` tables (`tab1`–`tab4`, `tab_a1`–`tab_a19`, and `tab_supp_cfse_divisions.tex`, `tab_supp_financial_head_metrics.tex`, `tab_supp_multiscale_forward.tex`, `tab_supp_persistence.tex`) are snapshotted in `output/tables/`.
