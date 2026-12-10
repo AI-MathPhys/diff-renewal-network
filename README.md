@@ -1,6 +1,6 @@
 # Differentiable Renewal Networks
 [![PyPI](https://img.shields.io/pypi/v/diff-renewal-network.svg)](https://pypi.org/project/diff-renewal-network/)
-[![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24989441.svg)](https://doi.org/10.5281/zenodo.24989441)
+[![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25034852.svg)](https://doi.org/10.5281/zenodo.25034852)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/pyproject.toml)
 [![JAX + Diffrax](https://img.shields.io/badge/backend-JAX%20%2F%20Diffrax-orange.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/pyproject.toml)
@@ -18,7 +18,7 @@ Many biological, physical, and socio-technical systems are fundamentally **non-M
 
 > **Accompanying Paper &amp; Reproducibility Package**  
 > **Differentiable renewal networks for learning interpretable non-Markovian dynamics** — Aurélien Pélissier  
-> [Manuscript PDF (86 pp.)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf) · [Zenodo Archive (`10.5281/zenodo.24989441`)](https://doi.org/10.5281/zenodo.24989441) · [Reproducibility Map](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) · [Dataset Licenses](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)  
+> [Manuscript PDF (79 pp.)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf) · [Zenodo Archive (`10.5281/zenodo.25034852`)](https://doi.org/10.5281/zenodo.25034852) · [Reproducibility Map](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) · [Dataset Licenses](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)  
 > Alongside the `diff_renewal` library, this repository includes the complete self-contained experimental suite (`experiments/`, 48 scripts), 61 SHA-256-verified result archives (`results/`), all 14 submission figures (`figures/`), and 27 LaTeX tables (`output/tables/`).
 
 ---
@@ -32,7 +32,7 @@ Many biological, physical, and socio-technical systems are fundamentally **non-M
   - Matrix-free `SparseDRN` scaling exact reverse-mode Diffrax gradients to *V* = 1,024 states (4,096 learnable parameters, `~0.45 s/grad` CPU, `<1 MB` operator storage).
   - `Talbot-DRN` and `Frailty-DRN` inverting the observable-space Laplace resolvent along a Weideman–Trefethen contour—independent of stage count and timescale stiffness (`38.4 ms/grad` median benchmark on *V* = 98 MOOC vs. `789.5 ms` dense `expm`).
   - Nonlinear occupancy-dependent `MeanFieldDRN` and incoming-edge lifted `EdgeMemoryHyperDRN` (`semi_markov.py`).
-- **Sensitivity-aware positive compression (`reduction.py`):** Minimal predictive realizations (including balanced truncation near pole–zero cancellation and modal pruning in diagonal S4D blocks) can preserve forward trajectories (`O(δ)`) while distorting gradients (`Ω(1)`), and signed reductions can yield negative early-time probabilities. **Pos-Sens** and **Hyper-Pos-Sens** calibrate compact, strictly Metzler positive Coxian clocks against both survival curves and parameter derivatives (`0/400` negativity violations; `6.3×` lower shape-Jacobian defect than signed interpolation at ε = 0.25).
+- **Sensitivity-aware positive compression (`reduction.py`):** Minimal predictive realizations (including balanced truncation near pole–zero cancellation and modal pruning in diagonal S4D blocks) can preserve forward trajectories (`O(δ)`) while distorting gradients (`Ω(1)`), and signed reductions can yield negative early-time probabilities. **Pos-Sens** and **Hyper-Pos-Sens** calibrate compact, strictly Metzler positive Coxian clocks against forward laws and parameter derivatives—either at the network level on the three-state cycle (`Cyclic Pos-Sens 33`) or locally and topology-independently on isolated survival curves (`Universal Pos-Sens` and `Hyper-Pos-Sens`)—preserving zero negativity violations (`0/400` cyclic; `0/30` multiscale) and recovering multiscale waiting-time moments (`2.2%` mean, `4.5%` shape).
 - **Conditional neural clocks &amp; age conditioning (`neural_clock.py`, `traits.py`):** Learn distribution-valued maps *g*<sub>ψ</sub>: (*i*, *c*) ↦ *f*<sub>ψ</sub>(τ | *i*, *c*) capturing nonlinear multivariate contextual interactions from snapshots alone (`35%` / `29%` lower normalized *W*<sub>1</sub> waiting-time error than a parameter-matched neural semi-Markov model on withheld contexts across mixed-Erlang and out-of-family lognormal-mixture truth; `10/10` seeds recovering all off-grid interaction signs), with exact analytical survivor conditioning `Pr(τ > a + t | τ > a) = S(a + t) / S(a)` for zero-shot aged-cohort forecasts and mid-visit interventions.
 - **Snapshot inference &amp; Fisher experimental design (`api.py`, `design.py`, `observations.py`):** L-BFGS-B multinomial maximum-likelihood fitting from aggregate population counts and convex scenario-robust A-optimal Fisher observation allocation across preparations and sampling times.
 
@@ -301,7 +301,7 @@ diff-renewal-network/
   title   = {Differentiable renewal networks for learning interpretable non-Markovian dynamics},
   author  = {P{\'e}lissier, Aur{\'e}lien},
   year    = {2026},
-  doi     = {10.5281/zenodo.24989441},
+  doi     = {10.5281/zenodo.25034852},
   url     = {https://github.com/AI-MathPhys/diff-renewal-network}
 }
 ```

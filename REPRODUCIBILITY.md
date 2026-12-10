@@ -53,7 +53,7 @@ python -m experiments.run_suite --group figures
 | Manuscript Figure | File (`figures/...`) | Primary Source Archives (`results/archived/`) |
 | :--- | :--- | :--- |
 | **Figure 1** | `Figure_1_DRN_vector.pdf` | Analytical & live `diff_renewal` clock, age-conditioning, and intervention curves |
-| **Figure 2** | `Figure_2_DRN_sensitivity_compression.pdf` | `r7_theory_bt_separation.json`, `r10_theory_talbot_and_ssm_pruning.json`, `sensitivity_evidence.json`, `positive_sensitivity_summary.json`, `nmi_possens_multiscale_compression.json`, `nmi_ssm_trained_adaptation.json` |
+| **Figure 2** | `Figure_2_DRN_sensitivity_compression.pdf` | `r7_theory_bt_separation.json`, `r10_theory_talbot_and_ssm_pruning.json`, `sensitivity_evidence.json`, `positive_sensitivity_summary.json`, `nmi_possens_multiscale_compression.json`, `nmi_possens_multiscale_moment_audit.json`, `nmi_ssm_trained_adaptation.json` |
 | **Figure 3** | `Figure_3_DRN_inference_transfer.pdf` | `stem_cells_pilot.json`, `trainable_ph_stem_cells.json`, `fisher_full_cohort_analysis.json`, `fisher_fitted_clocks_60datasets.json`, `neural_memory_summary.json`, `modern_neural_baselines.json`, `r7_mamba_thp_baselines.json`, `nmi_neural_semi_markov_baselines.json`, `nmi_effective_age_smm.json`, `nmi_nonlinear_contextual_clocks.json` |
 | **Figure 4** | `Figure_4_DRN_real_world_mechanisms.pdf` | `nmi_ecoli_info_matched_audit.json`, `nmi_ecoli_protocol_audit.json`, `nmi_ecoli_mechanism_validation.json`, `nmi_bio_uncertainty_and_proliferation.json`, `nmi_influenza_uq_audit.json`, `real_visit_memory.json`, `r8_temporal_networks_upgraded.json`, `helpdesk_systems_summary.json`, `helpdesk_r5_complete.json` |
 | **Supplementary Fig. S1** | `FigS1_computational_scalability.pdf` | `graph_scaling_summary.json`, `sparse_large_graph_scaling.json`, `sparse_e2e_and_memory.json`, `sparse_r5_converged.json`, `r10_theory_talbot_and_ssm_pruning.json` |
@@ -63,8 +63,8 @@ python -m experiments.run_suite --group figures
 | **Supplementary Fig. S5** | `FigS10_nonlinear_contextual_clocks.pdf` | `nmi_nonlinear_contextual_clocks.json` |
 | **Supplementary Fig. S6** | `FigS5_neural_clock_robustness.pdf` | `nmi_effective_age_smm.json`, `nmi_volterra_convergence.json`, `nmi_neural_semi_markov_baselines.json`, `neural_memory_pulse.json`, `renewal_transfer_summary.json` |
 | **Supplementary Fig. S7** | `FigS6_bacterial_validation.pdf` | `nmi_ecoli_info_matched_audit.json`, `nmi_ecoli_protocol_audit.json`, `nmi_ecoli_mechanism_validation.json` |
-| **Supplementary Fig. S8** | `FigS7_hematopoiesis.pdf` | `hematopoiesis_branching_summary.json`, `hematopoiesis_donor_extrap.json`, `nmi_bio_uncertainty_and_proliferation.json` |
-| **Supplementary Fig. S9** | `FigS8_epidemic_identifiability.pdf` | `mean_field_epidemic_summary.json`, `nmi_influenza_uq_audit.json`, `bio_influenza_r5_complete.json` |
+| **Supplementary Fig. S8** | `FigS7_hematopoiesis.pdf` | `hematopoiesis_branching_summary.json`, `hematopoiesis_donor_extrap.json`, `nmi_bio_uncertainty_and_proliferation.json`, `nmi_hematopoiesis_leakfree_audit.json` |
+| **Supplementary Fig. S9** | `FigS8_epidemic_identifiability.pdf` | `mean_field_epidemic_summary.json`, `nmi_influenza_uq_audit.json`, `nmi_influenza_nonretro_control.json`, `bio_influenza_r5_complete.json` |
 | **Supplementary Fig. S10** | `FigS9_temporal_generalization.pdf` | `r8_temporal_networks_upgraded.json`, `r10_zeroshot_warmstart_and_bootstraps.json`, `r8_defi_upgraded.json`, `r10_defi_mamba_clock.json`, `helpdesk_r5_complete.json` |
 
 ---
@@ -140,4 +140,4 @@ pytest -q
 
 ## 5. LaTeX Tables (`output/tables/`)
 
-All 27 `.tex` tables (`tab1`–`tab4`, `tab_a1`–`tab_a19`, and `tab_supp_cfse_divisions.tex`, `tab_supp_financial_head_metrics.tex`, `tab_supp_multiscale_forward.tex`, `tab_supp_persistence.tex`) are snapshotted in `output/tables/`.
+All 27 generated `.tex` tables (`tab1`–`tab4`, `tab_a1`–`tab_a19`, and `tab_supp_cfse_divisions.tex`, `tab_supp_financial_head_metrics.tex`, `tab_supp_multiscale_forward.tex`, `tab_supp_persistence.tex`) are snapshotted in `output/tables/` (23 are `\input{}` directly in the finalized manuscript, while the finalized multiscale-moment, leak-free hematopoiesis forecast, chronological-CV influenza, and cross-domain summary tables are typeset inline in `main.tex` from the 61 SHA-256-verified archives).
