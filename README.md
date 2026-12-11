@@ -1,6 +1,7 @@
 # Differentiable Renewal Networks
+[![arXiv](https://img.shields.io/badge/arXiv-2612.16195-b31b1b.svg)](https://arxiv.org/abs/2612.16195)
 [![PyPI](https://img.shields.io/pypi/v/diff-renewal-network.svg)](https://pypi.org/project/diff-renewal-network/)
-[![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25034852.svg)](https://doi.org/10.5281/zenodo.25034852)
+[![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25106269.svg)](https://doi.org/10.5281/zenodo.25106269)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/pyproject.toml)
 [![JAX + Diffrax](https://img.shields.io/badge/backend-JAX%20%2F%20Diffrax-orange.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/pyproject.toml)
@@ -18,7 +19,7 @@ Many biological, physical, and socio-technical systems are fundamentally **non-M
 
 > **Accompanying Paper &amp; Reproducibility Package**  
 > **Differentiable renewal networks for learning interpretable non-Markovian dynamics** — Aurélien Pélissier  
-> [Manuscript PDF (74 pp.)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf) · [Zenodo Archive (`10.5281/zenodo.25034852`)](https://doi.org/10.5281/zenodo.25034852) · [Reproducibility Map](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) · [Dataset Licenses](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)  
+> [arXiv:2612.16195](https://arxiv.org/abs/2612.16195) · [Manuscript PDF (74 pp.)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf) · [Zenodo Archive (`10.5281/zenodo.25106269`)](https://doi.org/10.5281/zenodo.25106269) · [Reproducibility Map](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) · [Dataset Licenses](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)  
 > Alongside the `diff_renewal` library, this repository includes the complete self-contained experimental suite (`experiments/`, 48 scripts), 61 SHA-256-verified result archives (`results/`), all 14 submission figures (`figures/`), and 27 LaTeX tables (`output/tables/`).
 
 ---
@@ -302,17 +303,20 @@ diff-renewal-network/
 
 ## Citation
 
+If you use this software or reproduce results from the paper, please cite the arXiv preprint (and the Zenodo archive for bundled empirical datasets and reproducibility artifacts):
+
 ```bibtex
 @article{pelissier2026drn,
-  title   = {Differentiable renewal networks for learning interpretable non-Markovian dynamics},
-  author  = {P{\'e}lissier, Aur{\'e}lien},
-  year    = {2026},
-  doi     = {10.5281/zenodo.25034852},
-  url     = {https://github.com/AI-MathPhys/diff-renewal-network}
+  title         = {Differentiable renewal networks for learning interpretable non-Markovian dynamics},
+  author        = {P{\'e}lissier, Aur{\'e}lien},
+  year          = {2026},
+  eprint        = {2612.16195},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2612.16195}
 }
 ```
 
-Machine-readable citation metadata is provided in [`CITATION.cff`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/CITATION.cff).
+Archival code, result summaries, and multi-license empirical datasets: [10.5281/zenodo.25106269](https://doi.org/10.5281/zenodo.25106269) (concept DOI always resolving to the latest version: [10.5281/zenodo.24872995](https://doi.org/10.5281/zenodo.24872995)). Machine-readable citation metadata is provided in [`CITATION.cff`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/CITATION.cff).
 
 ## License
 
