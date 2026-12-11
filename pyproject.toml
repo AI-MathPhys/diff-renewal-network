@@ -77,7 +77,7 @@ Homepage = "https://github.com/AI-MathPhys/diff-renewal-network"
 Repository = "https://github.com/AI-MathPhys/diff-renewal-network"
 Issues = "https://github.com/AI-MathPhys/diff-renewal-network/issues"
 Paper = "https://arxiv.org/abs/2612.16195"
-Archive = "https://doi.org/10.5281/zenodo.25106269"
+Archive = "https://doi.org/10.5281/zenodo.25106548"
 Reproducibility = "https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md"
 
 [tool.setuptools.dynamic]

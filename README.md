@@ -1,7 +1,7 @@
 # Differentiable Renewal Networks
 [![arXiv](https://img.shields.io/badge/arXiv-2612.16195-b31b1b.svg)](https://arxiv.org/abs/2612.16195)
 [![PyPI](https://img.shields.io/pypi/v/diff-renewal-network.svg)](https://pypi.org/project/diff-renewal-network/)
-[![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25106269.svg)](https://doi.org/10.5281/zenodo.25106269)
+[![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25106548.svg)](https://doi.org/10.5281/zenodo.25106548)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/pyproject.toml)
 [![JAX + Diffrax](https://img.shields.io/badge/backend-JAX%20%2F%20Diffrax-orange.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/pyproject.toml)
@@ -19,7 +19,7 @@ Many biological, physical, and socio-technical systems are fundamentally **non-M
 
 > **Accompanying Paper &amp; Reproducibility Package**  
 > **Differentiable renewal networks for learning interpretable non-Markovian dynamics** — Aurélien Pélissier  
-> [arXiv:2612.16195](https://arxiv.org/abs/2612.16195) · [Manuscript PDF (74 pp.)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf) · [Zenodo Archive (`10.5281/zenodo.25106269`)](https://doi.org/10.5281/zenodo.25106269) · [Reproducibility Map](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) · [Dataset Licenses](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)  
+> [arXiv:2612.16195](https://arxiv.org/abs/2612.16195) · [Manuscript PDF (74 pp.)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf) · [Zenodo Archive (`10.5281/zenodo.25106548`)](https://doi.org/10.5281/zenodo.25106548) · [Reproducibility Map](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) · [Dataset Licenses](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)  
 > Alongside the `diff_renewal` library, this repository includes the complete self-contained experimental suite (`experiments/`, 48 scripts), 61 SHA-256-verified result archives (`results/`), all 14 submission figures (`figures/`), and 27 LaTeX tables (`output/tables/`).
 
 ---
@@ -196,7 +196,7 @@ Runnable scripts in [`examples/`](https://github.com/AI-MathPhys/diff-renewal-ne
 
 All 48 scripts in [`experiments/`](https://github.com/AI-MathPhys/diff-renewal-network/tree/main/experiments) build directly on `diff_renewal` (with zero external repository dependencies) and are coordinated by `experiments/run_suite.py`. See [`REPRODUCIBILITY.md`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) for the full mapping from every theorem, figure (14 PDFs), and table (27 `.tex` tables) to its script and SHA-256 archive. Exact pinned package versions are provided in [`requirements-lock.txt`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/requirements-lock.txt).
 
-> **Archive verification vs. full raw-data re-execution:** Step 1 (`--group reproduce`, `--group verify`, `--group figures`) checks the SHA-256 integrity of all 61 archived benchmark summaries, executes deterministic live core replays and symbolic/float64 theorem checks, and regenerates all 14 submission figures and 27 LaTeX tables offline without downloading third-party data. Re-running every empirical benchmark from raw observations requires Step 2 (`fetch_data.py`) followed by Step 3 (domain experiment groups).
+> **Archive verification vs. raw-data re-execution & figure artwork:** Step 1 (`--group reproduce`, `--group verify`, `--group figures`) checks the SHA-256 integrity of all 61 archived benchmark summaries, executes deterministic live core replays and symbolic/float64 theorem checks, regenerates all 27 LaTeX tables byte-for-byte (`output/tables/`), and regenerates the scientific plots for all 14 manuscript figures (`output/figures/`) directly from `diff_renewal` and `results/archived/*.json` (final publication vector artwork combining those same numerical plots with bespoke vector schematics is archived in `figures/`). Re-running every empirical benchmark from raw observations requires Step 2 (`fetch_data.py`) followed by Step 3 (domain experiment groups).
 
 ### Step 1 — Verify Archived Claims, Proofs, Figures &amp; Unit Tests (Offline)
 

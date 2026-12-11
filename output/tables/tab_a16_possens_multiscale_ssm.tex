@@ -1,14 +1,14 @@
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
 \multicolumn{8}{@{}l}{\emph{Panel A: Multiscale two-rate Hyper-Erlang network ($D{=}63{\to}27$, ratio $12\times$, 30 paired datasets, 9,990 cells)}} \\
-\textbf{Model} & \textbf{Dim} & \textbf{Mean (\%)} & \textbf{Shape (\%)} & \textbf{Wt.\ $\alpha$ (\%)} & \textbf{KL (nats)} & \textbf{Hits / Neg.} & \textbf{Time (ms)} \\
+\textbf{Model} & \textbf{Dim} & \textbf{Slow mean (\%)} & \textbf{Coord.\ $c$ (\%)} & \textbf{Wt.\ $\alpha$ (\%)} & \textbf{KL (nats)} & \textbf{Hits / Neg.} & \textbf{Time (ms)} \\
 \midrule
-Full Hyper-Erlang & 63 & 3.1 & 13.5 & 4.7 & 0.00028 & 21/30\ /\ 0/30 & 1494.9 \\
-\textbf{Hyper-Pos-Sens} & 27 & 3.8 & 13.9 & 5.5 & 0.00030 & 16/30\ /\ 0/30 & 200.3 \\
-Hyper-Pos-Fwd & 27 & 3.3 & 14.4 & 4.6 & 0.00027 & 21/30\ /\ 0/30 & 202.6 \\
-Balanced truncation & 27 & 4.1 & 16.6 & 4.7 & 0.00041 & 12/30\ /\ 18/30 & 236.0 \\
-Plain-ME truncation & 27 & 103.6 & 58.9 & 90.8 & 0.00543 & 0/30\ /\ 0/30 & 305.3 \\
-Plain-ME moment-match & 27 & 25.2 & 21.3 & 37.8 & 0.02240 & 0/30\ /\ 0/30 & 504.4 \\
+Full Hyper-Erlang & 63 & 3.1 & 13.5 & 4.7 & 0.00028 & 21/30\ /\ 0/30 & 1307.5 \\
+\textbf{Hyper-Pos-Sens} & 27 & 3.8 & 14.1 & 5.3 & 0.00030 & 17/30\ /\ 0/30 & 174.8 \\
+Hyper-Pos-Fwd & 27 & 3.3 & 14.4 & 4.6 & 0.00027 & 21/30\ /\ 0/30 & 176.8 \\
+Balanced truncation & 27 & 4.1 & 16.6 & 4.7 & 0.00041 & 12/30\ /\ 18/30 & 211.3 \\
+Plain-ME truncation & 27 & 103.6 & 58.9 & 90.8 & 0.00543 & 0/30\ /\ 0/30 & 289.1 \\
+Plain-ME moment-match & 27 & 25.2 & 22.5 & 37.6 & 0.02240 & 0/30\ /\ 0/30 & 434.8 \\
 \midrule
 \multicolumn{8}{@{}l}{\emph{Panel B: Trained 24-mode (48-real-state, 4-ch) S4D SSM pruning \& Regime-B adaptation (10 seeds, median MSE)}} \\
 \textbf{Pruning rule} & \textbf{$r{=}6$ B-MSE} & \textbf{$r{=}8$ B-MSE} & \textbf{$r{=}12$ $\Delta_A$} & \textbf{$r{=}12$ B-MSE} & \textbf{$r{=}16$ B-MSE} & \textbf{PEFT $r{=}10$} & \textbf{Uses B probe?} \\

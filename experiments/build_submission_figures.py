@@ -469,15 +469,21 @@ def build_fig2_sensitivity(out_dir: Path) -> None:
     ax_e.set_yticks(y_e)
     ax_e.set_yticklabels([lbl for _, lbl, _ in m_rows], fontsize=7.2)
     ax_e.set_xlabel("Mapped slow-clock moment-shape error (%)")
-    ax_e.set_xlim(0.0, 102.0)
-    ax_e.set_ylim(-0.6, len(m_rows) + 0.15)
+    ax_e.set_xlim(0.0, 104.0)
+    ax_e.set_ylim(-0.75, len(m_rows) + 0.15)
     ax_e.set_title("e  Recovery of multiscale timing mechanisms (30 datasets)", loc="left", fontweight="bold", fontsize=8.4)
     ax_e.text(65.5, len(m_rows) - 0.25, "Map. | Tot.m | Tot.k | Neg", fontsize=6.2, fontweight="bold", color=PAL["slate"])
+    realized_valid = {"full_63", "hyper_pos_sens_27", "hyper_pos_fwd_27"}
     for yi, (mk, _, _), mv in zip(y_e, m_rows, mapped_vals):
-        tm = 100.0 * rs[mk]["rel_total_mean_rms"]["median"]
-        tk = 100.0 * rs[mk]["rel_total_moment_shape_rms"]["median"]
         ng = int(rs[mk]["early_negativity_count"])
-        ax_e.text(65.5, yi, f"{mv:4.1f}% | {tm:3.1f}% | {tk:4.1f}% | {ng}/30", va="center", fontsize=6.3, color=PAL["coral"] if ng > 0 else PAL["ink"])
+        if mk in realized_valid:
+            tm_s = f"{100.0 * rs[mk]['rel_total_mean_rms']['median']:3.1f}%"
+            tk_s = f"{100.0 * rs[mk]['rel_total_moment_shape_rms']['median']:4.1f}%"
+        else:
+            tm_s = "  — "
+            tk_s = "  —  "
+        ax_e.text(65.5, yi, f"{mv:4.1f}% | {tm_s} | {tk_s} | {ng}/30", va="center", fontsize=6.3, color=PAL["coral"] if ng > 0 else PAL["ink"])
+    ax_e.text(65.5, -0.68, "—: realized-law moments not reported.", fontsize=5.6, color=PAL["slate"])
 
     # ---- Row 3: Panels f & g ----
     gs_r3 = gridspec.GridSpecFromSubplotSpec(1, 2, subplot_spec=gs_root[2], width_ratios=[0.95, 1.55], wspace=0.28)
@@ -2253,7 +2259,7 @@ def build_nmi_and_supp_tables(out_dir: Path) -> None:
     write_table(out_dir, "tab_a15_neural_smm.tex", "\n".join(lines))
 
     # 3. tab_a16_possens_multiscale_ssm.tex
-    ms = load_json("nmi_possens_multiscale_compression.json")
+    ms = load_json("nmi_possens_multiscale_moment_audit.json")
     ssm = load_json("nmi_ssm_trained_adaptation.json")
     rs = ms["recovery_summary"]
     fb = ssm["full_finetune_by_budget"]
@@ -2262,7 +2268,7 @@ def build_nmi_and_supp_tables(out_dir: Path) -> None:
         r"\begin{tabular}{@{}lccccccc@{}}",
         r"\toprule",
         r"\multicolumn{8}{@{}l}{\emph{Panel A: Multiscale two-rate Hyper-Erlang network ($D{=}63{\to}27$, ratio $12\times$, 30 paired datasets, 9,990 cells)}} \\",
-        r"\textbf{Model} & \textbf{Dim} & \textbf{Mean (\%)} & \textbf{Shape (\%)} & \textbf{Wt.\ $\alpha$ (\%)} & \textbf{KL (nats)} & \textbf{Hits / Neg.} & \textbf{Time (ms)} \\",
+        r"\textbf{Model} & \textbf{Dim} & \textbf{Slow mean (\%)} & \textbf{Coord.\ $c$ (\%)} & \textbf{Wt.\ $\alpha$ (\%)} & \textbf{KL (nats)} & \textbf{Hits / Neg.} & \textbf{Time (ms)} \\",
         r"\midrule",
     ]
     for mk, lbl in [
@@ -2501,7 +2507,7 @@ def build_nmi_and_supp_tables(out_dir: Path) -> None:
     lines = [
         r"\begin{tabular}{rrrrrr}",
         r"\toprule",
-        r"Fast/slow ratio & Hyper-Pos-Sens & Hyper-Pos-Fwd & Plain trunc. & Moment match & BT \\",
+        r"Slow/fast mean ratio & Hyper-Pos-Sens & Hyper-Pos-Fwd & Plain trunc. & Moment match & BT \\",
         r"\midrule",
     ]
     for row in ms["stiffness_sweep"]:

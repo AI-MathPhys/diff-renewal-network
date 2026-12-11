@@ -155,6 +155,33 @@ def test_submission_figures_and_tables_inventory(tmp_path):
         assert ref_p.is_file()
         assert gen_p.read_text(encoding="utf-8") == ref_p.read_text(encoding="utf-8"), f"Mismatch in {gen_p.name}"
 
+    # Verify multiscale tables use the canonical moment-audit archive (not the superseded timing run)
+    t16 = (ROOT / "output" / "tables" / "tab_a16_possens_multiscale_ssm.tex").read_text(encoding="utf-8")
+    assert "1307.5" in t16 and "174.8" in t16 and "14.1" in t16 and "17/30" in t16
+    assert "1494.9" not in t16 and "200.3" not in t16
+    t_fwd = (ROOT / "output" / "tables" / "tab_supp_multiscale_forward.tex").read_text(encoding="utf-8")
+    assert "Slow/fast mean ratio" in t_fwd and "0.0218" in t_fwd and "0.0273" not in t_fwd
+
+    # Verify committed publication Figures 2 and 4 match canonical archive & terminology
+    try:
+        import pymupdf
+
+        f2_txt = pymupdf.open(ROOT / "figures" / "Figure_2_DRN_sensitivity_compression.pdf")[0].get_text()
+        assert "23–25% lower" in f2_txt and "7.5× faster fit" in f2_txt
+        assert "7.46" not in f2_txt and "≈2× lower" not in f2_txt
+        f4_txt = pymupdf.open(ROOT / "figures" / "Figure_4_DRN_real_world_mechanisms.pdf")[0].get_text()
+        assert "Convalescent" in f4_txt and "Confined" not in f4_txt
+    except ImportError:
+        pass
+
+    # Live smoke-test of figure regeneration (Figure 2 with exact 48-vs-33 Fréchet sensitivities)
+    from experiments.build_submission_figures import build_fig2_sensitivity
+
+    fig_out = tmp_path / "figures"
+    build_fig2_sensitivity(fig_out)
+    gen_fig2 = fig_out / "Figure_2_DRN_sensitivity_compression.pdf"
+    assert gen_fig2.is_file() and gen_fig2.stat().st_size > 20_000
+
 
 def test_experiments_self_contained_no_external_repo():
     """Ensure zero source, test, or experiment scripts rely on external repository paths."""
