@@ -19,8 +19,7 @@ Many biological, physical, and socio-technical systems are fundamentally **non-M
 
 > **Accompanying Paper &amp; Reproducibility Package**  
 > **Differentiable renewal networks for learning interpretable non-Markovian dynamics** — Aurélien Pélissier  
-> [arXiv:2612.16195](https://arxiv.org/abs/2612.16195) · [Manuscript PDF (74 pp.)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf) · [Zenodo Archive (`10.5281/zenodo.25106548`)](https://doi.org/10.5281/zenodo.25106548) · [Reproducibility Map](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) · [Dataset Licenses](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)  
-> Alongside the `diff_renewal` library, this repository includes the complete self-contained experimental suite (`experiments/`, 48 scripts), 61 SHA-256-verified result archives (`results/`), all 14 submission figures (`figures/`), and 27 LaTeX tables (`output/tables/`).
+> [arXiv:2612.16195](https://arxiv.org/abs/2612.16195) · [Zenodo Archive (`10.5281/zenodo.25106548`)](https://doi.org/10.5281/zenodo.25106548) · [Dataset Licenses](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)  
 
 ---
 
