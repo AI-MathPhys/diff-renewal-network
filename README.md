@@ -316,7 +316,7 @@ If you use this software or reproduce results from the paper, please cite the ar
 }
 ```
 
-Archival code, result summaries, and multi-license empirical datasets: [10.5281/zenodo.25106269](https://doi.org/10.5281/zenodo.25106269) (concept DOI always resolving to the latest version: [10.5281/zenodo.24872995](https://doi.org/10.5281/zenodo.24872995)). Machine-readable citation metadata is provided in [`CITATION.cff`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/CITATION.cff).
+Archival code, result summaries, and multi-license empirical datasets: [10.5281/zenodo.24872995](https://doi.org/10.5281/zenodo.24872995)
 
 ## License
 
