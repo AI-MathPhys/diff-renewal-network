@@ -28,9 +28,9 @@ Many biological, physical, and socio-technical systems are fundamentally **non-M
 **Differentiable Renewal Networks (DRNs)** represent non-exponential state residence times using phase-type (mixed-Erlang, Hyper-Erlang, and Coxian) stage expansions, turning semi-Markov network dynamics into end-to-end differentiable, strictly mass-conserving forward operators compatible with `jax.grad`, `jax.jacrev`, and `jax.jit`:
 
 - **Exact marked-race compilation (`race.py`):** Compiles *d* independent competing *K*-stage mixed-Erlang clocks without Cartesian blow-up (*K*<sup><i>d</i></sup> → 1 + *d*(*K* − 1), up to **1,074×** local state reduction) while preserving exact waiting-time laws and gradients, plus multi-rate Hyper-Erlang extensions for bursty dynamics.
-- **Scalable &amp; stiffness-free solvers (`sparse_network.py`, `laplace_solver.py`, `mean_field.py`):**
+- **Scalable &amp; stiffness-robust solvers (`sparse_network.py`, `laplace_solver.py`, `mean_field.py`):**
   - Matrix-free `SparseDRN` scaling exact reverse-mode Diffrax gradients to *V* = 1,024 states (4,096 learnable parameters, `~0.45 s/grad` CPU, `<1 MB` operator storage).
-  - `Talbot-DRN` and `Frailty-DRN` inverting the observable-space Laplace resolvent along a Weideman–Trefethen contour—independent of stage count and timescale stiffness (`38.4 ms/grad` median benchmark on *V* = 98 MOOC vs. `789.5 ms` dense `expm`).
+  - `Talbot-DRN` and `Frailty-DRN` inverting the observable-space Laplace resolvent along a Weideman–Trefethen contour—avoiding explicit resolution of fast latent stages and exhibiting stiffness-robust numerical performance in the tested networks, subject to spectral geometry, contour selection, and numerical conditioning (`38.4 ms/grad` median benchmark on *V* = 98 MOOC vs. `789.5 ms` dense `expm`).
   - Nonlinear occupancy-dependent `MeanFieldDRN` and incoming-edge lifted `EdgeMemoryHyperDRN` (`semi_markov.py`).
 - **Sensitivity-aware positive compression (`reduction.py`):** Minimal predictive realizations (including balanced truncation near pole–zero cancellation and modal pruning in diagonal S4D blocks) can preserve forward trajectories (`O(δ)`) while distorting gradients (`Ω(1)`), and signed reductions can yield negative early-time probabilities. **Pos-Sens** and **Hyper-Pos-Sens** calibrate compact, strictly Metzler positive Coxian clocks against forward laws and parameter derivatives—either at the network level on the three-state cycle (`Cyclic Pos-Sens 33`) or locally and topology-independently on isolated survival curves (`Universal Pos-Sens` and `Hyper-Pos-Sens`)—preserving zero negativity violations (`0/400` cyclic; `0/30` multiscale) and recovering multiscale waiting-time moments (`2.2%` mean, `4.5%` shape).
 - **Conditional neural clocks &amp; age conditioning (`neural_clock.py`, `traits.py`):** Learn distribution-valued maps *g*<sub>ψ</sub>: (*i*, *c*) ↦ *f*<sub>ψ</sub>(τ | *i*, *c*) capturing nonlinear multivariate contextual interactions from snapshots alone (`35%` / `29%` lower normalized *W*<sub>1</sub> waiting-time error than a parameter-matched neural semi-Markov model on withheld contexts across mixed-Erlang and out-of-family lognormal-mixture truth; `10/10` seeds recovering all off-grid interaction signs), with exact analytical survivor conditioning `Pr(τ > a + t | τ > a) = S(a + t) / S(a)` for zero-shot aged-cohort forecasts and mid-visit interventions.
@@ -66,6 +66,9 @@ git clone https://github.com/AI-MathPhys/diff-renewal-network.git
 cd diff-renewal-network
 python -m venv .venv && source .venv/bin/activate
 python -m pip install -e ".[all]"
+
+# Optional: pin the exact verified experimental environment used for paper reproduction
+python -m pip install -r requirements-lock.txt
 
 # Check installed versions and run the fast (<2 s) numerical self-test
 drn-info --check
@@ -129,7 +132,7 @@ comp = calibrate_clock_compressor(stages_red=8, stages_full=16, k_min=1.4, k_max
 stage_rates, entry = comp.clock(mean=2.0, shape=6.0)  # strictly positive Metzler Coxian chain
 ```
 
-### 3. Stiffness-Free Fresh &amp; Zero-Shot Aged Rollout (`TalbotRenewalNetwork`)
+### 3. Stiffness-Robust Fresh &amp; Zero-Shot Aged Rollout (`TalbotRenewalNetwork`)
 
 ```python
 import jax.numpy as jnp
@@ -190,15 +193,17 @@ Runnable scripts in [`examples/`](https://github.com/AI-MathPhys/diff-renewal-ne
 
 ## Reproducing Paper Results
 
-All 47 scripts in [`experiments/`](https://github.com/AI-MathPhys/diff-renewal-network/tree/main/experiments) build directly on `diff_renewal` (with zero external repository dependencies) and are coordinated by `experiments/run_suite.py`. See [`REPRODUCIBILITY.md`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) for the full mapping from every theorem, figure (14 PDFs), and table (27 `.tex` tables) to its script and SHA-256 archive.
+All 48 scripts in [`experiments/`](https://github.com/AI-MathPhys/diff-renewal-network/tree/main/experiments) build directly on `diff_renewal` (with zero external repository dependencies) and are coordinated by `experiments/run_suite.py`. See [`REPRODUCIBILITY.md`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md) for the full mapping from every theorem, figure (14 PDFs), and table (27 `.tex` tables) to its script and SHA-256 archive. Exact pinned package versions are provided in [`requirements-lock.txt`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/requirements-lock.txt).
 
-### Step 1 — Verify Archived Claims, Proofs &amp; Unit Tests (No Downloads Required)
+> **Archive verification vs. full raw-data re-execution:** Step 1 (`--group reproduce`, `--group verify`, `--group figures`) checks the SHA-256 integrity of all 61 archived benchmark summaries, executes deterministic live core replays and symbolic/float64 theorem checks, and regenerates all 14 submission figures and 27 LaTeX tables offline without downloading third-party data. Re-running every empirical benchmark from raw observations requires Step 2 (`fetch_data.py`) followed by Step 3 (domain experiment groups).
+
+### Step 1 — Verify Archived Claims, Proofs, Figures &amp; Unit Tests (Offline)
 
 ```bash
-# Fast (<3 s): verify all 58 SHA-256 archived JSONs + deterministic replays -> results/claim_ledger.json
+# Fast (<3 s): verify all 61 SHA-256 archived JSONs + deterministic core replays -> results/claim_ledger.json
 python -m experiments.run_suite --group reproduce
 
-# Symbolic (SymPy) + float64 proof suite (Theorems 1–7, Propositions 1–5, Corollary 1)
+# Symbolic (SymPy) + float64 numerical instance checks (Theorems 1–7, Propositions 1–5, Corollary 1)
 python -m experiments.run_suite --group verify
 
 # Reproduce all 14 manuscript figures (output/figures/) and 27 LaTeX tables (output/tables/)
@@ -263,7 +268,7 @@ Lower is better (`KL` in nats; DeFi binary event `NLL`). All values are verified
 | **DeFi Hybrid** (BSC→Base, &gt;60m) | NLL | **0.0570** (`2L-Mamba+M4`) | — | — | 0.0652 (`2L-Mamba Sigmoid`) | — | **−0.0082 nats** |
 | **IT Helpdesk** (*V* = 5, 0-shot ≥7d) | KL | **0.0397** ± .004 | 0.0468 ± .003 | 0.1556 | 0.2428 (`LTC`) | 0.0522 (`LTC`) | **6.1×** |
 | **IT Helpdesk** (Chrono / Δ*t* = 14d) | KL | **0.1341** (0.0686) | 0.1896 (**0.0434**) | 0.3381 (0.1904) | 0.5807 (`Latent ODE`) / 0.2507 (`LTC`) | — | **4.3× / 5.8×** |
-| **1978 Influenza** (Days 9–14 extrap.) | KL | **0.0168** | — | 0.0573 | 0.0393 (`Neural-CME`) | — | **2.3×** |
+| **1978 Influenza** (Days 9–14 extrap., causal CV) | KL | **0.0168** | — | 0.0573 | 0.0440 (`Neural-CME`) | — | **2.6×** |
 | **Hematopoiesis** (Pooled / Donor D7) | KL | **0.0082** (0.1480) | 0.0102 (0.1506) | 0.0413 (0.1923) | 0.0362 (`LTC`) / **0.1434** (`Latent ODE`) | — | **4.4×** / 0.97× |
 | **Sleep-EDF** (*V* = 5, 0-shot ≥5m) | KL | **0.0622** ± .013 | 0.0875 ± .017 | 0.1111 | 0.0844 (`Neural-CME`) | 0.1115 (`Neural-CME`) | **1.36×** |
 | ***E. coli* Cycle** (*V* = 3, 0-shot) | KL | **0.0569** ± .003 | — | 0.3247 | 0.4106 (`S4D`) | — | **7.2×** |
@@ -278,13 +283,14 @@ Lower is better (`KL` in nats; DeFi binary event `NLL`). All values are verified
 ```text
 diff-renewal-network/
 ├── src/diff_renewal/       # Core JAX/Diffrax library (19 modules + py.typed)
-├── experiments/            # 47 scripts: self-contained benchmarks, fetch_data.py, verify_theory.py, run_suite.py
+├── experiments/            # 48 scripts: self-contained benchmarks, fetch_data.py, verify_theory.py, run_suite.py
 ├── examples/               # 4 runnable library quickstarts
 ├── tests/                  # Pytest unit, float64 gradient, API, fetcher & reproducibility suite (33 tests)
-├── results/                # manifest.json, claim_ledger.json, theory_verification.json & 58 archives
+├── results/                # manifest.json, claim_ledger.json, theory_verification.json & 61 archives
 ├── figures/                # 4 main (`Figure_1_DRN_vector.pdf`–`Figure_4_DRN_real_world_mechanisms.pdf`) + 10 supp. (`FigS1`–`FigS10`)
 ├── output/tables/          # 27 generated LaTeX benchmark tables (.tex)
-├── manuscript/             # Compiled 76-page manuscript PDF snapshot
+├── manuscript/             # Compiled 74-page manuscript PDF snapshot
+├── requirements-lock.txt   # Pinned experimental environment package versions
 ├── CITATION.cff            # Structured citation metadata
 ├── DATA_LICENSES.md        # Upstream dataset licenses, DOIs & terms of use
 ├── REPRODUCIBILITY.md      # Complete claim/figure/table-to-script-and-archive map

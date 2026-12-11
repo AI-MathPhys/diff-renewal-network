@@ -88,6 +88,15 @@
       41,
       89
     ],
+    "reg_grid_pilot_7": [
+      1e-06,
+      1e-05,
+      0.0001,
+      0.001,
+      0.01,
+      0.03,
+      0.1
+    ],
     "reg_grid_val_selected": [
       1e-06,
       1e-05,
@@ -115,6 +124,7 @@
         "context_latent_ode": 0.001
       }
     },
+    "reg_selection_note": "Per-(regime, model) L2 penalties selected strictly on the 25 validation contexts over the 7-value pilot grid reg_grid_pilot_7 and held fixed across all 10 seeds (neural_mean_shape_drn under lognormal_mixture selects the lower endpoint 1e-6).",
     "early_exit_tau": 0.5,
     "smm_dt_primary": 0.05
   },

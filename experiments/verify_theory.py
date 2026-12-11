@@ -1,22 +1,28 @@
-"""Independent symbolic and numerical verification of all theoretical results.
+"""Independent symbolic and numerical checks for the manuscript's theoretical results.
 
-Verifies:
+Distinguishes exact symbolic algebraic checks (SymPy) from finite-precision float64
+numerical instance checks (JAX / SciPy); numerical instance checks verify consistency
+on the tested systems rather than constituting formal computer-checked general proofs.
+
+Aligned with finalized manuscript numbering (Propositions 1-5, Theorems 1-7, Corollary 1):
 - Proposition 1: Exact mixed-Erlang marked-race compilation (degree, normalization,
   minimal order, and JAX/Diffrax compact vs. K**d tensor forward + gradient agreement).
 - Proposition 2: Exact Hyper-Erlang marked-race decomposition (CV > 1 burstiness).
-- Proposition 3: Single-visit indistinguishability with lag-l return covariance.
-- Proposition 4: Nonlinear MeanFieldDRN simplex invariance & mass conservation.
-- Proposition 5: Talbot-DRN stiffness-independent geometric forward/adjoint convergence
-  (10x to 1e5x) and exact pure Erlang-K spectral sector half-angle pi/2 - pi/(VK).
+- Proposition 3: Exact Laplace-Schur reduction and sector-dependent Talbot convergence
+  (10x to 1e5x stiffness tests + exact Erlang-K cycle eigenvalue phase identity
+  lambda_j = -2K sin(pi*j/(VK)) exp(i*(pi*j/(VK) - pi/2)), alpha_max = pi/2 - pi/(VK)).
+- Proposition 4: Single-visit indistinguishability with lag-l return covariance.
+- Proposition 5: Nonlinear MeanFieldDRN simplex invariance & mass conservation.
 - Theorems 1 & 2: Occupation dimension via balanced invisible fluxes and common
   survival-zero GCD formula (exact rational block-Hankel rank across topologies).
 - Theorem 3: Multiplicity-sharp sensitivity dimension (symbolic Laplace residues,
   double-root principal coefficients, 33-vs-48 separation on the three-node Erlang-16
   cycle, Fréchet vs. Duhamel defect integral, and Baur et al. two-sided interpolation).
-- Theorems 4 & 5: Positivity-preserving Fisher bias bound (Pos-Sens) and sharp
+- Theorem 4 & Corollary 1: Quantitative delta-near-cancellation & balanced-truncation
+  gradient distortion (O(delta) forward vs. Omega(1) sensitivity) and differentiable
+  diagonal S4D SSM modal pruning obstruction.
+- Theorems 5 & 6: Positivity-preserving Fisher bias bound (Pos-Sens) and sharp
   Aldous-Shepp Markov-positivity W2 cone lower bound.
-- Theorem 6 & Corollary 1: Near-cancellation sensitivity distortion for reduced models
-  and differentiable diagonal S4D SSM modal pruning (O(delta) forward vs Omega(1) grad).
 - Theorem 7: Constructive two-preparation exponential-snapshot Laplace inversion.
 """
 
@@ -308,7 +314,7 @@ def _verify_hyper_race_and_universal_pos_sens() -> dict:
 
 
 def _verify_positivity_and_fisher_bias_bound() -> dict:
-    """Verify Theorem 4: global Metzler simplex invariance of Pos-Sens 33 and Fisher-metric bias bound."""
+    """Numerical check for Theorem 5: global Metzler simplex invariance of Pos-Sens 33 and Fisher-metric bias bound."""
     pos_summary = json.loads(
         (ROOT / "results" / "archived" / "positive_sensitivity_summary.json").read_text(
             encoding="utf-8"
@@ -346,7 +352,7 @@ def _verify_positivity_and_fisher_bias_bound() -> dict:
     sp33_min_early = float(sp33_eval(th_het)[0][:2].min())
     assert sp33_min_early < 0.0
 
-    # Verify Theorem 4's orthogonal-projector Fisher-metric misspecification bound:
+    # Verify Theorem 5's orthogonal-projector Fisher-metric misspecification bound:
     # ||I_r^{1/2} (theta_r^* - theta_eps)||_2 <= ||D_p^{1/2} dp||_2 + eps * ||D_p^{1/2} dJ h||_2 + O(||dp||^2 + eps^2)
     full_eval = make_cycle_engine(reduced=False)
     pos_eval = make_positive_33_engine(psi_star)
@@ -415,15 +421,15 @@ def _verify_interpolatory_projection() -> dict:
 
 
 def _verify_multiplicity_sharpness_and_converse() -> dict:
-    """Verify:
-    1. Theorem 3 Sharpness: Repeated survival zero (m_zeta = 2) under shape/numerator
+    """Check:
+    1. Theorem 3 Sharpness (symbolic): Repeated survival zero (m_zeta = 2) under shape/numerator
        perturbation restores exact pole order m_zeta = 2 (eliminating the square-free
        assumption via Kalman canonical decomposition -> exact d_sens = V*n).
-    2. Theorem 5 (Aldous-Shepp Positive-Reduction Impossibility Lower Bound): Every
+    2. Theorem 6 (Aldous-Shepp Positive-Reduction Impossibility Lower Bound, numerical): Every
        positive K_r-stage Markov clock approximating shape k > K_r obeys exact W2 cone
        distance >= (1 - sqrt(K_r/k)) / sqrt(K_r + 1) and mean-matched weighted survival
        integral >= (m^2 / 2) * (1/K_r - 1/k).
-    3. Proposition 4 (MeanFieldDRN Global Positivity & Simplex Invariance).
+    3. Proposition 5 (MeanFieldDRN Global Positivity & Simplex Invariance, numerical).
     """
     # 1. Symbolic repeated-zero (m_zeta = 2) shape perturbation on 3-node cycle
     cycle = sp.Matrix([[0, 0, 1], [1, 0, 0], [0, 1, 0]])
@@ -503,7 +509,7 @@ def _verify_multiplicity_sharpness_and_converse() -> dict:
             }
         )
 
-    # 3. Proposition 4: MeanFieldDRN Global Positivity & Simplex Conservation across 15 random draws
+    # 3. Proposition 5: MeanFieldDRN Global Positivity & Simplex Conservation across 15 random draws
     rng_mf = np.random.default_rng(2027)
     ts_mf = jnp.linspace(0.5, 20.0, 25)
     min_x = 1.0
@@ -528,9 +534,9 @@ def _verify_multiplicity_sharpness_and_converse() -> dict:
 
     return {
         "theorem_3_double_zero_shape_principal_coeff": list(map(str, principal_m2)),
-        "theorem_5_aldous_shepp_bounds": as_rows,
-        "proposition_4_mean_field_min_phase": min_x,
-        "proposition_4_mean_field_max_mass_err": max_mass_err,
+        "theorem_6_aldous_shepp_bounds": as_rows,
+        "proposition_5_mean_field_min_phase": min_x,
+        "proposition_5_mean_field_max_mass_err": max_mass_err,
     }
 
 
@@ -627,7 +633,7 @@ def main() -> None:
         stacked.append(mat)
     assert sp.Matrix.vstack(*stacked).rank() == 2
 
-    # Proposition 3: Single-visit indistinguishability & lag covariance
+    # Proposition 4: Single-visit indistinguishability & lag covariance
     delta_val, rho_val, m1, m2 = 0.45, 0.8, 1.8, 2.2
     p_trans = rho_val * np.eye(2) + (1.0 - rho_val) * np.ones((2, 2)) / 2.0
     signs = np.array([-1.0, 1.0])
@@ -714,8 +720,8 @@ def main() -> None:
             "hyper_pos_sens_metzler_col_sum_err": col_err,
         }
 
-    def _verify_theorem6_quantitative_bt() -> dict:
-        """Verify Theorem 6: Quantitative delta-near-cancellation & Balanced-Truncation
+    def _verify_theorem4_quantitative_bt() -> dict:
+        """Numerical check for Theorem 4: Quantitative delta-near-cancellation & Balanced-Truncation
         gradient distortion (exact Riesz projection analyticity, O(delta) H_inf forward error,
         Omega(1) sensitivity floor for both frozen and re-balanced BT, Omega(delta^-1) blow-up)."""
         from experiments.theory.run_bt_separation import (
@@ -774,7 +780,7 @@ def main() -> None:
             "het433_delta_1e-4_ratio_frozen": round(rh["ratio_frozen"], 1),
         }
 
-    def _verify_proposition5_talbot_stiffness_and_sector() -> dict:
+    def _verify_proposition3_talbot_stiffness_and_sector() -> dict:
         from diff_renewal.laplace_solver import solve_renewal_talbot
         from diff_renewal.traits import smooth_erlang_logits
 
@@ -834,19 +840,34 @@ def main() -> None:
             assert np.isfinite(grad_err) and grad_err < 1e-6
             out_stiff[f"ratio_{int(ratio)}"] = {"fwd_max_abs_nq20": fwd_err, "grad_rel_l2_nq20": grad_err}
 
-        # Exact Erlang-K 3-node cycle pole half-angle: theta_max(K) = pi/2 - pi/(3K)
+        # Exact Erlang-K 3-node cycle eigenvalues & pole half-angle (Proposition 3):
+        # lambda_j = K(exp(2*pi*i*j/(VK)) - 1) = -2K sin(pi*j/(VK)) exp(i*(pi*j/(VK) - pi/2))
         sector_angles = {}
+        spectral_identity_max_err = 0.0
         for K in (2, 4, 16):
-            A3 = np.zeros((3 * K, 3 * K))
-            for j in range(3 * K):
-                A3[j, j] = -float(K); A3[(j + 1) % (3 * K), j] = float(K)
-            nz = np.linalg.eigvals(A3)
-            nz = nz[np.abs(nz) > 1e-9]
+            vk = 3 * K
+            A3 = np.zeros((vk, vk))
+            for j in range(vk):
+                A3[j, j] = -float(K); A3[(j + 1) % vk, j] = float(K)
+            eig_num = np.linalg.eigvals(A3)
+            j_idx = np.arange(vk, dtype=float)
+            eig_formula = -2.0 * K * np.sin(np.pi * j_idx / vk) * np.exp(1j * (np.pi * j_idx / vk - np.pi / 2.0))
+            eig_raw = K * (np.exp(2j * np.pi * j_idx / vk) - 1.0)
+            assert float(np.max(np.abs(eig_formula - eig_raw))) < 1e-12
+            # Match spectra as sorted sets
+            match_err = float(max(np.min(np.abs(eig_num - z)) for z in eig_formula))
+            assert match_err < 1e-11
+            spectral_identity_max_err = max(spectral_identity_max_err, match_err)
+            nz = eig_num[np.abs(eig_num) > 1e-9]
             emp_deg = float(np.max(np.abs(np.angle(-nz))) * 180.0 / np.pi)
-            exact_deg = 90.0 - 180.0 / (3 * K)
+            exact_deg = 90.0 - 180.0 / vk
             assert abs(emp_deg - exact_deg) < 1e-9
             sector_angles[f"K{K}_deg"] = round(emp_deg, 4)
-        return {"stiffness_invariance": out_stiff, "erlang_cycle_max_pole_angle": sector_angles}
+        return {
+            "stiffness_invariance": out_stiff,
+            "erlang_cycle_max_pole_angle": sector_angles,
+            "erlang_cycle_eigenvalue_phase_identity_max_err": spectral_identity_max_err,
+        }
 
     def _verify_corollary1_ssm_modal_pruning() -> dict:
         om = np.concatenate([[0.0], np.geomspace(1e-3, 1e3, 2000)])
@@ -870,8 +891,28 @@ def main() -> None:
 
     report = {
         "status": "PASSED",
+        "manuscript_numbering": "Finalized NMI manuscript (Propositions 1-5, Theorems 1-7, Corollary 1)",
+        "verification_scope": {
+            "exact_symbolic_checks": [
+                "theorems_1_2_hankel_orders (SymPy exact rational block-Hankel ranks)",
+                "theorem_3_erlang16 & heterogeneous_theorem3 (SymPy exact Laplace residues and double-root principal coefficients)",
+                "theorem_7_two_preparation_rank (SymPy exact two-preparation Laplace inversion)",
+                "proposition_3_erlang_cycle_eigenvalue_phase_identity (exact trigonometric identity lambda_j = -2K sin(pi j/(VK)) exp(i(pi j/(VK)-pi/2)))",
+            ],
+            "finite_precision_numerical_instance_checks": [
+                "proposition_1_marked_race (JAX/Diffrax float64 forward + gradient parity on 4-node diamond)",
+                "proposition_2_and_universal_pos_sens (float64 quadrature + autodiff check on 3-way Hyper-Erlang race)",
+                "proposition_3_talbot_stiffness_and_sector (float64 Talbot vs dense expm on V=8 at 10x and 1e5x stiffness)",
+                "proposition_4_lag2_covariance & proposition_5_mean_field (float64 covariance identity and 15 random SEICR draws)",
+                "theorem_4_quantitative_bt_distortion & corollary_1_ssm_modal_pruning (float64 sweeps on K=4 cycle, het [4,3,3], and 2-mode S4D)",
+                "theorem_5_positive_sensitivity_reduction & theorem_6_aldous_shepp_bounds (float64 positivity/Fisher checks on Pos-Sens 33 and Coxian draws)",
+            ],
+            "caveat": "Numerical checks verify consistency on the tested instances in float64 precision and do not constitute formal computer-checked proofs of general mathematical statements.",
+        },
         "proposition_1_marked_race": _verify_marked_race_diffrax(),
-        "proposition_5_talbot_stiffness_and_sector": _verify_proposition5_talbot_stiffness_and_sector(),
+        "proposition_2_and_universal_pos_sens": _verify_hyper_race_and_universal_pos_sens(),
+        "proposition_3_talbot_stiffness_and_sector": _verify_proposition3_talbot_stiffness_and_sector(),
+        "proposition_4_lag2_covariance": cov_lag2,
         "theorems_1_2_hankel_orders": hankel_cases,
         "theorem_3_erlang16": {
             "occupation_order": 33,
@@ -882,14 +923,12 @@ def main() -> None:
         },
         "duhamel_gradient_defect": _verify_duhamel_gradient_defect(),
         "interpolatory_projection_baur2011": _verify_interpolatory_projection(),
-        "theorem_4_positive_sensitivity_reduction": _verify_positivity_and_fisher_bias_bound(),
-        "proposition_2_and_universal_pos_sens": _verify_hyper_race_and_universal_pos_sens(),
-        "multiplicity_sharpness_aldous_shepp_and_mean_field": _verify_multiplicity_sharpness_and_converse(),
         "heterogeneous_theorem3_and_hyper_pos_sens": _verify_heterogeneous_theorem3_and_hyper_pos(),
-        "theorem_6_quantitative_bt_distortion": _verify_theorem6_quantitative_bt(),
+        "theorem_4_quantitative_bt_distortion": _verify_theorem4_quantitative_bt(),
         "corollary_1_ssm_modal_pruning": _verify_corollary1_ssm_modal_pruning(),
+        "theorem_5_positive_sensitivity_reduction": _verify_positivity_and_fisher_bias_bound(),
+        "multiplicity_sharpness_theorem6_aldous_shepp_and_prop5_mean_field": _verify_multiplicity_sharpness_and_converse(),
         "theorem_7_two_preparation_rank": 2,
-        "proposition_3_lag2_covariance": cov_lag2,
     }
 
     out_path = ROOT / "results" / "theory_verification.json"

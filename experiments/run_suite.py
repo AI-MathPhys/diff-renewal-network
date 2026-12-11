@@ -45,9 +45,9 @@ GROUPS: dict[str, list[tuple[str, str]]] = {
         ("build_submission_figures.py", "Rebuild all 14 manuscript figures (output/figures/) & 10 NMI/supplementary tables"),
     ],
     "theory": [
-        ("theory/run_bt_separation.py", "Theorem 6 near-cancellation balanced-truncation sweeps (K=3,4,6 & het [4,3,3])"),
+        ("theory/run_bt_separation.py", "Theorem 4 near-cancellation balanced-truncation sweeps (K=3,4,6 & het [4,3,3])"),
         ("theory/run_real_bt_failure.py", "Real-network BT vs. Universal Pos-Sens on Hematopoiesis & IT Helpdesk"),
-        ("theory/run_talbot_and_ssm_pruning.py", "Prop. 5 Talbot stiffness/crossover & Cor. 1 diagonal S4D pruning"),
+        ("theory/run_talbot_and_ssm_pruning.py", "Prop. 3 Talbot stiffness/crossover & Cor. 1 diagonal S4D pruning"),
         ("theory/run_ssm_adaptation_benchmark.py", "Trained 24-mode (48-state) S4D pruning & regime-shift adaptation (10 seeds)"),
     ],
     "compression": [

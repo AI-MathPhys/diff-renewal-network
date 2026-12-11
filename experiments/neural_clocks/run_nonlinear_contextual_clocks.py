@@ -88,9 +88,12 @@ CELLS_PER_PREP_TIME = 128
 K_CAP = 16
 SEEDS = tuple(range(401, 411))
 START_SEEDS = (17, 41, 89)
+REG_GRID_PILOT = (1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 3e-2, 1e-1)
 REG_GRID = (1e-6, 1e-5, 1e-4, 1e-3, 1e-2)
 # Per-(regime, model) L2 penalties selected strictly on the 25 validation contexts
-# (pilot Seed 401 sweep over {1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 3e-2, 1e-1}; zero test leakage).
+# (pilot Seed 401 sweep over the 7-value grid REG_GRID_PILOT; zero test leakage).
+# Note: neural_mean_shape_drn under lognormal_mixture selects the lower endpoint 1e-6;
+# all other selections lie in the interior {1e-5, 1e-4, 1e-3, 1e-2} (covered by REG_GRID).
 VAL_SELECTED_REG: dict[str, dict[str, float]] = {
     "mixed_erlang": {
         "affine_mean_shape_drn": 1e-5,
@@ -1502,8 +1505,14 @@ def merge_parts(part_dir: Path, out_path: Path, *, smm_refine_dir: Path | None =
             "clock_cap_K": K_CAP,
             "seeds": list(SEEDS),
             "lbfgs_starts": list(START_SEEDS),
+            "reg_grid_pilot_7": list(REG_GRID_PILOT),
             "reg_grid_val_selected": list(REG_GRID),
             "val_selected_reg_by_regime_model": VAL_SELECTED_REG,
+            "reg_selection_note": (
+                "Per-(regime, model) L2 penalties selected strictly on the 25 validation contexts "
+                "over the 7-value pilot grid REG_GRID_PILOT and held fixed across all 10 seeds "
+                "(neural_mean_shape_drn under lognormal_mixture selects the lower endpoint 1e-6)."
+            ),
             "early_exit_tau": EARLY_EXIT_TAU,
             "smm_dt_primary": 0.05,
         },

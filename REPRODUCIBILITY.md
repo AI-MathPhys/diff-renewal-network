@@ -8,6 +8,8 @@ All 61 archived JSON checksums are recorded in [`results/manifest.json`](results
 python -m experiments.run_suite --group reproduce   # <3 s
 ```
 
+> **Important distinction:** `run_suite --group reproduce` verifies the SHA-256 integrity of all 61 archived JSON files, replays core deterministic trajectories (exact 48-vs-33 Erlang-16 sensitivity separation and stem-cell differentiation), and regenerates `results/claim_ledger.json`. It does **not** re-run every empirical benchmark from raw observations; full re-execution from raw data requires fetching upstream datasets below and running the domain groups (`theory`, `compression`, `scaling`, `neural`, `biology`, `systems`, `defi`, `audits`). Exact pinned package versions used for verification are provided in [`requirements-lock.txt`](requirements-lock.txt).
+
 To download and checksum-verify raw public datasets before re-running individual benchmarks (with explicit license review covering PhysioNet ODC-By 1.0, CC BY-NC-ND 4.0, 4TU Terms of Use, etc.), see [`DATA_LICENSES.md`](DATA_LICENSES.md) and run:
 
 ```bash
@@ -18,9 +20,9 @@ eval "$(python -m experiments.fetch_data --env)"
 
 ---
 
-## 1. Theoretical Verification (`experiments/verify_theory.py`)
+## 1. Theoretical Checks (`experiments/verify_theory.py`)
 
-Run independent symbolic (`SymPy`) and float64 numerical (`JAX` / `SciPy`) verification:
+Run independent symbolic (`SymPy`) and finite-precision numerical (`JAX` / `SciPy`, float64) instance checks aligned with the finalized manuscript numbering (**Propositions 1–5, Theorems 1–7, Corollary 1**). Symbolic checks verify algebraic identities exactly; numerical checks verify consistency on tested problem instances rather than constituting formal computer-checked general proofs.
 
 ```bash
 python -m experiments.run_suite --group verify
@@ -30,14 +32,15 @@ python -m experiments.run_suite --group verify
 | :--- | :--- | :--- | :--- |
 | **Prop. 1** | Exact mixed-Erlang marked-race compilation (`K^d → 1 + d(K−1)`) | `experiments/verify_theory.py` (`diff_renewal.race`) | `results/theory_verification.json` |
 | **Prop. 2** | Exact multi-rate Hyper-Erlang marked-race compilation | `experiments/verify_theory.py` (`diff_renewal.race`) | `results/theory_verification.json` |
-| **Prop. 3** | Single-visit indistinguishability & lag-*l* cross-visit covariance | `experiments/verify_theory.py` (`diff_renewal.memory`) | `results/theory_verification.json` |
-| **Prop. 4** | Nonlinear `MeanFieldDRN` simplex invariance & mass conservation | `experiments/verify_theory.py` (`diff_renewal.mean_field`) | `results/theory_verification.json` |
-| **Prop. 5** | `Talbot-DRN` stiffness-independent convergence & sector half-angle | `experiments/theory/run_talbot_and_ssm_pruning.py` | `r10_theory_talbot_and_ssm_pruning.json` |
+| **Prop. 3** | Exact Laplace–Schur reduction & sector-dependent `Talbot-DRN` convergence (including Erlang-cycle spectral identity) | `experiments/verify_theory.py`, `experiments/theory/run_talbot_and_ssm_pruning.py` | `results/theory_verification.json`, `r10_theory_talbot_and_ssm_pruning.json` |
+| **Prop. 4** | Single-visit indistinguishability & lag-*l* cross-visit covariance | `experiments/verify_theory.py` (`diff_renewal.memory`) | `results/theory_verification.json` |
+| **Prop. 5** | Nonlinear `MeanFieldDRN` simplex invariance & hydrodynamic convergence | `experiments/verify_theory.py` (`diff_renewal.mean_field`) | `results/theory_verification.json` |
 | **Thms. 1–2** | Occupation dimension via balanced invisible fluxes & survival-zero GCD | `experiments/verify_theory.py` | `results/theory_verification.json` |
 | **Thm. 3** | Multiplicity-sharp sensitivity dimension (33-vs-48 separation & heterogeneous cycles) | `experiments/verify_theory.py` | `results/theory_verification.json` |
-| **Thms. 4–5** | `Pos-Sens` Fisher bias bound & Aldous–Shepp Markov-positivity *W*<sub>2</sub> lower bound | `experiments/verify_theory.py` (`diff_renewal.reduction`) | `results/theory_verification.json` |
-| **Thm. 6** | Near-cancellation balanced-truncation *O*(δ) forward vs. Ω(1) sensitivity obstruction | `experiments/theory/run_bt_separation.py`, `experiments/theory/run_real_bt_failure.py` | `r7_theory_bt_separation.json`, `r8_real_bt_failure.json` |
-| **Cor. 1** | Differentiable diagonal S4D SSM modal pruning obstruction & live Adam stalling | `experiments/theory/run_talbot_and_ssm_pruning.py` | `r10_theory_talbot_and_ssm_pruning.json` |
+| **Thm. 4** | Quantitative δ-near-cancellation & balanced-truncation *O*(δ) forward vs. Ω(1) sensitivity obstruction | `experiments/verify_theory.py`, `experiments/theory/run_bt_separation.py`, `experiments/theory/run_real_bt_failure.py` | `results/theory_verification.json`, `r7_theory_bt_separation.json`, `r8_real_bt_failure.json` |
+| **Cor. 1** | Differentiable diagonal S4D SSM modal pruning obstruction & live Adam stalling | `experiments/verify_theory.py`, `experiments/theory/run_talbot_and_ssm_pruning.py` | `results/theory_verification.json`, `r10_theory_talbot_and_ssm_pruning.json` |
+| **Thm. 5** | `Pos-Sens` global simplex invariance & Fisher-metric misspecification bias bound | `experiments/verify_theory.py` (`diff_renewal.reduction`) | `results/theory_verification.json` |
+| **Thm. 6** | Aldous–Shepp Markov-positivity impossibility lower bound (*W*<sub>2</sub> & weighted survival) | `experiments/verify_theory.py` (`diff_renewal.reduction`) | `results/theory_verification.json` |
 | **Thm. 7** | Constructive two-preparation exponential-snapshot Laplace inversion | `experiments/verify_theory.py` | `two_preparation_inverse.json` |
 
 ---
@@ -138,6 +141,11 @@ pytest -q
 
 ---
 
-## 5. LaTeX Tables (`output/tables/`)
+## 5. LaTeX Tables (`output/tables/`) & Canonical Archive Notes
 
 All 27 generated `.tex` tables (`tab1`–`tab4`, `tab_a1`–`tab_a19`, and `tab_supp_cfse_divisions.tex`, `tab_supp_financial_head_metrics.tex`, `tab_supp_multiscale_forward.tex`, `tab_supp_persistence.tex`) are snapshotted in `output/tables/` (23 are `\input{}` directly in the finalized manuscript, while the finalized multiscale-moment, leak-free hematopoiesis forecast, chronological-CV influenza, and cross-domain summary tables are typeset inline in `main.tex` from the 61 SHA-256-verified archives).
+
+- **Multiscale compression canonical archive:** `results/archived/nmi_possens_multiscale_moment_audit.json` is the single canonical execution used for Figure 2d–f, moment-based shape recovery (`14.9%` mapped slow shape, `2.2%` total mean, `4.5%` total shape, `0/30` negativity), and `results/claim_ledger.json`. The earlier timing archive (`nmi_possens_multiscale_compression.json`, which differs slightly in non-convex L-BFGS-B Coxian calibration due to float64 BLAS thread-count sensitivity) is retained solely so frozen LaTeX tables `tab_a16_possens_multiscale_ssm.tex` and `tab_supp_multiscale_forward.tex` remain reproducible byte-for-byte.
+- **1978 Influenza canonical protocol:** `results/archived/nmi_influenza_nonretro_control.json` (strictly chronological internal validation: DRN `0.0168` vs. best neural `Neural-CME` `0.0440`, `2.6×` improvement) is the canonical headline in `README.md`, Figure S8a–b, and `results/claim_ledger.json`; the earlier retrospective best-L2 control (`0.0393`) is retained only as an explicitly labeled upper-bound reference.
+- **Nonlinear contextual regularization grid:** `results/archived/nmi_nonlinear_contextual_clocks.json` records both the full 7-value pilot validation search grid (`reg_grid_pilot_7`: `1e-6..1e-1`) and the 5-value range spanning all validation-selected penalties (`reg_grid_val_selected`: `1e-6..1e-2`), noting that `neural_mean_shape_drn` under lognormal-mixture truth selects the lower endpoint `1e-6`.
+- **Zenodo archival DOIs:** Concept DOI `10.5281/zenodo.24872995` resolves to the latest Zenodo deposit; `10.5281/zenodo.25034852` is the versioned v1.2.0 archive containing the synchronized codebase, processed data, and manuscript snapshot.

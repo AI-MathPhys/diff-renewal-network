@@ -3,13 +3,13 @@
 Core JAX and Diffrax library for differentiable phase-type renewal networks:
 high-level :class:`RenewalNetwork` and :class:`TalbotRenewalNetwork` APIs,
 exact mixed- and Hyper-Erlang marked-race compilation, positivity-preserving
-Fisher-sensitivity reduction (``Pos-Sens`` / ``Hyper-Pos-Sens``), stiffness-free
+Fisher-sensitivity reduction (``Pos-Sens`` / ``Hyper-Pos-Sens``), stiffness-robust
 Laplace--Schur--Talbot and ``Frailty-DRN`` solvers, incoming-edge semi-Markov
 clocks, nonlinear mean-field renewal ODEs, matrix-free sparse graph solvers,
 conditional neural clocks, and differentiable A-optimal Fisher design.
 """
 
-__version__ = "1.0.1"
+__version__ = "1.2.1"
 
 from .api import (
     ClockCompressor,

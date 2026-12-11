@@ -31,6 +31,10 @@ ARCH = ROOT / "results" / "archived"
 
 def verify_manifest() -> int:
     manifest = json.loads((ROOT / "results" / "manifest.json").read_text(encoding="utf-8"))
+    if manifest.get("n_files") != len(manifest["files"]):
+        raise ValueError(
+            f"Manifest n_files={manifest.get('n_files')} != actual {len(manifest['files'])}"
+        )
     for rel_path, meta in manifest["files"].items():
         p = ROOT / rel_path
         if not p.is_file():
@@ -320,9 +324,25 @@ def verify_headline_numbers() -> dict:
             "ctmc": hem_d7_ctmc,
         },
         "mean_field_influenza_day9to14_kl": {
-            "mean_field_drn": mfe_drn_ex8,
-            "markov_seicr": mfe_mkv_ex8,
-            "neural_cme": round(float(r6b["influenza_r6b_neural_cme"]["days_1to8_to_9to14_best_l2"]["test"]["mean_kl_nats"]), 4),
+            "mean_field_drn": round(flu_nr["mechanistic_models"]["mean_field_drn"]["days_1to8_to_9to14"]["mean_kl_nats"], 4),
+            "markov_seicr": round(flu_nr["mechanistic_models"]["markov_seicr"]["days_1to8_to_9to14"]["mean_kl_nats"], 4),
+            "best_neural_causal_cv": round(
+                min(v["days_1to8_to_9to14"]["causal_internal_val"]["test"]["mean_kl_nats"] for v in flu_nr["neural_comparators"].values()),
+                4,
+            ),
+            "neural_cme_causal_cv": round(
+                flu_nr["neural_comparators"]["neural_cme"]["days_1to8_to_9to14"]["causal_internal_val"]["test"]["mean_kl_nats"],
+                4,
+            ),
+            "drn_improvement_vs_best_neural_causal": round(
+                min(v["days_1to8_to_9to14"]["causal_internal_val"]["test"]["mean_kl_nats"] for v in flu_nr["neural_comparators"].values())
+                / flu_nr["mechanistic_models"]["mean_field_drn"]["days_1to8_to_9to14"]["mean_kl_nats"],
+                2,
+            ),
+            "neural_cme_retrospective_upper_bound": round(
+                float(r6b["influenza_r6b_neural_cme"]["days_1to8_to_9to14_best_l2"]["test"]["mean_kl_nats"]),
+                4,
+            ),
             "kurtz_slope": mfe_slope,
         },
         "sparse_drn_v1024": {
@@ -333,7 +353,7 @@ def verify_headline_numbers() -> dict:
             "e2e_v64_kl_reduction_vs_ctmc": sp_r5["v64_converged_256param"]["kl_reduction_vs_ctmc"],
             "e2e_v256_kl_reduction_vs_ctmc": sp_r5["v256_e2e_1024param"]["kl_reduction_vs_ctmc"],
         },
-        "theorem6_bt_near_cancellation": {
+        "theorem4_bt_near_cancellation": {
             "k4_delta_1e-5_ratio_rebal": round(r7t["symmetric_cycles"]["K4"]["sweep"][0]["ratio_rebal"], 1),
             "k4_delta_1e-5_ratio_frozen": round(r7t["symmetric_cycles"]["K4"]["sweep"][0]["ratio_frozen"], 1),
             "het433_delta_1e-5_ratio_frozen": round(r7t["heterogeneous_common_zero"]["sweep"][0]["ratio_frozen"], 1),
@@ -383,7 +403,7 @@ def verify_headline_numbers() -> dict:
             "real_hemato_bt13_min_prob": r8b["hematopoiesis_7node_real_bt_vs_pos_sens"]["balanced_truncation_sweep"]["r12"]["min_prob_red"],
             "real_helpdesk_bt13_min_prob": r8b["helpdesk_5node_real_bt_vs_hyper_pos_sens"]["balanced_truncation_sweep"]["r12"]["min_prob_red"],
         },
-        "r10_prop5_cor1_warmstart_boot_and_hybrid": {
+        "r10_prop3_cor1_warmstart_boot_and_hybrid": {
             "talbot_stiff_1e5_nq24_fwd_err": r10t["proposition5_talbot_convergence_and_scaling"]["stiffness_invariance_sweep"][-1]["results"]["nq_24"]["fwd_max_abs"],
             "talbot_v64_stiff_speedup_vs_tsit5": round(
                 r10t["proposition5_talbot_convergence_and_scaling"]["scaling_crossover_v32_to_512"][1]["stiff_1e4x"]["sparse_tsit5_grad_ms"]
@@ -417,9 +437,13 @@ def verify_headline_numbers() -> dict:
             "neural_smm_volterra_ph_bal_kl": round(nsm["studies"]["primary"]["neural_smm_volterra"]["summary"]["balanced_kl"]["median"], 5),
             "neural_smm_volterra_ph_pulse_pp": round(nsm["studies"]["primary"]["neural_smm_volterra"]["summary"]["pulse_effect_rmse_pp"]["median"], 2),
             "talbot_vs_volterra_v128_speedup": nsm["scaling_comparison"][-1]["speedup_talbot_over_volterra"],
-            "multiscale_possens_27_neg": ms_c["recovery_summary"]["hyper_pos_sens_27"]["early_negativity_count"],
-            "multiscale_bt_27_neg": ms_c["recovery_summary"]["balanced_trunc_27"]["early_negativity_count"],
-            "multiscale_plain_me_trunc_hits": ms_c["recovery_summary"]["plain_me_trunc_27"]["joint_success_15pct_count"],
+            "multiscale_canonical_source": "nmi_possens_multiscale_moment_audit.json",
+            "multiscale_possens_27_neg": ms_aud["recovery_summary"]["hyper_pos_sens_27"]["early_negativity_count"],
+            "multiscale_bt_27_neg": ms_aud["recovery_summary"]["balanced_trunc_27"]["early_negativity_count"],
+            "multiscale_plain_me_trunc_hits": ms_aud["recovery_summary"]["plain_me_trunc_27"]["joint_success_15pct_mapped_moment_shape_count"],
+            "multiscale_possens_mapped_shape_pct": round(100.0 * ms_aud["recovery_summary"]["hyper_pos_sens_27"]["rel_mapped_moment_shape_rms"]["median"], 1),
+            "multiscale_possens_total_mean_pct": round(100.0 * ms_aud["recovery_summary"]["hyper_pos_sens_27"]["rel_total_mean_rms"]["median"], 1),
+            "multiscale_possens_total_shape_pct": round(100.0 * ms_aud["recovery_summary"]["hyper_pos_sens_27"]["rel_total_moment_shape_rms"]["median"], 1),
             "ssm_24mode_r12_hankel_postB_mse": round(ssm["full_finetune_by_budget"]["12"]["hankel_pruned"]["final_mse_B"]["median"], 5),
             "ssm_24mode_r12_omp_postB_mse": round(ssm["full_finetune_by_budget"]["12"]["sens_omp_pruned"]["final_mse_B"]["median"], 5),
             "hema_growth_mpp_to_mlp": round(bio_u["hematopoiesis"]["growth_aware_birth_transition_drn"]["point_p_mpp_to_mlp"], 3),

@@ -36,7 +36,7 @@ def test_reproduce_all_script():
         summary["headline_claims"]["defi_multipool_183k_neural_clock"]["regime_b_drift_neural_clock"]
         < summary["headline_claims"]["defi_multipool_183k_neural_clock"]["regime_b_drift_mlp_age"]
     )
-    r10 = summary["headline_claims"]["r10_prop5_cor1_warmstart_boot_and_hybrid"]
+    r10 = summary["headline_claims"]["r10_prop3_cor1_warmstart_boot_and_hybrid"]
     assert r10["talbot_stiff_1e5_nq24_fwd_err"] < 1e-9
     assert r10["talbot_v64_stiff_speedup_vs_tsit5"] > 20000.0
     assert r10["k4_shape_frozen_bt_rms"] > 0.09
@@ -101,6 +101,15 @@ def test_reproduce_all_script():
     assert ma["multiscale_plain_trunc_mom_ok15"] == 0 and ma["multiscale_possens_total_shape_pct"] < 5.0
     assert ma["influenza_drn_d9to14_kl"] < ma["influenza_best_neural_causal_d9to14_kl"]
     assert ma["influenza_drn_d9to14_kl"] < ma["influenza_best_neural_fixed_d9to14_kl"]
+    flu_hl = summary["headline_claims"]["mean_field_influenza_day9to14_kl"]
+    assert flu_hl["mean_field_drn"] == 0.0168
+    assert flu_hl["best_neural_causal_cv"] == 0.0440
+    assert flu_hl["drn_improvement_vs_best_neural_causal"] >= 2.6
+    # Verify manifest n_files matches actual archive count and build_submission_figures has no proxy scaling
+    manifest = json.loads((ROOT / "results" / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["n_files"] == len(manifest["files"]) == 61
+    fig_src = (ROOT / "experiments" / "build_submission_figures.py").read_text(encoding="utf-8")
+    assert "* 0.72" not in fig_src, "Proxy sensitivity curve detected in figure builder!"
 
 
 def test_submission_figures_and_tables_inventory(tmp_path):

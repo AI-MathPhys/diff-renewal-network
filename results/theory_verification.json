@@ -1,12 +1,46 @@
 {
   "status": "PASSED",
+  "manuscript_numbering": "Finalized NMI manuscript (Propositions 1-5, Theorems 1-7, Corollary 1)",
+  "verification_scope": {
+    "exact_symbolic_checks": [
+      "theorems_1_2_hankel_orders (SymPy exact rational block-Hankel ranks)",
+      "theorem_3_erlang16 & heterogeneous_theorem3 (SymPy exact Laplace residues and double-root principal coefficients)",
+      "theorem_7_two_preparation_rank (SymPy exact two-preparation Laplace inversion)",
+      "proposition_3_erlang_cycle_eigenvalue_phase_identity (exact trigonometric identity lambda_j = -2K sin(pi j/(VK)) exp(i(pi j/(VK)-pi/2)))"
+    ],
+    "finite_precision_numerical_instance_checks": [
+      "proposition_1_marked_race (JAX/Diffrax float64 forward + gradient parity on 4-node diamond)",
+      "proposition_2_and_universal_pos_sens (float64 quadrature + autodiff check on 3-way Hyper-Erlang race)",
+      "proposition_3_talbot_stiffness_and_sector (float64 Talbot vs dense expm on V=8 at 10x and 1e5x stiffness)",
+      "proposition_4_lag2_covariance & proposition_5_mean_field (float64 covariance identity and 15 random SEICR draws)",
+      "theorem_4_quantitative_bt_distortion & corollary_1_ssm_modal_pruning (float64 sweeps on K=4 cycle, het [4,3,3], and 2-mode S4D)",
+      "theorem_5_positive_sensitivity_reduction & theorem_6_aldous_shepp_bounds (float64 positivity/Fisher checks on Pos-Sens 33 and Coxian draws)"
+    ],
+    "caveat": "Numerical checks verify consistency on the tested instances in float64 precision and do not constitute formal computer-checked proofs of general mathematical statements."
+  },
   "proposition_1_marked_race": {
     "joint_tensor_states": 289,
     "compact_race_states": 64,
     "trajectory_max_abs_error": 7.04192711087348e-10,
     "gradient_relative_l2_error": 4.914769202900149e-08
   },
-  "proposition_5_talbot_stiffness_and_sector": {
+  "proposition_2_and_universal_pos_sens": {
+    "proposition_2_hyper_race_naive_states": 1728,
+    "proposition_2_hyper_race_compiled_states": 128,
+    "proposition_2_hyper_race_win_prob_quad_error": 1.1102230246251565e-16,
+    "proposition_2_hyper_race_autodiff_grad_error": 1.30942047135707e-10,
+    "universal_pos_sens_certificate": {
+      "stages_red": 10,
+      "stages_full": 16,
+      "cone_min_shape": 3.0,
+      "cone_max_shape": 9.5,
+      "sup_survival_abs_error": 0.0037026443872119064,
+      "sup_shape_sens_abs_error": 0.016828565936705397,
+      "calibration_seconds": 11.93264164897846
+    },
+    "edge_memory_hyper_metzler_col_sum_err": 1.3322676295501878e-15
+  },
+  "proposition_3_talbot_stiffness_and_sector": {
     "stiffness_invariance": {
       "ratio_10": {
         "fwd_max_abs_nq20": 3.739839438132719e-09,
@@ -21,8 +55,10 @@
       "K2_deg": 60.0,
       "K4_deg": 75.0,
       "K16_deg": 86.25
-    }
+    },
+    "erlang_cycle_eigenvalue_phase_identity_max_err": 9.237055564881302e-14
   },
+  "proposition_4_lag2_covariance": 0.5132160000000001,
   "theorems_1_2_hankel_orders": {
     "two_erlang2_alternating": 3,
     "three_erlang3_cycle": 7,
@@ -64,7 +100,43 @@
     "anchor_transfer_max_abs": 7.105427357601002e-15,
     "anchor_sensitivity_max_abs": 1.8485213360008856e-14
   },
-  "theorem_4_positive_sensitivity_reduction": {
+  "heterogeneous_theorem3_and_hyper_pos_sens": {
+    "heterogeneous_distinct_2stage_residue": [
+      "-1/12",
+      "1/12"
+    ],
+    "heterogeneous_partial_gcd_double_root_coeff": [
+      "245/1521",
+      "175/4563",
+      "-70/351"
+    ],
+    "heterogeneous_asymmetric_w_equals_e1_coeff": [
+      "1/12",
+      "-1/12",
+      "0"
+    ],
+    "universal_full_cone_1p4_to_7p8_sup_surv_err": 0.00299,
+    "hyper_pos_sens_metzler_col_sum_err": 4.440892098500626e-16
+  },
+  "theorem_4_quantitative_bt_distortion": {
+    "k4_delta_1e-4_fwd_hinf": 2.661990709548704e-06,
+    "k4_delta_1e-4_err_rebal": 0.010668,
+    "k4_delta_1e-4_err_frozen": 0.111608,
+    "k4_delta_1e-4_ratio_rebal": 4007.6,
+    "k4_delta_1e-4_ratio_frozen": 41926.5,
+    "k4_fwd_log10_slope": 0.99979,
+    "k4_ratio_rebal_log10_slope": -1.00046,
+    "het433_delta_1e-4_ratio_rebal": 3157.9,
+    "het433_delta_1e-4_ratio_frozen": 410776.6
+  },
+  "corollary_1_ssm_modal_pruning": {
+    "delta_1e-5_fwd_hinf": 1.2607099553281976e-05,
+    "sens_l2_floor": 0.797448,
+    "delta_1e-5_ratio": 63253.9,
+    "fwd_log10_slope": 1.0,
+    "ratio_log10_slope": -1.0
+  },
+  "theorem_5_positive_sensitivity_reduction": {
     "metzler_min_off_diagonal": 0.0,
     "generator_col_sum_max_abs": 3.0057912810219772e-15,
     "pos33_min_early_probability": 2.5850983290152917e-22,
@@ -73,29 +145,13 @@
     "linearized_fisher_bias": 0.017691310447873504,
     "fisher_whitened_residual_bound": 0.028540974319557405
   },
-  "proposition_2_and_universal_pos_sens": {
-    "proposition_2_hyper_race_naive_states": 1728,
-    "proposition_2_hyper_race_compiled_states": 128,
-    "proposition_2_hyper_race_win_prob_quad_error": 1.1102230246251565e-16,
-    "proposition_2_hyper_race_autodiff_grad_error": 1.30942047135707e-10,
-    "universal_pos_sens_certificate": {
-      "stages_red": 10,
-      "stages_full": 16,
-      "cone_min_shape": 3.0,
-      "cone_max_shape": 9.5,
-      "sup_survival_abs_error": 0.0037026443872119064,
-      "sup_shape_sens_abs_error": 0.016828565936705397,
-      "calibration_seconds": 9.663069512927905
-    },
-    "edge_memory_hyper_metzler_col_sum_err": 1.3322676295501878e-15
-  },
-  "multiplicity_sharpness_aldous_shepp_and_mean_field": {
+  "multiplicity_sharpness_theorem6_aldous_shepp_and_prop5_mean_field": {
     "theorem_3_double_zero_shape_principal_coeff": [
       "-4/27",
       "2/27",
       "2/27"
     ],
-    "theorem_5_aldous_shepp_bounds": [
+    "theorem_6_aldous_shepp_bounds": [
       {
         "K_r": 6,
         "k_true": 8,
@@ -133,45 +189,8 @@
         "weighted_surv_erlang_extremum": 0.05620469546227794
       }
     ],
-    "proposition_4_mean_field_min_phase": -4.561743538262439e-09,
-    "proposition_4_mean_field_max_mass_err": 1.7763568394002505e-15
+    "proposition_5_mean_field_min_phase": -4.561743538262439e-09,
+    "proposition_5_mean_field_max_mass_err": 1.7763568394002505e-15
   },
-  "heterogeneous_theorem3_and_hyper_pos_sens": {
-    "heterogeneous_distinct_2stage_residue": [
-      "-1/12",
-      "1/12"
-    ],
-    "heterogeneous_partial_gcd_double_root_coeff": [
-      "245/1521",
-      "175/4563",
-      "-70/351"
-    ],
-    "heterogeneous_asymmetric_w_equals_e1_coeff": [
-      "1/12",
-      "-1/12",
-      "0"
-    ],
-    "universal_full_cone_1p4_to_7p8_sup_surv_err": 0.00299,
-    "hyper_pos_sens_metzler_col_sum_err": 4.440892098500626e-16
-  },
-  "theorem_6_quantitative_bt_distortion": {
-    "k4_delta_1e-4_fwd_hinf": 2.661990709548704e-06,
-    "k4_delta_1e-4_err_rebal": 0.010668,
-    "k4_delta_1e-4_err_frozen": 0.111608,
-    "k4_delta_1e-4_ratio_rebal": 4007.6,
-    "k4_delta_1e-4_ratio_frozen": 41926.5,
-    "k4_fwd_log10_slope": 0.99979,
-    "k4_ratio_rebal_log10_slope": -1.00046,
-    "het433_delta_1e-4_ratio_rebal": 3157.9,
-    "het433_delta_1e-4_ratio_frozen": 410776.6
-  },
-  "corollary_1_ssm_modal_pruning": {
-    "delta_1e-5_fwd_hinf": 1.2607099553281976e-05,
-    "sens_l2_floor": 0.797448,
-    "delta_1e-5_ratio": 63253.9,
-    "fwd_log10_slope": 1.0,
-    "ratio_log10_slope": -1.0
-  },
-  "theorem_7_two_preparation_rank": 2,
-  "proposition_3_lag2_covariance": 0.5132160000000001
+  "theorem_7_two_preparation_rank": 2
 }

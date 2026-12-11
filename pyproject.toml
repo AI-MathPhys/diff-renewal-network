@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "diff-renewal-network"
 dynamic = ["version"]
-description = "Differentiable Renewal Networks: exact marked-race compilation, sensitivity-aware positive reduction, stiffness-free Laplace-Schur-Talbot solvers, conditional neural clocks, and Fisher experimental design in JAX/Diffrax."
+description = "Differentiable Renewal Networks: exact marked-race compilation, sensitivity-aware positive reduction, stiffness-robust Laplace-Schur-Talbot solvers, conditional neural clocks, and Fisher experimental design in JAX/Diffrax."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -77,7 +77,7 @@ Homepage = "https://github.com/AI-MathPhys/diff-renewal-network"
 Repository = "https://github.com/AI-MathPhys/diff-renewal-network"
 Issues = "https://github.com/AI-MathPhys/diff-renewal-network/issues"
 Paper = "https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf"
-Archive = "https://doi.org/10.5281/zenodo.24989441"
+Archive = "https://doi.org/10.5281/zenodo.25034852"
 Reproducibility = "https://github.com/AI-MathPhys/diff-renewal-network/blob/main/REPRODUCIBILITY.md"
 
 [tool.setuptools.dynamic]
