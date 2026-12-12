@@ -9,15 +9,15 @@ authors:
 repository-code: "https://github.com/AI-MathPhys/diff-renewal-network"
 url: "https://github.com/AI-MathPhys/diff-renewal-network"
 license: MIT
-version: "1.2.2"
-doi: "10.5281/zenodo.25106548"
+version: "1.2.3"
+doi: "10.5281/zenodo.25109272"
 identifiers:
   - type: doi
     value: "10.5281/zenodo.24872995"
     description: "Zenodo concept DOI (always resolves to the latest archival version)"
   - type: doi
-    value: "10.5281/zenodo.25106548"
-    description: "Zenodo v1.2.2 archive (code, processed data, result archives, updated figures, and manuscript)"
+    value: "10.5281/zenodo.25109272"
+    description: "Zenodo v1.2.3 archive (code, processed data, result archives, updated figures, and manuscript)"
   - type: url
     value: "https://arxiv.org/abs/2612.16195"
     description: "arXiv preprint (arXiv:2612.16195)"

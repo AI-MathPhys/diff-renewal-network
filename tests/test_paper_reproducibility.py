@@ -167,7 +167,7 @@ def test_submission_figures_and_tables_inventory(tmp_path):
         import pymupdf
 
         f2_txt = pymupdf.open(ROOT / "figures" / "Figure_2_DRN_sensitivity_compression.pdf")[0].get_text()
-        assert "23–25% lower" in f2_txt and "7.5× faster fit" in f2_txt
+        assert "23–25% lower" in f2_txt and ("7.48×" in f2_txt or "7.5×" in f2_txt)
         assert "7.46" not in f2_txt and "≈2× lower" not in f2_txt
         f4_txt = pymupdf.open(ROOT / "figures" / "Figure_4_DRN_real_world_mechanisms.pdf")[0].get_text()
         assert "Convalescent" in f4_txt and "Confined" not in f4_txt

@@ -1,7 +1,7 @@
 # Differentiable Renewal Networks
 [![arXiv](https://img.shields.io/badge/arXiv-2612.16195-b31b1b.svg)](https://arxiv.org/abs/2612.16195)
 [![PyPI](https://img.shields.io/pypi/v/diff-renewal-network.svg)](https://pypi.org/project/diff-renewal-network/)
-[![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25106548.svg)](https://doi.org/10.5281/zenodo.25106548)
+[![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25109272.svg)](https://doi.org/10.5281/zenodo.25109272)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/pyproject.toml)
 [![JAX + Diffrax](https://img.shields.io/badge/backend-JAX%20%2F%20Diffrax-orange.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/pyproject.toml)
@@ -19,7 +19,7 @@ Many biological, physical, and socio-technical systems are fundamentally **non-M
 
 > **Accompanying Paper &amp; Reproducibility Package**  
 > **Differentiable renewal networks for learning interpretable non-Markovian dynamics** — Aurélien Pélissier  
-> [arXiv:2612.16195](https://arxiv.org/abs/2612.16195) · [Zenodo Archive (`10.5281/zenodo.25106548`)](https://doi.org/10.5281/zenodo.25106548) · [Dataset Licenses](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)  
+> [arXiv:2612.16195](https://arxiv.org/abs/2612.16195) · [Zenodo Archive (`10.5281/zenodo.25109272`)](https://doi.org/10.5281/zenodo.25109272) · [Dataset Licenses](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)  
 
 ---
 
@@ -289,7 +289,7 @@ diff-renewal-network/
 ├── results/                # manifest.json, claim_ledger.json, theory_verification.json & 61 archives
 ├── figures/                # 4 main (`Figure_1_DRN_vector.pdf`–`Figure_4_DRN_real_world_mechanisms.pdf`) + 10 supp. (`FigS1`–`FigS10`)
 ├── output/tables/          # 27 generated LaTeX benchmark tables (.tex)
-├── manuscript/             # Compiled 74-page manuscript PDF snapshot
+├── manuscript/             # Compiled 73-page manuscript PDF snapshot
 ├── requirements-lock.txt   # Pinned experimental environment package versions
 ├── CITATION.cff            # Structured citation metadata
 ├── DATA_LICENSES.md        # Upstream dataset licenses, DOIs & terms of use
