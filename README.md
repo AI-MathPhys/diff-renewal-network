@@ -5,6 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/pyproject.toml)
 [![JAX + Diffrax](https://img.shields.io/badge/backend-JAX%20%2F%20Diffrax-orange.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/pyproject.toml)
+[![Lean 4](https://img.shields.io/badge/Lean%204-4.30.0%20%7C%200%20sorry-6f42c1.svg)](https://github.com/AI-MathPhys/diff-renewal-network/tree/main/lean)
 [![Manuscript](https://img.shields.io/badge/Manuscript-PDF-red.svg)](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/manuscript/Diff_Renewal_Network_manuscript.pdf)
 
 Many biological, physical, and socio-technical systems are fundamentally **non-Markovian**: how long a cell, patient, or agent has already spent in a state governs both *when* and *where* it transitions next. Standard continuous-time Markov chains (CTMCs) assume memoryless exponential dwell times and erase these timing mechanisms, while black-box neural ODEs and sequence models struggle to recover interpretable waiting-time laws or generalize zero-shot to unseen elapsed ages and mid-visit interventions—especially when observations consist only of aggregate **population snapshots** without single-particle tracking. Moreover, compressing latent dynamical representations purely to match observable trajectories can silently destroy the parameter sensitivities needed for learning (*the sensitivity–compression gap*).
@@ -19,7 +20,7 @@ Many biological, physical, and socio-technical systems are fundamentally **non-M
 
 > **Accompanying Paper &amp; Reproducibility Package**  
 > **Differentiable renewal networks for learning interpretable non-Markovian dynamics** — Aurélien Pélissier  
-> [arXiv:2612.16195](https://arxiv.org/abs/2612.16195) · [Zenodo Archive (`10.5281/zenodo.25109272`)](https://doi.org/10.5281/zenodo.25109272) · [Dataset Licenses](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)  
+> [arXiv:2612.16195](https://arxiv.org/abs/2612.16195) · [Zenodo Archive (`10.5281/zenodo.25109272`)](https://doi.org/10.5281/zenodo.25109272) · [Lean 4 Formal Proofs (`lean/`)](https://github.com/AI-MathPhys/diff-renewal-network/tree/main/lean) · [Dataset Licenses](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)  
 
 ---
 
@@ -213,6 +214,18 @@ python -m experiments.run_suite --group figures
 pytest -q
 ```
 
+### Lean 4 Formal Verification (`lean/`)
+
+All **13 formal manuscript results** (**Propositions 1–5**, **Theorems 1–7**, and **Corollary 1**, plus supplementary results in SI A.4, B.4, and B.5) are machine-verified in **Lean 4.30.0 / Mathlib `v4.30.0`** under [`lean/`](https://github.com/AI-MathPhys/diff-renewal-network/tree/main/lean) (`14` library files, `8,793` lines, `300` declarations, `0 sorry`, `0 admit`, `0 custom axioms`, `0 warnings` under `lake build --wfail`). See [`lean/README.md`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/lean/README.md) for the complete theorem-to-module ledger and reusable `DRN/MathlibExt/` architecture:
+
+```bash
+cd lean
+lake exe cache get                        # Fetch prebuilt Mathlib v4.30.0 oleans
+lake build --wfail                        # Zero-warning full build
+lake env lean Audit/DRNAxiomAudit.lean    # Verify all 100 audited theorems use standard axioms only
+python3 scripts/check_lean_placeholders.py # Verify zero sorry / admit / custom axioms
+```
+
 ### Step 2 — Fetch Public Empirical Datasets (Required Only to Re-Run From Raw Data)
 
 Raw third-party datasets are **not** redistributed in this repository; each remains governed by its upstream license. Inspect all 12 datasets and verified license terms in **[`DATA_LICENSES.md`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/DATA_LICENSES.md)** or via **[`experiments/fetch_data.py`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/experiments/fetch_data.py)** (downloads require explicit `--accept-licenses` and verify SHA-256 / MD5 checksums):
@@ -283,6 +296,7 @@ Lower is better (`KL` in nats; DeFi binary event `NLL`). All values are verified
 ```text
 diff-renewal-network/
 ├── src/diff_renewal/       # Core JAX/Diffrax library (19 modules + py.typed)
+├── lean/                   # Lean 4.30.0 / Mathlib formalization of all 13 results (Props. 1–5, Thms. 1–7, Cor. 1; 0 sorry)
 ├── experiments/            # 48 scripts: self-contained benchmarks, fetch_data.py, verify_theory.py, run_suite.py
 ├── examples/               # 4 runnable library quickstarts
 ├── tests/                  # Pytest unit, float64 gradient, API, fetcher & reproducibility suite (33 tests)
