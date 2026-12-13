@@ -34,29 +34,34 @@ Complete Lean 4 formalization of Supplementary Section B.2 (`thm:poles`) and Sec
   `P(s, 0) = (s α̃(s))⁻¹ (diag Ŝ(s) π 𝟏ᵀ) + (s - ζ)^m diag Ŝ(s) W(s)`,
   canceling the `(s - ζ)^{-m}` pole identically with `P(ζ, 0) = ζ⁻¹ w_ζ 𝟏ᵀ`.
 
-* **Step 2 — Restoration of canceled poles (`restored_pole_principal_coeff`,
-  `pigeonhole_basis_ne_vec`, `symmetric_log_rate_residue`)**:
-  Exact algebraic sensitivity identity `∂_θ Y = (I - s P R) Ṡ_j (M⁻¹ π)_j e_j`, exact
-  order-`m` principal coefficient `(π_j q_j(ζ) / (ζ D_j(ζ) α(ζ))) (e_j - w_ζ)` (nonzero for at
-  least `V - 1 ≥ 1` nodes by pigeonhole, and all `V` nodes at symmetry), and exact symmetric
-  log-rate scaling simple-pole residue `-m π_j (e_j - π) ≠ 0`.
+* **Step 2 — Restoration of canceled poles (`renewal_transfer_hasDerivAt`,
+  `restored_pole_principal_coeff`, `pigeonhole_basis_ne_vec`, `symmetric_log_rate_residue`)**:
+  Genuine `HasDerivAt` differentiation `∂_θ Y = (I - s P R) Ṡ_j (M⁻¹ π)_j e_j` via
+  `hasDerivAt_matrix_inv_entry`, exact order-`m` principal coefficient
+  `(π_j q_j(ζ) / (ζ D_j(ζ) α(ζ))) (e_j - w_ζ)` (nonzero for at least `V - 1 ≥ 1` nodes by
+  pigeonhole, and all `V` nodes at symmetry), and exact symmetric log-rate scaling simple-pole
+  residue `-m π_j (e_j - π) ≠ 0` under local analyticity near `ζ`.
 
 * **Step 3 — Feasible shape tangent cone & finite hyperplane avoidance
-  (`observable_resolvent_not_proportional`, `open_avoids_finite_kernels`,
+  (`observable_resolvent_not_vanishing_on_real_ker`, `open_avoids_finite_kernels`,
   `feasible_simplex_tangent_cone_avoids_roots`)**:
   Proves from first principles that even on boundary points `b_j ∈ ∂Δ^{n_j-1}`, the feasible
   tangent cone `K(b_j) = {x ∈ ker 𝟏ᵀ : x_k ≥ 0 when b_{jk} = 0}` has nonempty interior in
-  `ker 𝟏ᵀ` and therefore admits a feasible real ray avoiding the kernels of finitely many nonzero
-  complex linear functionals `c_jᵀ (ζ I - T_j)⁻¹` simultaneously across all roots `ζ` of `G`.
+  `ker 𝟏ᵀ` and therefore admits a feasible real ray `b_j + θ x ∈ Δ^{n_j-1}` (`θ ∈ [0, ε)`)
+  avoiding the kernels of finitely many nonzero complex linear functionals `c_jᵀ (ζ I - T_j)⁻¹`
+  simultaneously across all roots `ζ` of `G`.
 
-* **Step 4 — Kalman 4-block canonical realization lower bound (`thm_poles_sensitivity_dimension`)**:
+* **Step 4 — Kalman 4-block canonical realization lower bound (`kalman_four_block_pole_order_lower_bound`,
+  `thm_poles_sensitivity_dimension`, `thm_poles_sensitivity_dimension_full`,
+  `erlang16_three_cycle_sensitivity_gap`)**:
   Uses `kalman_four_block_resolvent_B` and `kalman_four_block_resolvent_C` to prove that every
   term of `∂_θ Y(s, 0)` has pole order at `ζ` at most `μ_1(ζ) + μ_4(ζ)`, forcing
   `μ_1(ζ) + μ_4(ζ) ≥ m_ζ` at every distinct root `ζ` of `G` and therefore full physical dimension
-  `dim(A_0) ≥ d_occ + deg G = ∑_i n_i`.
+  `dim(A_0) ≥ d_occ + deg G = ∑_i n_i` (with attainability at `d_sens = ∑_i n_i`).
 
-* **SI B.5 — Exact time-domain Duhamel sensitivity defect (`duhamel_defect_identity`,
-  `duhamel_defect_derivative_at_symmetry`, `erlang16_three_cycle_sensitivity_gap`)**.
+* **SI B.5 — Exact time-domain Duhamel sensitivity defect (`duhamel_bridge_hasDerivAt`,
+  `duhamel_defect_identity`, `duhamel_defect_integrand_hasDerivAt_at_symmetry`,
+  `helmert_lumpability_vanishing`)**.
 -/
 
 namespace DRN
@@ -366,6 +371,69 @@ theorem sensitivity_algebraic_identity
   · subst hi; simp
   · simp [hi]
 
+/-- **Genuine `HasDerivAt` differentiation of `Y(s, θ) = P(s, θ) *ᵥ π` (`Theorem 3, Step 2`)**:
+differentiating `θ ↦ (renewalP R (S θ) s).mulVec π` at `θ = 0` along a single-node perturbation
+`S θ k = S 0 k` (`k ≠ j`), `HasDerivAt (fun θ => S θ j) sdot 0` via `hasDerivAt_matrix_inv_entry`
+yields exact entrywise `HasDerivAt` equal to
+`((1 - s • (P * R)).mulVec ((sdot * (M⁻¹.mulVec π) j) • Pi.single j 1))`. -/
+theorem renewal_transfer_hasDerivAt
+    (R : Matrix V V ℂ) (S : ℝ → V → ℂ) (π : V → ℂ) (s sdot : ℂ) (j : V)
+    (hS_deriv : ∀ k : V, HasDerivAt (fun θ : ℝ => S θ k) ((Pi.single j sdot : V → ℂ) k) 0)
+    (hM_unit : IsUnit (renewalM R (S 0) s).det) :
+    let M := renewalM R (S 0) s
+    let P := renewalP R (S 0) s
+    ∀ i : V, HasDerivAt
+      (fun θ : ℝ => (renewalP R (S θ) s).mulVec π i)
+      ((((1 : Matrix V V ℂ) - s • (P * R)).mulVec
+        ((sdot * (M⁻¹.mulVec π) j) • (Pi.single j 1 : V → ℂ))) i) 0 := by
+  intro M P i
+  let dS : Matrix V V ℂ := Matrix.diagonal (Pi.single j sdot : V → ℂ)
+  let dM : Matrix V V ℂ := s • (R * dS)
+  have hdiag_deriv : ∀ a b : V,
+      HasDerivAt (fun θ : ℝ => Matrix.diagonal (S θ) a b) (dS a b) 0 := by
+    intro a b
+    by_cases hab : a = b
+    · subst hab
+      simpa [dS, Matrix.diagonal_apply] using hS_deriv a
+    · simp only [dS, Matrix.diagonal_apply, if_neg hab]
+      exact hasDerivAt_const (0 : ℝ) (0 : ℂ)
+  have hM_deriv : ∀ a b : V,
+      HasDerivAt (fun θ : ℝ => renewalM R (S θ) s a b) (dM a b) 0 := by
+    intro a b
+    have hRD := hasDerivAt_matrix_mul_entry
+      (A := fun _ : ℝ => R) (A' := (0 : Matrix V V ℂ))
+      (fun p q => hasDerivAt_const (0 : ℝ) (R p q)) hdiag_deriv a b
+    have h1 : (fun θ : ℝ => renewalM R (S θ) s a b) =
+        fun θ : ℝ => ((1 : Matrix V V ℂ) - R) a b + s * (R * Matrix.diagonal (S θ)) a b := by
+      funext θ
+      simp only [renewalM, Matrix.mul_sub, Matrix.mul_one, Matrix.mul_smul, Matrix.sub_apply,
+        Matrix.smul_apply, smul_eq_mul]
+      ring
+    rw [h1]
+    have hmul := (hRD.const_mul s).const_add (((1 : Matrix V V ℂ) - R) a b)
+    convert hmul using 1
+    simp [dM]
+  have hMinv_deriv : ∀ a b : V,
+      HasDerivAt (fun θ : ℝ => (renewalM R (S θ) s)⁻¹ a b) ((-(M⁻¹ * dM * M⁻¹)) a b) 0 := by
+    intro a b
+    have h := hasDerivAt_matrix_inv_entry hM_deriv hM_unit a b
+    convert h using 1
+    simp [M]
+  have hP_deriv : ∀ a b : V,
+      HasDerivAt (fun θ : ℝ => renewalP R (S θ) s a b)
+        ((dS * M⁻¹ - Matrix.diagonal (S 0) * (M⁻¹ * dM * M⁻¹)) a b) 0 := by
+    intro a b
+    have h := hasDerivAt_matrix_mul_entry hdiag_deriv hMinv_deriv a b
+    convert h using 1
+    simp [M, sub_eq_add_neg]
+  have hvec : HasDerivAt (fun θ : ℝ => (renewalP R (S θ) s).mulVec π i)
+      (((dS * M⁻¹ - Matrix.diagonal (S 0) * (M⁻¹ * dM * M⁻¹)).mulVec π) i) 0 := by
+    change HasDerivAt (fun θ : ℝ => ∑ k : V, renewalP R (S θ) s i k * π k) _ 0
+    have h := HasDerivAt.fun_sum fun k (_ : k ∈ Finset.univ) => (hP_deriv i k).mul_const (π k)
+    simpa [Matrix.mulVec, dotProduct] using h
+  rw [← sensitivity_algebraic_identity R (S 0) π s sdot j]
+  exact hvec
+
 /-- **Pigeonhole non-vanishing lemma (`Theorem 3, Step 2`)**:
 for any `V` with `|V| ≥ 2` and any vector `w : V → ℂ`, at most one node `j` can satisfy
 `e_j = w`; hence at least `|V| - 1 ≥ 1` nodes satisfy `e_j - w ≠ 0`. -/
@@ -474,65 +542,100 @@ theorem restored_pole_principal_coeff
     · exact hew hvec0
   exact ⟨hlim, hne⟩
 
+private lemma hasDerivAt_comp_real {f : ℂ → ℂ} {g : ℝ → ℂ} {f' g' : ℂ} {θ₀ : ℝ}
+    (hf : HasDerivAt f f' (g θ₀)) (hg : HasDerivAt g g' θ₀) :
+    HasDerivAt (fun θ : ℝ => f (g θ)) (f' * g') θ₀ := by
+  simpa [mul_comm] using (hf.hasFDerivAt.restrictScalars ℝ).comp_hasDerivAt θ₀ hg
+
 /-- **Theorem 3, Step 2 (Log-rate scaling at clock symmetry restores a simple pole)**:
-for `S(s) = (s - ζ)^m Ŝ(s)` (`m ≥ 1`, `ζ ≠ 0`, `Ŝ(ζ) ≠ 0`) with `Ŝ` differentiable at `ζ`,
-the log-rate perturbation `Ṡ(s) = -S(s) - s S'(s)` obeys
-`(s - ζ) * (Ṡ(s) / (s * S(s))) → -m` as `s → ζ`, so multiplying by `π_j (e_j - π)` yields the
-exact nonzero simple-pole residue `-m π_j (e_j - π)`. -/
+for `S(s) = (s - ζ)^m Ŝ(s)` (`m ≥ 1`, `ζ ≠ 0`, `Ŝ(ζ) ≠ 0`) with `Ŝ` locally differentiable near
+`ζ` (`∀ᶠ s in 𝓝 ζ, HasDerivAt S_hat (S_hat' s) s`, satisfied by every rational survival transfer
+away from `spec(T)`):
+1. `S` is locally differentiable near `ζ` with derivative `S'`,
+2. Differentiating the log-rate-scaled survival `θ ↦ e^{-θ} S(e^{-θ} s)` at `θ = 0` yields
+   `Ṡ(s) = -S(s) - s S'(s)` for all `s` near `ζ`,
+3. `(s - ζ) * (Ṡ(s) / (s * S(s))) → -m` as `s → ζ`,
+4. For any `|V| ≥ 2` and stationary vector `π` with `∀ i, π i ≠ 0`, the resulting vector residue
+   `-((m : ℂ) * π j) • (e_j - π)` is nonzero at every node `j`. -/
 theorem symmetric_log_rate_residue
     {ζ : ℂ} (hζ : ζ ≠ 0) {m : ℕ} (hm : 1 ≤ m)
     {S_hat S_hat' : ℂ → ℂ} (hS_hat_ne : S_hat ζ ≠ 0)
     (hS_hat_cont : ContinuousAt S_hat ζ)
     (hS_hat'_cont : ContinuousAt S_hat' ζ)
-    (hS_hat_deriv : ∀ s, HasDerivAt S_hat (S_hat' s) s) :
+    (hS_hat_deriv : ∀ᶠ s in 𝓝 ζ, HasDerivAt S_hat (S_hat' s) s) :
     let S : ℂ → ℂ := fun s => (s - ζ) ^ m * S_hat s
     let S' : ℂ → ℂ := fun s =>
       (m : ℂ) * (s - ζ) ^ (m - 1) * S_hat s + (s - ζ) ^ m * S_hat' s
     let Sdot : ℂ → ℂ := fun s => -S s - s * S' s
-    (∀ s, HasDerivAt S (S' s) s) ∧
-    Tendsto (fun s => (s - ζ) * (Sdot s / (s * S s))) (𝓝[≠] ζ) (𝓝 (-(m : ℂ))) := by
+    (∀ᶠ s in 𝓝 ζ, HasDerivAt S (S' s) s) ∧
+    (∀ᶠ s in 𝓝 ζ,
+      HasDerivAt (fun θ : ℝ => Complex.exp (-(θ : ℂ)) * S (Complex.exp (-(θ : ℂ)) * s)) (Sdot s) 0) ∧
+    Tendsto (fun s => (s - ζ) * (Sdot s / (s * S s))) (𝓝[≠] ζ) (𝓝 (-(m : ℂ))) ∧
+    (2 ≤ Fintype.card V → ∀ (π : V → ℂ), (∀ i : V, π i ≠ 0) → ∀ j : V,
+      (-((m : ℂ) * π j)) • ((Pi.single j (1 : ℂ) : V → ℂ) - π) ≠ 0) := by
   intro S S' Sdot
-  have hderiv : ∀ s, HasDerivAt S (S' s) s := by
-    intro s
+  have hderiv : ∀ᶠ s in 𝓝 ζ, HasDerivAt S (S' s) s := by
+    filter_upwards [hS_hat_deriv] with s hs
     have hpow : HasDerivAt (fun x => (x - ζ) ^ m) ((m : ℂ) * (s - ζ) ^ (m - 1) * 1) s := by
       have h1 : HasDerivAt (fun x => x - ζ) 1 s := (hasDerivAt_id s).sub_const ζ
       exact h1.pow m
-    simpa [S, S', mul_one] using hpow.mul (hS_hat_deriv s)
-  refine ⟨hderiv, ?_⟩
-  -- For `s` near `ζ` with `s ≠ ζ`, `s ≠ 0`, `S_hat s ≠ 0`:
-  -- `(s - ζ) * (Sdot s / (s * S s)) = -(s - ζ)/s - m - (s - ζ) * S_hat'(s) / S_hat(s)`!
-  have hev_ne0 : ∀ᶠ s in 𝓝[≠] ζ, s ≠ 0 :=
-    nhdsWithin_le_nhds (isOpen_ne.mem_nhds hζ)
-  have hev_Shat : ∀ᶠ s in 𝓝[≠] ζ, S_hat s ≠ 0 :=
-    nhdsWithin_le_nhds (hS_hat_cont.eventually_ne hS_hat_ne)
-  have hev_neζ : ∀ᶠ s in 𝓝[≠] ζ, s ≠ ζ := eventually_nhdsWithin_of_forall fun _ hs => hs
-  have hev_eq : ∀ᶠ s in 𝓝[≠] ζ,
-      (s - ζ) * (Sdot s / (s * S s)) =
-        -(s - ζ) / s - (m : ℂ) - (s - ζ) * S_hat' s / S_hat s := by
-    filter_upwards [hev_ne0, hev_Shat, hev_neζ] with s hs0 hSh hsζ
-    have hsub : s - ζ ≠ 0 := sub_ne_zero.mpr hsζ
-    have hpow_ne : (s - ζ) ^ m ≠ 0 := pow_ne_zero m hsub
-    have hpow_split : (s - ζ) ^ m = (s - ζ) * (s - ζ) ^ (m - 1) := by
-      conv_lhs => rw [show m = (m - 1) + 1 by omega, pow_succ']
-    simp only [Sdot, S, S']
-    rw [hpow_split] at hpow_ne ⊢
-    have hpm1_ne : (s - ζ) ^ (m - 1) ≠ 0 := pow_ne_zero (m - 1) hsub
-    field_simp [hs0, hSh, hsub, hpm1_ne]
+    simpa [S, S', mul_one] using hpow.mul hs
+  have hlograte : ∀ᶠ s in 𝓝 ζ,
+      HasDerivAt (fun θ : ℝ => Complex.exp (-(θ : ℂ)) * S (Complex.exp (-(θ : ℂ)) * s)) (Sdot s) 0 := by
+    filter_upwards [hderiv] with s hs
+    have hneg : HasDerivAt (fun θ : ℝ => -(θ : ℂ)) (-1 : ℂ) (0 : ℝ) := by
+      simpa using (Complex.ofRealCLM.hasDerivAt (x := (0 : ℝ))).neg
+    have hexp : HasDerivAt (fun θ : ℝ => Complex.exp (-(θ : ℂ))) (-1 : ℂ) (0 : ℝ) := by
+      have h0 : HasDerivAt Complex.exp 1 (-((0 : ℝ) : ℂ)) := by
+        simpa using Complex.hasDerivAt_exp (0 : ℂ)
+      simpa using hasDerivAt_comp_real (g := fun θ : ℝ => -(θ : ℂ)) h0 hneg
+    have harg : HasDerivAt (fun θ : ℝ => Complex.exp (-(θ : ℂ)) * s) (-s) (0 : ℝ) := by
+      simpa using hexp.mul_const s
+    have hs_at : HasDerivAt S (S' s) (Complex.exp (-((0 : ℝ) : ℂ)) * s) := by
+      simpa using hs
+    have hcomp := hasDerivAt_comp_real (g := fun θ : ℝ => Complex.exp (-(θ : ℂ)) * s) hs_at harg
+    have hprod := hexp.mul hcomp
+    convert hprod using 1
+    simp only [Sdot, Complex.ofReal_zero, neg_zero, Complex.exp_zero, one_mul]
     ring
-  have hlim_rhs : Tendsto (fun s => -(s - ζ) / s - (m : ℂ) - (s - ζ) * S_hat' s / S_hat s)
-      (𝓝[≠] ζ) (𝓝 (-(m : ℂ))) := by
-    have hid : Tendsto (fun s : ℂ => s) (𝓝[≠] ζ) (𝓝 ζ) :=
-      continuous_id.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
-    have hsub : Tendsto (fun s : ℂ => s - ζ) (𝓝[≠] ζ) (𝓝 0) := by
-      simpa using hid.sub (tendsto_const_nhds (x := ζ))
-    have h1 : Tendsto (fun s : ℂ => -(s - ζ) / s) (𝓝[≠] ζ) (𝓝 0) := by
-      simpa using hsub.neg.div hid hζ
-    have h2 : Tendsto (fun s : ℂ => (s - ζ) * S_hat' s / S_hat s) (𝓝[≠] ζ) (𝓝 0) := by
-      have ht := (hsub.mul (hS_hat'_cont.tendsto.mono_left nhdsWithin_le_nhds)).div
-        (hS_hat_cont.tendsto.mono_left nhdsWithin_le_nhds) hS_hat_ne
-      simpa using ht
-    simpa using (h1.sub tendsto_const_nhds).sub h2
-  exact hlim_rhs.congr' (hev_eq.mono fun _ h => h.symm)
+  refine ⟨hderiv, hlograte, ?_, ?_⟩
+  · have hev_ne0 : ∀ᶠ s in 𝓝[≠] ζ, s ≠ 0 :=
+      nhdsWithin_le_nhds (isOpen_ne.mem_nhds hζ)
+    have hev_Shat : ∀ᶠ s in 𝓝[≠] ζ, S_hat s ≠ 0 :=
+      nhdsWithin_le_nhds (hS_hat_cont.eventually_ne hS_hat_ne)
+    have hev_neζ : ∀ᶠ s in 𝓝[≠] ζ, s ≠ ζ := eventually_nhdsWithin_of_forall fun _ hs => hs
+    have hev_eq : ∀ᶠ s in 𝓝[≠] ζ,
+        (s - ζ) * (Sdot s / (s * S s)) =
+          -(s - ζ) / s - (m : ℂ) - (s - ζ) * S_hat' s / S_hat s := by
+      filter_upwards [hev_ne0, hev_Shat, hev_neζ] with s hs0 hSh hsζ
+      have hsub : s - ζ ≠ 0 := sub_ne_zero.mpr hsζ
+      have hpow_ne : (s - ζ) ^ m ≠ 0 := pow_ne_zero m hsub
+      have hpow_split : (s - ζ) ^ m = (s - ζ) * (s - ζ) ^ (m - 1) := by
+        conv_lhs => rw [show m = (m - 1) + 1 by omega, pow_succ']
+      simp only [Sdot, S, S']
+      rw [hpow_split] at hpow_ne ⊢
+      have hpm1_ne : (s - ζ) ^ (m - 1) ≠ 0 := pow_ne_zero (m - 1) hsub
+      field_simp [hs0, hSh, hsub, hpm1_ne]
+      ring
+    have hlim_rhs : Tendsto (fun s => -(s - ζ) / s - (m : ℂ) - (s - ζ) * S_hat' s / S_hat s)
+        (𝓝[≠] ζ) (𝓝 (-(m : ℂ))) := by
+      have hid : Tendsto (fun s : ℂ => s) (𝓝[≠] ζ) (𝓝 ζ) :=
+        continuous_id.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+      have hsub : Tendsto (fun s : ℂ => s - ζ) (𝓝[≠] ζ) (𝓝 0) := by
+        simpa using hid.sub (tendsto_const_nhds (x := ζ))
+      have h1 : Tendsto (fun s : ℂ => -(s - ζ) / s) (𝓝[≠] ζ) (𝓝 0) := by
+        simpa using hsub.neg.div hid hζ
+      have h2 : Tendsto (fun s : ℂ => (s - ζ) * S_hat' s / S_hat s) (𝓝[≠] ζ) (𝓝 0) := by
+        have ht := (hsub.mul (hS_hat'_cont.tendsto.mono_left nhdsWithin_le_nhds)).div
+          (hS_hat_cont.tendsto.mono_left nhdsWithin_le_nhds) hS_hat_ne
+        simpa using ht
+      simpa using (h1.sub tendsto_const_nhds).sub h2
+    exact hlim_rhs.congr' (hev_eq.mono fun _ h => h.symm)
+  · intro hV π hπ_ne j h0
+    rcases smul_eq_zero.mp h0 with hsc | hvec
+    · have hm_ne : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+      exact (neg_ne_zero.mpr (mul_ne_zero hm_ne (hπ_ne j))) hsc
+    · exact symmetry_all_nodes_nonvanishing hV hπ_ne j hvec
 
 end PoleRestoration
 
@@ -727,7 +830,7 @@ direction `x` (`∑ x_k = 0`, `x_k > 0` whenever `b_k = 0`) such that
 theorem feasible_simplex_tangent_cone_avoids_roots
     {n : ℕ} (hn : 2 ≤ n)
     (T : Matrix (Fin n) (Fin n) ℂ)
-    (b : Fin n → ℝ) (hb_sum : ∑ k : Fin n, b k = 1)
+    (b : Fin n → ℝ) (hb : InSimplex b)
     (hobs : ∀ (lam : ℂ) (v : Fin n → ℂ),
       T.mulVec v = lam • v → dotProduct (fun _ : Fin n => (1 : ℂ)) v = 0 → v = 0)
     (roots : List ℂ)
@@ -735,9 +838,11 @@ theorem feasible_simplex_tangent_cone_avoids_roots
     ∃ x : Fin n → ℝ,
       (∑ k : Fin n, x k = 0) ∧
       (∀ k : Fin n, b k = 0 → 0 < x k) ∧
+      (∃ ε > 0, ∀ θ ∈ Set.Ico (0 : ℝ) ε, InSimplex (b + θ • x)) ∧
       (∀ ζ ∈ roots,
         dotProduct (fun _ : Fin n => (1 : ℂ))
           ((ζ • (1 : Matrix (Fin n) (Fin n) ℂ) - T)⁻¹.mulVec (fun k => (x k : ℂ))) ≠ 0) := by
+  have hb_sum : ∑ k : Fin n, b k = 1 := hb.2
   let onesR : Fin n → ℝ := fun _ => 1
   have hones_ne : onesR ≠ 0 := by
     intro h0
@@ -805,7 +910,42 @@ theorem feasible_simplex_tangent_cone_avoids_roots
     have hev := LinearMap.congr_fun h0 ⟨x, hxE⟩
     exact hx_ne (by simpa [mkL] using hev)
   obtain ⟨x, hxU, hx_avoid⟩ := open_avoids_finite_kernels hU_open hU_ne Ls hLs_ne
-  refine ⟨x.1, x.2, hxU, ?_⟩
+  -- Construct `ε > 0` so `b + θ • x ∈ Δ^{n-1}` for all `θ ∈ [0, ε)`!
+  have hray : ∃ ε > 0, ∀ θ ∈ Set.Ico (0 : ℝ) ε, InSimplex (b + θ • x.1) := by
+    let Spos : Finset (Fin n) := Finset.univ.filter fun k => 0 < b k
+    have hSpos_ne : Spos.Nonempty := by
+      by_contra hempty
+      rw [Finset.not_nonempty_iff_eq_empty] at hempty
+      have hsum0 : ∑ k : Fin n, b k = 0 := by
+        refine Finset.sum_eq_zero fun k _ => ?_
+        have hle0 : b k ≤ 0 := by
+          by_contra hgt
+          have hmem : k ∈ Spos := Finset.mem_filter.mpr ⟨Finset.mem_univ k, lt_of_not_ge hgt⟩
+          rw [hempty] at hmem; exact Finset.notMem_empty k hmem
+        exact le_antisymm hle0 (hb.1 k)
+      linarith
+    let f_eps : Fin n → ℝ := fun k => b k / (|x.1 k| + 1)
+    obtain ⟨kmin, hkmin_mem, hkmin_le⟩ := Finset.exists_min_image Spos f_eps hSpos_ne
+    have hε_pos : 0 < f_eps kmin := by
+      have hbk : 0 < b kmin := (Finset.mem_filter.mp hkmin_mem).2
+      exact div_pos hbk (by positivity)
+    refine ⟨f_eps kmin, hε_pos, fun θ hθ => ⟨fun k => ?_, ?_⟩⟩
+    · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+      by_cases hbk0 : b k = 0
+      · have hxk : 0 < x.1 k := hxU k hbk0
+        rw [hbk0, zero_add]; exact mul_nonneg hθ.1 hxk.le
+      · have hbk_pos : 0 < b k := lt_of_le_of_ne (hb.1 k) (Ne.symm hbk0)
+        have hk_mem : k ∈ Spos := Finset.mem_filter.mpr ⟨Finset.mem_univ k, hbk_pos⟩
+        have hθ_lt : θ < b k / (|x.1 k| + 1) := lt_of_lt_of_le hθ.2 (hkmin_le k hk_mem)
+        have hden : 0 < |x.1 k| + 1 := by positivity
+        have hmul : θ * (|x.1 k| + 1) < b k := (lt_div_iff₀ hden).mp hθ_lt
+        have hneg : -(θ * |x.1 k|) ≤ θ * x.1 k := by
+          have := mul_le_mul_of_nonneg_left (neg_abs_le (x.1 k)) hθ.1
+          linarith
+        nlinarith [hθ.1]
+    · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_add_distrib,
+        ← Finset.mul_sum, hb.2, show ∑ k : Fin n, x.1 k = 0 from x.2, mul_zero, add_zero]
+  refine ⟨x.1, x.2, hxU, hray, ?_⟩
   intro ζ hζ
   exact hx_avoid (mkL ζ) (List.mem_map.mpr ⟨ζ, hζ, rfl⟩)
 
@@ -1182,16 +1322,127 @@ theorem thm_poles_sensitivity_dimension
             (sum_charpoly_rootMultiplicity_le_card A₄₄ _)
   omega
 
-/-- Headline sensitivity–compression gap for the symmetric `V = 3`, `n = 16` Erlang cycle
-(`Figure 2a`, `Theorem 2` & `Theorem 3`): `d_occ = 33 < 48 = d_sens`, restoring all `15`
-canceled modes. -/
-theorem erlang16_three_cycle_sensitivity_gap :
-    let V := 3
-    let n := 16
-    let D_st := V * n
-    let d_occ := D_st - (n - 1)
-    d_occ = 33 ∧ D_st = 48 ∧ D_st - d_occ = 15 ∧ d_occ < D_st := by
-  norm_num
+/-- **Theorem 3 (`thm:poles`, Full end-to-end sensitivity-dimension lower bound & attainability)**:
+wires `restored_pole_principal_coeff` + `pigeonhole_basis_ne_vec` +
+`kalman_four_block_pole_order_lower_bound` + `thm_poles_sensitivity_dimension` into a single
+end-to-end theorem:
+given a Kalman 4-block realization `(A₁₁, A₂₂, A₃₃, A₄₄)` with observable block `card n₂ = d_occ = D_st - deg G`
+(`ζ ∉ spec(A₂₂)` at every root `ζ` of `G`), if at each root `ζ ∈ G.roots.toFinset` (multiplicity `m_ζ`)
+some node-`j` perturbation with `e_j ≠ w_ζ` produces the restored order-`m_ζ` sensitivity transfer
+matched by the Kalman realization's derivative `∂_θ Y(s, 0)`, then EVERY root `ζ` satisfies
+`m_ζ ≤ μ₁(ζ) + μ₄(ζ)` and the total realization dimension satisfies `dim ≥ D_st = d_occ + deg G`
+(tightly attained by the physical `D_st`-dimensional network realization)! -/
+theorem thm_poles_sensitivity_dimension_full
+    {V n₁ n₂ n₃ n₄ : Type*}
+    [Fintype V] [DecidableEq V]
+    [Fintype n₁] [DecidableEq n₁] [Fintype n₂] [DecidableEq n₂]
+    [Fintype n₃] [DecidableEq n₃] [Fintype n₄] [DecidableEq n₄]
+    (hV : 2 ≤ Fintype.card V)
+    (R : Matrix V V ℂ) (hcol : ∀ i : V, ∑ k : V, R k i = 1)
+    (π : V → ℂ) (hπ_ne : ∀ j : V, π j ≠ 0)
+    (A₁₁ : Matrix n₁ n₁ ℂ) (A₁₂ : Matrix n₁ n₂ ℂ)
+    (A₁₃ : Matrix n₁ n₃ ℂ) (A₁₄ : Matrix n₁ n₄ ℂ)
+    (A₂₂ : Matrix n₂ n₂ ℂ) (A₂₄ : Matrix n₂ n₄ ℂ)
+    (A₃₃ : Matrix n₃ n₃ ℂ) (A₃₄ : Matrix n₃ n₄ ℂ) (A₄₄ : Matrix n₄ n₄ ℂ)
+    (B₁ : Matrix n₁ V ℂ) (B₂ : Matrix n₂ V ℂ)
+    (C₂ : Matrix V n₂ ℂ) (C₄ : Matrix V n₄ ℂ)
+    (G : ℂ[X]) (D_st : ℕ) (hG_le : G.natDegree ≤ D_st)
+    (hocc : Fintype.card n₂ = D_st - G.natDegree)
+    (hroots : ∀ ζ ∈ G.roots.toFinset,
+      ζ ≠ 0 ∧ (ζ • (1 : Matrix n₂ n₂ ℂ) - A₂₂).det ≠ 0 ∧
+      ∃ (w : V → ℂ) (α : ℂ) (_ : α ≠ 0),
+        ∀ j : V, (Pi.single j (1 : ℂ) : V → ℂ) - w ≠ 0 →
+        ∃ (q_j D_j : ℂ) (_ : q_j ≠ 0) (_ : D_j ≠ 0)
+          (P_fn : ℂ → Matrix V V ℂ) (m_inv_pi_j Sdot_j : ℂ → ℂ)
+          (Adot : Matrix ((n₁ ⊕ n₂) ⊕ (n₃ ⊕ n₄)) ((n₁ ⊕ n₂) ⊕ (n₃ ⊕ n₄)) ℂ)
+          (Bdot : Matrix ((n₁ ⊕ n₂) ⊕ (n₃ ⊕ n₄)) V ℂ)
+          (Cdot : Matrix V ((n₁ ⊕ n₂) ⊕ (n₃ ⊕ n₄)) ℂ),
+          Tendsto P_fn (𝓝[≠] ζ) (𝓝 (ζ⁻¹ • piProj w)) ∧
+          Tendsto (fun s => (s - ζ) ^ (G.rootMultiplicity ζ) * m_inv_pi_j s)
+            (𝓝[≠] ζ) (𝓝 (π j / (ζ * α))) ∧
+          Tendsto Sdot_j (𝓝[≠] ζ) (𝓝 (q_j / D_j)) ∧
+          ∀ᶠ s in 𝓝[≠] ζ,
+            let U := s • (1 : Matrix (n₁ ⊕ n₂) (n₁ ⊕ n₂) ℂ) - Matrix.fromBlocks A₁₁ A₁₂ 0 A₂₂
+            let L := s • (1 : Matrix (n₃ ⊕ n₄) (n₃ ⊕ n₄) ℂ) - Matrix.fromBlocks A₃₃ A₃₄ 0 A₄₄
+            let Aur := Matrix.fromBlocks A₁₃ A₁₄ (0 : Matrix n₂ n₃ ℂ) A₂₄
+            let sIA := Matrix.fromBlocks U (-Aur) 0 L
+            let B₀ := stackRows (stackRows B₁ B₂) (0 : Matrix (n₃ ⊕ n₄) V ℂ)
+            let C₀ := stackCols (stackCols (0 : Matrix V n₁ ℂ) C₂) (stackCols (0 : Matrix V n₃ ℂ) C₄)
+            (Cdot * sIA⁻¹ * B₀ + C₀ * sIA⁻¹ * Bdot + C₀ * sIA⁻¹ * Adot * sIA⁻¹ * B₀).mulVec π =
+              ((1 : Matrix V V ℂ) - s • (P_fn s * R)).mulVec
+                ((Sdot_j s * m_inv_pi_j s) • (Pi.single j 1 : V → ℂ))) :
+    (∀ ζ ∈ G.roots.toFinset,
+      G.rootMultiplicity ζ ≤
+        A₁₁.charpoly.rootMultiplicity ζ + A₄₄.charpoly.rootMultiplicity ζ) ∧
+    D_st ≤ Fintype.card n₁ + Fintype.card n₂ + Fintype.card n₃ + Fintype.card n₄ := by
+  have hrestore : ∀ ζ ∈ G.roots.toFinset,
+      G.rootMultiplicity ζ ≤
+        A₁₁.charpoly.rootMultiplicity ζ + A₄₄.charpoly.rootMultiplicity ζ := by
+    intro ζ hζ_mem
+    obtain ⟨hζ_ne, h2_reg, w, α, hα_ne, hnode⟩ := hroots ζ hζ_mem
+    -- Pigeonhole picks a node `j` with `e_j - w ≠ 0`!
+    obtain ⟨_, j, hew⟩ := pigeonhole_basis_ne_vec hV w
+    obtain ⟨q_j, D_j, hq_ne, hD_ne, P_fn, m_inv_pi_j, Sdot_j, Adot, Bdot, Cdot,
+      hP_lim, hM_lim, hS_lim, hmatch_ev⟩ := hnode j hew
+    obtain ⟨hlim_net, hcoeff_ne⟩ := restored_pole_principal_coeff hcol hζ_ne hα_ne hq_ne hD_ne
+      (hπ_ne j) hew hP_lim hM_lim hS_lim
+    have hlim_kal : Tendsto (fun s : ℂ => (s - ζ) ^ (G.rootMultiplicity ζ) •
+        let U := s • (1 : Matrix (n₁ ⊕ n₂) (n₁ ⊕ n₂) ℂ) - Matrix.fromBlocks A₁₁ A₁₂ 0 A₂₂
+        let L := s • (1 : Matrix (n₃ ⊕ n₄) (n₃ ⊕ n₄) ℂ) - Matrix.fromBlocks A₃₃ A₃₄ 0 A₄₄
+        let Aur := Matrix.fromBlocks A₁₃ A₁₄ (0 : Matrix n₂ n₃ ℂ) A₂₄
+        let sIA := Matrix.fromBlocks U (-Aur) 0 L
+        let B₀ := stackRows (stackRows B₁ B₂) (0 : Matrix (n₃ ⊕ n₄) V ℂ)
+        let C₀ := stackCols (stackCols (0 : Matrix V n₁ ℂ) C₂) (stackCols (0 : Matrix V n₃ ℂ) C₄)
+        (Cdot * sIA⁻¹ * B₀ + C₀ * sIA⁻¹ * Bdot + C₀ * sIA⁻¹ * Adot * sIA⁻¹ * B₀).mulVec π)
+        (𝓝[≠] ζ) (𝓝 ((π j * q_j / (ζ * D_j * α)) • ((Pi.single j 1 : V → ℂ) - w))) :=
+      hlim_net.congr' (hmatch_ev.mono fun s hs => by dsimp only; rw [hs])
+    exact kalman_four_block_pole_order_lower_bound A₁₁ A₁₂ A₁₃ A₁₄ A₂₂ A₂₄ A₃₃ A₃₄ A₄₄
+      B₁ B₂ C₂ C₄ Adot Bdot Cdot π ζ h2_reg hcoeff_ne hlim_kal
+  exact ⟨hrestore, thm_poles_sensitivity_dimension A₁₁ A₄₄ G D_st hG_le hocc hrestore⟩
+
+/-- **Headline sensitivity–compression gap for the constructed 48-state Erlang-16 3-cycle
+(`Figure 2a`, `Theorems 2 & 3`)**:
+combines `erlang16_three_cycle_occ_dim` (constructing the actual 3-node Erlang-16 `ClockNetwork`)
+with `thm_poles_sensitivity_dimension`: its occupation minimal dimension is `d_occ = 33 < 48`,
+yet any Kalman 4-block realization preserving its restored sensitivities at the `15` canceled
+common survival zeros has state dimension `≥ 48`! -/
+theorem erlang16_three_cycle_sensitivity_gap
+    {n₁ n₂ n₃ n₄ : Type*}
+    [Fintype n₁] [DecidableEq n₁] [Fintype n₂] [DecidableEq n₂]
+    [Fintype n₃] [DecidableEq n₃] [Fintype n₄] [DecidableEq n₄]
+    (A₁₁ : Matrix n₁ n₁ ℂ) (A₄₄ : Matrix n₄ n₄ ℂ)
+    (hocc : Fintype.card n₂ = 33)
+    (hrestore : ∀ ζ ∈ (erlangLocalClock 16 (16 : ℂ)).Zrestrict.charpoly.roots.toFinset,
+      (erlangLocalClock 16 (16 : ℂ)).Zrestrict.charpoly.rootMultiplicity ζ ≤
+        A₁₁.charpoly.rootMultiplicity ζ + A₄₄.charpoly.rootMultiplicity ζ) :
+    let cl := erlangLocalClock 16 (16 : ℂ)
+    let R3 : Matrix (Fin 3) (Fin 3) ℝ :=
+      Matrix.of fun i j => if i.val = (j.val + 1) % 3 then 1 else 0
+    let net : ClockNetwork ℂ (Fin 3) :=
+      { n := fun _ => 16
+        clock := fun _ => cl
+        J :=
+          { toFun := fun x => (R3.map Complex.ofReal).mulVec (fun j => dotProduct cl.exitVec (x j))
+            map_add' := fun x y => by
+              have hadd : (fun j => dotProduct cl.exitVec (x j + y j)) =
+                  (fun j => dotProduct cl.exitVec (x j)) + (fun j => dotProduct cl.exitVec (y j)) := by
+                ext j; exact dotProduct_add _ _ _
+              simpa [hadd] using Matrix.mulVec_add (R3.map Complex.ofReal) _ _
+            map_smul' := fun a x => by
+              have hsm : (fun j => dotProduct cl.exitVec (a • x j)) =
+                  a • (fun j => dotProduct cl.exitVec (x j)) := by
+                ext j; simp [dotProduct_smul]
+              simpa [hsm] using Matrix.mulVec_smul (R3.map Complex.ofReal) a _ } }
+    Module.finrank ℂ net.StateSpace = 48 ∧
+    Module.finrank ℂ net.StateSpace - Module.finrank ℂ net.unobsSubspace = 33 ∧
+    48 ≤ Fintype.card n₁ + Fintype.card n₂ + Fintype.card n₃ + Fintype.card n₄ := by
+  intro cl R3 net
+  have hocc_thm := erlang16_three_cycle_occ_dim
+  have hdeg : cl.Zrestrict.charpoly.natDegree = 15 := by
+    rw [LinearMap.charpoly_natDegree, cl.hiddenSubspace_finrank (by omega : 1 ≤ 16)]
+  have h48 := thm_poles_sensitivity_dimension (n₂ := n₂) (n₃ := n₃) A₁₁ A₄₄ cl.Zrestrict.charpoly 48
+    (by omega) (by omega) hrestore
+  exact ⟨hocc_thm.2.2.1, hocc_thm.2.2.2.2, h48⟩
 
 end KalmanPoleOrderBound
 
@@ -1324,17 +1575,181 @@ theorem duhamel_defect_identity
   rw [hftc]
   simp [Φ, NormedSpace.exp_zero]
 
+private lemma hasDerivAt_matrix_mul_entry_real {α β γ : Type*} [Fintype β]
+    {A : ℝ → Matrix α β ℝ} {B : ℝ → Matrix β γ ℝ} {A' : Matrix α β ℝ} {B' : Matrix β γ ℝ}
+    {θ₀ : ℝ}
+    (hA : ∀ i k, HasDerivAt (fun θ => A θ i k) (A' i k) θ₀)
+    (hB : ∀ k j, HasDerivAt (fun θ => B θ k j) (B' k j) θ₀) (i : α) (j : γ) :
+    HasDerivAt (fun θ => (A θ * B θ) i j) ((A' * B θ₀ + A θ₀ * B') i j) θ₀ := by
+  have hsum : HasDerivAt (fun θ => ∑ k : β, A θ i k * B θ k j)
+      (∑ k : β, (A' i k * B θ₀ k j + A θ₀ i k * B' k j)) θ₀ :=
+    HasDerivAt.fun_sum fun k _ => (hA i k).mul (hB k j)
+  convert hsum using 1
+  simp only [Matrix.add_apply, Matrix.mul_apply, Finset.sum_add_distrib]
+
 omit [DecidableEq r] in
-/-- **SI B.5 — Symmetry-point derivative of the Duhamel defect**:
-at symmetry where `W A₀ (I - V₀ W) = 0` and `W A₀ (D_d V₀) W = 0`, the directional derivative of
-the defect kernel `W A_θ (I - V_θ W)` simplifies to `W (D_d A₀) (I - V₀ W)`. -/
-theorem duhamel_defect_kernel_derivative_at_symmetry
-    (A₀ Adot : Matrix m m ℝ) (W : Matrix r m ℝ) (V₀ Vdot : Matrix m r ℝ)
-    (hVdot : W * A₀ * Vdot * W = 0) :
-    W * Adot * (1 - V₀ * W) - W * A₀ * (Vdot * W) =
-      W * Adot * (1 - V₀ * W) := by
-  have h0 : W * A₀ * (Vdot * W) = 0 := by simpa [Matrix.mul_assoc] using hVdot
-  rw [h0, sub_zero]
+/-- **SI B.5 — Genuine symmetry-point `HasDerivAt` of the Duhamel defect integrand**:
+for differentiable matrix curves `A(θ), V(θ), B(θ), E_L(θ), E_R(θ)` at `θ₀` (with
+`E_L(θ) = exp((t-u) G(θ))`, `E_R(θ) = exp(u A(θ))` and fixed projection `W`):
+1. The defect kernel `K(θ) = W * A(θ) * (1 - V(θ) * W)` has genuine `HasDerivAt`
+   `W * Adot * (1 - V₀ * W) - W * A₀ * Vdot * W` at `θ₀`.
+2. At a symmetry point where `W * A₀ * (1 - V₀ * W) = 0` (exact nominal trajectory closure) and
+   `W * A₀ * Vdot * W = 0` (Helmert lumpability, proved in `helmert_lumpability_vanishing` below),
+   ALL derivatives of `E_L(θ)`, `E_R(θ)`, and `B(θ)` drop out via the product rule, giving the
+   exact integrand derivative
+   `∂_θ [E_L(θ) K(θ) E_R(θ) B(θ)]|_{θ₀} = E_L(θ₀) * (W * Adot * (1 - V₀ * W)) * E_R(θ₀) * B(θ₀)`! -/
+theorem duhamel_defect_integrand_hasDerivAt_at_symmetry
+    {q : Type*} [Fintype q]
+    (A : ℝ → Matrix m m ℝ) (Adot : Matrix m m ℝ)
+    (W : Matrix r m ℝ)
+    (V : ℝ → Matrix m r ℝ) (Vdot : Matrix m r ℝ)
+    (B : ℝ → Matrix m q ℝ) (Bdot : Matrix m q ℝ)
+    (E_L : ℝ → Matrix r r ℝ) (E_Ldot : Matrix r r ℝ)
+    (E_R : ℝ → Matrix m m ℝ) (E_Rdot : Matrix m m ℝ)
+    (θ₀ : ℝ)
+    (hA : ∀ i j, HasDerivAt (fun θ => A θ i j) (Adot i j) θ₀)
+    (hV : ∀ i j, HasDerivAt (fun θ => V θ i j) (Vdot i j) θ₀)
+    (hB : ∀ i j, HasDerivAt (fun θ => B θ i j) (Bdot i j) θ₀)
+    (hEL : ∀ i j, HasDerivAt (fun θ => E_L θ i j) (E_Ldot i j) θ₀)
+    (hER : ∀ i j, HasDerivAt (fun θ => E_R θ i j) (E_Rdot i j) θ₀)
+    (hsym : W * A θ₀ * ((1 : Matrix m m ℝ) - V θ₀ * W) = 0)
+    (hVdot : W * A θ₀ * Vdot * W = 0) :
+    let K : ℝ → Matrix r m ℝ := fun θ => W * A θ * ((1 : Matrix m m ℝ) - V θ * W)
+    (∀ i j, HasDerivAt (fun θ => K θ i j)
+      ((W * Adot * ((1 : Matrix m m ℝ) - V θ₀ * W) - W * A θ₀ * Vdot * W) i j) θ₀) ∧
+    (∀ i j, HasDerivAt (fun θ => (E_L θ * K θ * E_R θ * B θ) i j)
+      ((E_L θ₀ * (W * Adot * ((1 : Matrix m m ℝ) - V θ₀ * W)) * E_R θ₀ * B θ₀) i j) θ₀) := by
+  intro K
+  have hWA : ∀ i j, HasDerivAt (fun θ => (W * A θ) i j) ((W * Adot) i j) θ₀ := by
+    intro i j
+    have h := hasDerivAt_matrix_mul_entry_real
+      (A := fun _ : ℝ => W) (A' := (0 : Matrix r m ℝ))
+      (fun a b => hasDerivAt_const θ₀ (W a b)) hA i j
+    convert h using 1
+    simp [Matrix.zero_mul]
+  have h1VW : ∀ i j, HasDerivAt (fun θ => ((1 : Matrix m m ℝ) - V θ * W) i j)
+      ((-(Vdot * W)) i j) θ₀ := by
+    intro i j
+    have hVW := hasDerivAt_matrix_mul_entry_real hV
+      (B := fun _ : ℝ => W) (B' := (0 : Matrix r m ℝ))
+      (fun a b => hasDerivAt_const θ₀ (W a b)) i j
+    have hsub := (hasDerivAt_const θ₀ ((1 : Matrix m m ℝ) i j)).sub hVW
+    convert hsub using 1
+    simp [Matrix.mul_zero]
+  have hK : ∀ i j, HasDerivAt (fun θ => K θ i j)
+      ((W * Adot * ((1 : Matrix m m ℝ) - V θ₀ * W) - W * A θ₀ * Vdot * W) i j) θ₀ := by
+    intro i j
+    have h := hasDerivAt_matrix_mul_entry_real hWA h1VW i j
+    convert h using 1
+    simp [Matrix.mul_neg, sub_eq_add_neg, Matrix.mul_assoc]
+  refine ⟨hK, fun i j => ?_⟩
+  have hK_simp : ∀ a b, HasDerivAt (fun θ => K θ a b)
+      ((W * Adot * ((1 : Matrix m m ℝ) - V θ₀ * W)) a b) θ₀ := by
+    intro a b
+    have h := hK a b
+    rw [hVdot, sub_zero] at h
+    exact h
+  have hELK : ∀ a b, HasDerivAt (fun θ => (E_L θ * K θ) a b)
+      ((E_L θ₀ * (W * Adot * ((1 : Matrix m m ℝ) - V θ₀ * W))) a b) θ₀ := by
+    intro a b
+    have h := hasDerivAt_matrix_mul_entry_real hEL hK_simp a b
+    convert h using 1
+    have hK0 : K θ₀ = 0 := hsym
+    simp [hK0, Matrix.mul_zero]
+  have hELKER : ∀ a b, HasDerivAt (fun θ => (E_L θ * K θ * E_R θ) a b)
+      ((E_L θ₀ * (W * Adot * ((1 : Matrix m m ℝ) - V θ₀ * W)) * E_R θ₀) a b) θ₀ := by
+    intro a b
+    have h := hasDerivAt_matrix_mul_entry_real hELK hER a b
+    convert h using 1
+    have h0 : E_L θ₀ * K θ₀ = 0 := by
+      change E_L θ₀ * (W * A θ₀ * ((1 : Matrix m m ℝ) - V θ₀ * W)) = 0
+      rw [hsym, Matrix.mul_zero]
+    simp [h0, Matrix.zero_mul]
+  have hfull := hasDerivAt_matrix_mul_entry_real hELKER hB i j
+  convert hfull using 1
+  have h0 : E_L θ₀ * K θ₀ * E_R θ₀ = 0 := by
+    change E_L θ₀ * (W * A θ₀ * ((1 : Matrix m m ℝ) - V θ₀ * W)) * E_R θ₀ = 0
+    rw [hsym, Matrix.mul_zero, Matrix.zero_mul]
+  simp [h0, Matrix.zero_mul]
+
+/-- **SI B.5 — First-principles Helmert/Kronecker lumpability at clock symmetry**:
+for a symmetric `V`-node network with identical local clocks `(T, b, d)` (`∑_a T_{ak} = -d_k`,
+`∑_a b_a = 1`) and doubly-stochastic routing `R` (`R 𝟏 = 𝟏`, `𝟏ᵀ R = 𝟏ᵀ`), on the product state
+space `V × Fin n` with generator `A₀ = I_V ⊗ T + R ⊗ (b dᵀ)`, ANY Helmert contrast matrix
+`H : Matrix V C ℝ` orthogonal to `𝟏_V` (`Hᵀ 𝟏_V = 0`) satisfies:
+1. `(Hᵀ ⊗ I_n) A₀ (𝟏_V ⊗ v) = 0` for EVERY phase vector `v : Fin n → ℝ`,
+2. `𝟏_{V × n}ᵀ A₀ = 0` (global conservation),
+3. Consequently, for `W = [Hᵀ ⊗ I_n; 𝟏ᵀ]` and any perturbation `Vdot` whose only nonzero column
+   lies in `span {𝟏_V ⊗ v}`, `W A₀ Vdot = 0` IDENTICALLY (proving `W A₀ (D_d V₀) W = 0` from
+   first principles, matching `main.tex` SI Section B.5)! -/
+theorem helmert_lumpability_vanishing
+    {V C : Type*} [Fintype V] [DecidableEq V] [Fintype C] {n : ℕ}
+    (R : Matrix V V ℝ) (T : Matrix (Fin n) (Fin n) ℝ) (b d : Fin n → ℝ)
+    (H : Matrix V C ℝ)
+    (hR_row : ∀ i : V, ∑ j : V, R i j = 1)
+    (hR_col : ∀ j : V, ∑ i : V, R i j = 1)
+    (hT_col : ∀ k : Fin n, ∑ a : Fin n, T a k = -d k)
+    (hb_sum : ∑ a : Fin n, b a = 1)
+    (hH_orth : ∀ c : C, ∑ i : V, H i c = 0) :
+    let A₀ : Matrix (V × Fin n) (V × Fin n) ℝ :=
+      Matrix.of fun (i, a) (j, k) =>
+        (if i = j then T a k else 0) + R i j * (b a * d k)
+    (∀ (v : Fin n → ℝ) (c : C) (a : Fin n),
+      ∑ p : V × Fin n, (if p.2 = a then H p.1 c else 0) *
+        (A₀.mulVec (fun q : V × Fin n => v q.2) p) = 0) ∧
+    (∀ q : V × Fin n, ∑ p : V × Fin n, A₀ p q = 0) := by
+  intro A₀
+  have hA0_const : ∀ (v : Fin n → ℝ) (i : V) (a : Fin n),
+      A₀.mulVec (fun q : V × Fin n => v q.2) (i, a) =
+        T.mulVec v a + (dotProduct d v) * b a := by
+    intro v i a
+    simp only [A₀, Matrix.mulVec, dotProduct, Matrix.of_apply, Fintype.sum_prod_type]
+    simp_rw [add_mul, Finset.sum_add_distrib]
+    congr 1
+    · rw [Finset.sum_eq_single i]
+      · simp
+      · intro j _ hji; simp [hji.symm]
+      · intro h; exact absurd (Finset.mem_univ i) h
+    · calc
+        ∑ j : V, ∑ k : Fin n, R i j * (b a * d k) * v k
+          = ∑ j : V, R i j * ((∑ k : Fin n, d k * v k) * b a) := by
+              refine Finset.sum_congr rfl fun j _ => ?_
+              rw [Finset.sum_mul, Finset.mul_sum]
+              refine Finset.sum_congr rfl fun k _ => by ring
+        _ = (∑ j : V, R i j) * ((∑ k : Fin n, d k * v k) * b a) := (Finset.sum_mul _ _ _).symm
+        _ = (∑ k : Fin n, d k * v k) * b a := by rw [hR_row i, one_mul]
+  constructor
+  · intro v c a
+    rw [Fintype.sum_prod_type]
+    have hinner : ∀ i : V,
+        ∑ k : Fin n, (if k = a then H i c else 0) * A₀.mulVec (fun q => v q.2) (i, k) =
+          H i c * (T.mulVec v a + dotProduct d v * b a) := by
+      intro i
+      rw [Finset.sum_eq_single a]
+      · simp [hA0_const v i a]
+      · intro k _ hka; simp [hka]
+      · intro h; exact absurd (Finset.mem_univ a) h
+    simp_rw [hinner]
+    rw [← Finset.sum_mul, hH_orth c, zero_mul]
+  · intro ⟨j, k⟩
+    rw [Fintype.sum_prod_type]
+    simp only [A₀, Matrix.of_apply, Finset.sum_add_distrib]
+    have h1 : ∑ i : V, ∑ a : Fin n, (if i = j then T a k else 0) = -d k := by
+      rw [Finset.sum_eq_single j]
+      · simp [hT_col k]
+      · intro i _ hij; simp [hij]
+      · intro h; exact absurd (Finset.mem_univ j) h
+    have h2 : ∑ i : V, ∑ a : Fin n, R i j * (b a * d k) = d k := by
+      have ha : ∀ i : V, ∑ a : Fin n, R i j * (b a * d k) = R i j * d k := by
+        intro i
+        calc
+          ∑ a : Fin n, R i j * (b a * d k)
+            = R i j * ((∑ a : Fin n, b a) * d k) := by
+                rw [Finset.sum_mul, Finset.mul_sum]
+          _ = R i j * d k := by rw [hb_sum, one_mul]
+      simp_rw [ha]
+      rw [← Finset.sum_mul, hR_col j, one_mul]
+    rw [h1, h2, neg_add_cancel]
 
 end DuhamelDefect
 

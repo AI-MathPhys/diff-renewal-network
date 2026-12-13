@@ -8,6 +8,7 @@ import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.Algebra.GCDMonoid.Finset
 import Mathlib.Algebra.EuclideanDomain.Basic
 import Mathlib.Tactic
+import DRN.MathlibExt.MetzlerSemigroup
 import DRN.MathlibExt.RationalTransfer
 
 /-!
@@ -17,30 +18,39 @@ Complete Lean 4 formalization of Supplementary Section B.1 of
 *Differentiable renewal networks for learning interpretable non-Markovian dynamics*:
 
 * **Theorem 1 (`thm:balance`)** — Occupation minimality via balanced hidden fluxes:
-  * `DRN.localClock_Z_preserves_H`: local balanced generator `Z_i = T_i + b_i d_iᵀ` satisfies
+  * `DRN.LocalClock.localClock_Z_maps_to_H`: local balanced generator `Z_i = T_i + b_i d_iᵀ` satisfies
     `c_iᵀ Z_i = 0` identically and hence preserves `H_i = ker c_iᵀ`.
-  * `DRN.localClock_det_Z_eq`: via the matrix determinant lemma,
-    `det(s I - Z_i) = det(s I - T_i) * (s * c_iᵀ (s I - T_i)⁻¹ b_i)`.
-  * `DRN.localClock_pbh_observable`: PBH observability of `(c_iᵀ, T_i)` implies PBH
+  * `DRN.LocalClock.localClock_det_Z_eq` & `DRN.LocalClock.localClock_survival_eq_ratio`: via the
+    matrix determinant lemma and block triangularization,
+    `det(s I - Z_i) = det(s I - T_i) * (s * S_i(s)) = s * charpoly(Z_i|_{H_i})(s)`, giving
+    `S_i(s) = charpoly(Z_i|_{H_i})(s) / charpoly(T_i)(s)`.
+  * `DRN.LocalClock.localClock_survival_coprime_of_minimal`: local PBH controllability + PBH
+    observability implies `charpoly(Z_i|_{H_i})` and `charpoly(T_i)` are coprime over `ℂ`.
+  * `DRN.LocalClock.localClock_pbh_observable`: PBH observability of `(c_iᵀ, T_i)` implies PBH
     observability of `(d_iᵀ|_{H_i}, Z_i|_{H_i})`.
-  * `DRN.thm_balance_unobs_eq`: under `C ∘ B = I_V`, the largest `A`-invariant subspace inside
-    `ker C = H` equals `⋂_{q=0}^{h-1} ker (M_fl ∘ Z^q)` (`⊥` if `h = 0`), giving exact
-    occupation dimension `d_occ = ∑_i n_i - dim ⋂_{q=0}^{h-1} ker (M_fl ∘ Z^q)`.
+  * `DRN.ClockNetwork.reachable_of_local_reachable`: state-feedback invariance of reachability
+    under `A = T + B ∘ J`, proving `(A, B)` is reachable whenever every local clock `(T_i, b_i)` is.
+  * `DRN.ClockNetwork.mem_unobsSubspace_iff` & `DRN.ClockNetwork.thm_balance_dimension`: under
+    `C ∘ B = I_V`, the largest `A`-invariant subspace inside `ker C = H` equals
+    `⋂_{q=0}^{h-1} ker (M_fl ∘ Z^q)` (`⊥` if `h = 0`), giving exact occupation dimension
+    `d_occ = ∑_i n_i - dim ⋂_{q=0}^{h-1} ker (M_fl ∘ Z^q)`.
   * `DRN.thm_balance_dag_criterion`: over `ℂ`, if for every `ζ ∈ ℂ` the zero-node set
     `{i : N_i(ζ) = 0}` induces a finite DAG without self-loops on active flux edges
     `{j → i : d_{ji} ≠ 0}`, then `U_unobs = ⊥` and `d_occ = ∑_i n_i`.
 
 * **Theorem 2 (`thm:gcd`)** — Common survival-zero formula:
-  * `DRN.recKer_finrank`: for any monic polynomial `P ∈ ℂ[X]`, the linear-recurrence shift kernel
-    `RecKer P = {g : ℕ → ℂ | P(S) g = 0}` has exact dimension `P.natDegree`.
-  * `DRN.iInf_recKer_eq_gcd`: finite intersection `⋂_i RecKer (N_i) = RecKer (gcd_i N_i)` via
+  * `DRN.recKer_finrank`: for any nonzero polynomial `P ∈ ℂ[X]`, the linear-recurrence shift kernel
+    `recKer P = {g : ℕ → ℂ | P(S) g = 0}` has exact dimension `P.natDegree`.
+  * `DRN.recKer_polyListGcd`: finite intersection `⋂_i recKer (N_i) = recKer (gcd_i N_i)` via
     Bézout's identity in the Euclidean domain `ℂ[X]`.
-  * `DRN.thm_gcd_common_survival_zero`: under irreducible duration-independent routing `R`
-    (`ker (R - I) = span {π}`, `π_i ≠ 0`), invisible hidden trajectories balance fluxes
-    proportionally to `π` and satisfy
+  * `DRN.thm_gcd_common_survival_zero` & `DRN.thm_gcd_common_survival_zero_irreducible`: under
+    irreducible duration-independent column-stochastic routing `R` (with Perron–Frobenius proved
+    internally via `perron_frobenius_colStochastic_irreducible_complex`), invisible hidden
+    trajectories balance fluxes proportionally to `π` and satisfy
     `d_occ = ∑_i n_i - deg gcd(N_1, …, N_V)`.
   * `DRN.thm_gcd_identical_clocks` & `DRN.erlang16_three_cycle_occ_dim`: for `V` identical
-    order-`n` clocks, `d_occ = V * n - (n - 1)` (`48 → 33` for `V = 3, n = 16`).
+    order-`n` clocks, `d_occ = V * n - (n - 1)`, instantiated on the actual constructed 48-state
+    3-cycle Erlang-16 `ClockNetwork` (`48 → 33`, `15` canceled modes).
 -/
 
 namespace DRN
@@ -515,6 +525,140 @@ theorem localClock_pbh_observable
   have hv0 : v.1 = 0 := hobs ζ v.1 hTv v.2
   exact Subtype.ext hv0
 
+/-- **Exact rational survival ratio (`Theorem 1, Step 2`)**:
+for any `s ≠ 0` outside `spec(T)`, combining `localClock_det_Z_eq` and
+`localClock_det_Z_eq_mul_Zrestrict` identifies the survival transfer function as the exact
+rational ratio `S(s) = charpoly(Z|_H)(s) / charpoly(T)(s)`. -/
+theorem localClock_survival_eq_ratio (s : K) (hs0 : s ≠ 0)
+    (hsT : IsUnit (s • (1 : Matrix (Fin m) (Fin m) K) - cl.T).det) :
+    cl.survivalTransfer s = cl.Zrestrict.charpoly.eval s / cl.T.charpoly.eval s := by
+  have h1 := cl.localClock_det_Z_eq s hsT
+  have h2 := cl.localClock_det_Z_eq_mul_Zrestrict s
+  have hdetT : (s • (1 : Matrix (Fin m) (Fin m) K) - cl.T).det = cl.T.charpoly.eval s := by
+    rw [Matrix.eval_charpoly]
+    congr 1; ext i j
+    simp [Matrix.scalar_apply, Matrix.diagonal_apply, Matrix.one_apply]
+  rw [hdetT] at h1 hsT
+  have hTne : cl.T.charpoly.eval s ≠ 0 := isUnit_iff_ne_zero.mp hsT
+  have heq : s * (cl.T.charpoly.eval s * cl.survivalTransfer s) = s * cl.Zrestrict.charpoly.eval s := by
+    linear_combination h1.symm.trans h2
+  have hcancel := mul_left_cancel₀ hs0 heq
+  rw [eq_div_iff hTne, mul_comm]
+  exact hcancel
+
+/-- **Coprimality of survival numerator `N = charpoly(Z|_H)` and denominator `D = charpoly(T)`
+under local minimality (`Theorem 1, Step 2`)**:
+over `ℂ`, if `(T, b)` is PBH-controllable and `(cᵀ, T)` is PBH-observable, then `N` and `D` share
+no common complex root and hence satisfy `IsCoprime N D` in `ℂ[X]`. -/
+theorem localClock_survival_coprime_of_minimal {m : ℕ} (cl : LocalClock ℂ m)
+    (hctrl : ∀ (ζ : ℂ) (u : Fin m → ℂ),
+      cl.Tᵀ.mulVec u = ζ • u → dotProduct u cl.b = 0 → u = 0)
+    (hobs : ∀ (ζ : ℂ) (v : Fin m → ℂ),
+      cl.T.mulVec v = ζ • v → dotProduct cl.c v = 0 → v = 0) :
+    (∀ ζ : ℂ, cl.T.charpoly.eval ζ = 0 → cl.Zrestrict.charpoly.eval ζ ≠ 0) ∧
+      IsCoprime cl.Zrestrict.charpoly cl.T.charpoly := by
+  have hno_root : ∀ ζ : ℂ, cl.T.charpoly.eval ζ = 0 → cl.Zrestrict.charpoly.eval ζ ≠ 0 := by
+    intro ζ hD0 hN0
+    -- `N(ζ) = 0` gives a nonzero eigenvector `v ∈ H` of `Z|_H` with eigenvalue `ζ`.
+    let bH := Module.finBasis ℂ cl.hiddenSubspace
+    let MZ := LinearMap.toMatrix bH bH cl.Zrestrict
+    have hdetZ : (ζ • (1 : Matrix _ _ ℂ) - MZ).det = 0 := by
+      have h1 : (ζ • (1 : Matrix _ _ ℂ) - MZ).det = MZ.charpoly.eval ζ := by
+        rw [Matrix.eval_charpoly]
+        congr 1; ext i j
+        simp [Matrix.scalar_apply, Matrix.diagonal_apply, Matrix.one_apply]
+      rw [h1, LinearMap.charpoly_toMatrix, hN0]
+    obtain ⟨w, hw_ne, hw_ker⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdetZ
+    have hMZw : MZ.mulVec w = ζ • w := by
+      rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, sub_eq_zero] at hw_ker
+      exact hw_ker.symm
+    let v : cl.hiddenSubspace := bH.equivFun.symm w
+    have hv_ne : v ≠ 0 := by
+      intro h0
+      apply hw_ne
+      have h1 := congrArg bH.equivFun h0
+      rw [bH.equivFun.apply_symm_apply w, map_zero] at h1
+      exact h1
+    have hZv : cl.Zrestrict v = ζ • v := by
+      apply bH.equivFun.injective
+      have hrepr : bH.equivFun (cl.Zrestrict v) = MZ.mulVec (bH.equivFun v) := by
+        ext i
+        exact (congrFun (LinearMap.toMatrix_mulVec_repr bH bH cl.Zrestrict v) i).symm
+      rw [hrepr, map_smul, bH.equivFun.apply_symm_apply w]
+      exact hMZw
+    have hd_ne : cl.exitRestrict v ≠ 0 := by
+      intro hd0
+      exact hv_ne (cl.localClock_pbh_observable hobs ζ v hZv hd0)
+    -- `D(ζ) = 0` gives a nonzero left eigenvector `u` of `T` (`Tᵀ u = ζ • u`).
+    have hdetT : (ζ • (1 : Matrix (Fin m) (Fin m) ℂ) - cl.Tᵀ).det = 0 := by
+      rw [← Matrix.det_transpose, Matrix.transpose_sub, Matrix.transpose_smul, Matrix.transpose_one,
+        Matrix.transpose_transpose]
+      have h1 : (ζ • (1 : Matrix (Fin m) (Fin m) ℂ) - cl.T).det = cl.T.charpoly.eval ζ := by
+        rw [Matrix.eval_charpoly]
+        congr 1; ext i j
+        simp [Matrix.scalar_apply, Matrix.diagonal_apply, Matrix.one_apply]
+      rw [h1, hD0]
+    obtain ⟨u, hu_ne, hu_ker⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdetT
+    have hTu : cl.Tᵀ.mulVec u = ζ • u := by
+      rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, sub_eq_zero] at hu_ker
+      exact hu_ker.symm
+    -- Pair `u` with `(ζ I - T) v = (dᵀ v) • b` to deduce `uᵀ b = 0`, contradicting `hctrl`!
+    have hZv_vec : cl.T.mulVec v.1 + (cl.exitRestrict v) • cl.b = ζ • v.1 := by
+      have h := congrArg Subtype.val hZv
+      simpa [Zrestrict, exitRestrict, cl.Zmat_mulVec] using h
+    have hub0 : dotProduct u cl.b = 0 := by
+      have hdot := congrArg (fun w => dotProduct u w) hZv_vec
+      simp only [dotProduct_add, dotProduct_smul, smul_eq_mul] at hdot
+      have hpair : dotProduct u (cl.T.mulVec v.1) = ζ * dotProduct u v.1 := by
+        rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, hTu, smul_dotProduct, smul_eq_mul]
+      rw [hpair] at hdot
+      have hmul0 : cl.exitRestrict v * dotProduct u cl.b = 0 := by linear_combination hdot
+      exact (mul_eq_zero.mp hmul0).resolve_left hd_ne
+    exact hu_ne (hctrl ζ u hTu hub0)
+  refine ⟨hno_root, ?_⟩
+  -- In the Euclidean domain `ℂ[X]`, `gcd N D` is a nonzero polynomial; if `deg (gcd N D) ≥ 1`,
+  -- algebraically closed `ℂ` provides a common root `ζ`, contradicting `hno_root`.
+  let G := EuclideanDomain.gcd cl.Zrestrict.charpoly cl.T.charpoly
+  have hG_dvd_N : G ∣ cl.Zrestrict.charpoly := EuclideanDomain.gcd_dvd_left _ _
+  have hG_dvd_D : G ∣ cl.T.charpoly := EuclideanDomain.gcd_dvd_right _ _
+  have hG_ne : G ≠ 0 := by
+    intro h0
+    rw [h0, zero_dvd_iff] at hG_dvd_D
+    exact cl.T.charpoly_monic.ne_zero hG_dvd_D
+  have hG_deg0 : G.natDegree = 0 := by
+    by_contra hpos
+    have hdeg_ne0 : G.degree ≠ 0 := by
+      intro h0
+      rw [Polynomial.degree_eq_natDegree hG_ne] at h0
+      exact hpos (Nat.cast_eq_zero.mp h0)
+    obtain ⟨ζ, hζ⟩ := IsAlgClosed.exists_root G hdeg_ne0
+    have hN0 : cl.Zrestrict.charpoly.eval ζ = 0 := by
+      rcases hG_dvd_N with ⟨Q, hQ⟩
+      rw [hQ, Polynomial.eval_mul, hζ, zero_mul]
+    have hD0 : cl.T.charpoly.eval ζ = 0 := by
+      rcases hG_dvd_D with ⟨Q, hQ⟩
+      rw [hQ, Polynomial.eval_mul, hζ, zero_mul]
+    exact hno_root ζ hD0 hN0
+  have hG_unit : IsUnit G := by
+    rw [Polynomial.eq_C_of_natDegree_eq_zero hG_deg0]
+    refine Polynomial.isUnit_C.mpr (isUnit_iff_ne_zero.mpr ?_)
+    intro h0
+    apply hG_ne
+    rw [Polynomial.eq_C_of_natDegree_eq_zero hG_deg0, h0, map_zero]
+  obtain ⟨u, hu⟩ := hG_unit
+  let uInv : ℂ[X] := ((u⁻¹ : ℂ[X]ˣ) : ℂ[X])
+  refine ⟨uInv * EuclideanDomain.gcdA cl.Zrestrict.charpoly cl.T.charpoly,
+    uInv * EuclideanDomain.gcdB cl.Zrestrict.charpoly cl.T.charpoly, ?_⟩
+  have hbez := EuclideanDomain.gcd_eq_gcd_ab cl.Zrestrict.charpoly cl.T.charpoly
+  calc
+    uInv * EuclideanDomain.gcdA cl.Zrestrict.charpoly cl.T.charpoly * cl.Zrestrict.charpoly +
+        uInv * EuclideanDomain.gcdB cl.Zrestrict.charpoly cl.T.charpoly * cl.T.charpoly
+      = uInv * (cl.Zrestrict.charpoly * EuclideanDomain.gcdA cl.Zrestrict.charpoly cl.T.charpoly +
+          cl.T.charpoly * EuclideanDomain.gcdB cl.Zrestrict.charpoly cl.T.charpoly) := by ring
+    _ = uInv * G := by rw [← hbez]
+    _ = ((u⁻¹ : ℂ[X]ˣ) : ℂ[X]) * (u : ℂ[X]) := by rw [hu]
+    _ = 1 := by exact_mod_cast Units.inv_mul u
+
 end LocalClock
 
 end LocalClockStructure
@@ -614,6 +758,132 @@ lemma fullA_eq_Zop_of_mem_ker_Mfl {x : net.Hsub} (hx : net.Mfl x = 0) :
   simp only [fullA, LinearMap.add_apply, LinearMap.comp_apply, hJ, Pi.add_apply,
     blockT, blockB, blockDexit, Zop, LinearMap.coe_mk, AddHom.coe_mk,
     LocalClock.Zmat_mulVec, Pi.smul_apply]
+
+/-- Reachable subspace `R_A = ⨆ q : ℕ, range (A^q ∘ B)` of the coupled network `(A, B)`. -/
+def reachableSubspace : Submodule K net.StateSpace :=
+  ⨆ q : ℕ, LinearMap.range ((net.fullA ^ q) ∘ₗ net.blockB)
+
+/-- Local block-diagonal reachable subspace `R_T = ⨆ q : ℕ, range (T^q ∘ B)`. -/
+def localReachableSubspace : Submodule K net.StateSpace :=
+  ⨆ q : ℕ, LinearMap.range ((net.blockT ^ q) ∘ₗ net.blockB)
+
+/-- **Theorem 1, Step 0a (State-feedback invariance of reachability)**:
+because `A = T + B ∘ J` differs from `blockT` by state feedback through `B`, the coupled
+reachable subspace equals the local block-diagonal reachable subspace: `R_A = R_T`. -/
+theorem reachable_eq_localReachable :
+    net.reachableSubspace = net.localReachableSubspace := by
+  have hB_le_RA : LinearMap.range net.blockB ≤ net.reachableSubspace := by
+    have h0 : LinearMap.range ((net.fullA ^ 0) ∘ₗ net.blockB) ≤ net.reachableSubspace :=
+      le_iSup (fun q : ℕ => LinearMap.range ((net.fullA ^ q) ∘ₗ net.blockB)) 0
+    simpa using h0
+  have hB_le_RT : LinearMap.range net.blockB ≤ net.localReachableSubspace := by
+    have h0 : LinearMap.range ((net.blockT ^ 0) ∘ₗ net.blockB) ≤ net.localReachableSubspace :=
+      le_iSup (fun q : ℕ => LinearMap.range ((net.blockT ^ q) ∘ₗ net.blockB)) 0
+    simpa using h0
+  have hRA_Ainv : ∀ x ∈ net.reachableSubspace, net.fullA x ∈ net.reachableSubspace := by
+    have hmap : Submodule.map net.fullA net.reachableSubspace ≤ net.reachableSubspace := by
+      rw [reachableSubspace, Submodule.map_iSup]
+      refine iSup_le fun q => ?_
+      rw [← LinearMap.range_comp]
+      refine le_iSup_of_le (q + 1) ?_
+      rw [pow_succ', Module.End.mul_eq_comp, LinearMap.comp_assoc]
+    exact fun x hx => hmap ⟨x, hx, rfl⟩
+  have hRT_Tinv : ∀ x ∈ net.localReachableSubspace, net.blockT x ∈ net.localReachableSubspace := by
+    have hmap : Submodule.map net.blockT net.localReachableSubspace ≤ net.localReachableSubspace := by
+      rw [localReachableSubspace, Submodule.map_iSup]
+      refine iSup_le fun q => ?_
+      rw [← LinearMap.range_comp]
+      refine le_iSup_of_le (q + 1) ?_
+      rw [pow_succ', Module.End.mul_eq_comp, LinearMap.comp_assoc]
+    exact fun x hx => hmap ⟨x, hx, rfl⟩
+  apply le_antisymm
+  · -- `R_A ≤ R_T`: `R_T` is `A`-invariant since `A x = T x + B (J x) ∈ R_T`.
+    refine iSup_le fun q => ?_
+    induction q with
+    | zero => simpa using hB_le_RT
+    | succ q ih =>
+      rintro _ ⟨u, rfl⟩
+      have hprev : (net.fullA ^ q) (net.blockB u) ∈ net.localReachableSubspace := ih ⟨u, rfl⟩
+      have hstep : (net.fullA ^ (q + 1)) (net.blockB u) =
+          net.blockT ((net.fullA ^ q) (net.blockB u)) +
+            net.blockB (net.J ((net.fullA ^ q) (net.blockB u))) := by
+        rw [pow_succ', Module.End.mul_apply, fullA, LinearMap.add_apply, LinearMap.comp_apply]
+      change (net.fullA ^ (q + 1)) (net.blockB u) ∈ net.localReachableSubspace
+      rw [hstep]
+      exact Submodule.add_mem _ (hRT_Tinv _ hprev) (hB_le_RT ⟨_, rfl⟩)
+  · -- `R_T ≤ R_A`: `R_A` is `T`-invariant since `T x = A x - B (J x) ∈ R_A`.
+    refine iSup_le fun q => ?_
+    induction q with
+    | zero => simpa using hB_le_RA
+    | succ q ih =>
+      rintro _ ⟨u, rfl⟩
+      have hprev : (net.blockT ^ q) (net.blockB u) ∈ net.reachableSubspace := ih ⟨u, rfl⟩
+      have hstep : (net.blockT ^ (q + 1)) (net.blockB u) =
+          net.fullA ((net.blockT ^ q) (net.blockB u)) -
+            net.blockB (net.J ((net.blockT ^ q) (net.blockB u))) := by
+        rw [pow_succ', Module.End.mul_apply, fullA, LinearMap.add_apply, LinearMap.comp_apply,
+          add_sub_cancel_right]
+      change (net.blockT ^ (q + 1)) (net.blockB u) ∈ net.reachableSubspace
+      rw [hstep]
+      exact Submodule.sub_mem _ (hRA_Ainv _ hprev) (hB_le_RA ⟨_, rfl⟩)
+
+/-- **Theorem 1, Step 0b (`reachable_of_local_reachable`)**:
+if every local clock `(T_i, b_i)` is reachable (`span {T_i^q b_i} = K^{n_i}`), then the coupled
+network `(A, B)` is completely reachable (`reachableSubspace = ⊤`), so its Kalman minimal
+realization dimension equals `dim X - dim U_unobs`. -/
+theorem reachable_of_local_reachable
+    (hloc : ∀ i : V,
+      Submodule.span K (Set.range fun q : ℕ => ((net.clock i).T ^ q).mulVec (net.clock i).b) = ⊤) :
+    net.reachableSubspace = ⊤ := by
+  rw [net.reachable_eq_localReachable, eq_top_iff]
+  intro x _
+  -- Decompose `x = ∑ i, ι_i (x i)` and show each coordinate injection lies in `localReachableSubspace`.
+  have hcoord : ∀ (i : V) (v : Fin (net.n i) → K),
+      (fun j => if h : j = i then h ▸ v else 0) ∈ net.localReachableSubspace := by
+    intro i v
+    have hv_mem : v ∈ Submodule.span K
+        (Set.range fun q : ℕ => ((net.clock i).T ^ q).mulVec (net.clock i).b) := by
+      rw [hloc i]; trivial
+    let emb : (Fin (net.n i) → K) →ₗ[K] net.StateSpace :=
+      { toFun := fun w j => if h : j = i then h ▸ w else 0
+        map_add' := fun w₁ w₂ => by
+          ext j k; by_cases h : j = i
+          · subst h; simp
+          · simp [h]
+        map_smul' := fun a w => by
+          ext j k; by_cases h : j = i
+          · subst h; simp
+          · simp [h] }
+    change emb v ∈ net.localReachableSubspace
+    refine Submodule.span_induction ?_ (by simp)
+      (fun a b _ _ ha hb => by rw [map_add]; exact Submodule.add_mem _ ha hb)
+      (fun c a _ ha => by rw [map_smul]; exact Submodule.smul_mem _ c ha) hv_mem
+    rintro _ ⟨q, rfl⟩
+    refine Submodule.mem_iSup_of_mem q ?_
+    refine ⟨Pi.single i 1, ?_⟩
+    have hpow : ∀ (m : ℕ) (u : net.StateSpace) (j : V),
+        ((net.blockT ^ m) u) j = ((net.clock j).T ^ m).mulVec (u j) := by
+      intro m u j
+      induction m with
+      | zero => simp
+      | succ m ih =>
+        rw [pow_succ', Module.End.mul_apply, pow_succ', ← Matrix.mulVec_mulVec]
+        change (net.clock j).T.mulVec (((net.blockT ^ m) u) j) = _
+        rw [ih]
+    ext j k
+    change ((net.blockT ^ q) (net.blockB (Pi.single i 1))) j k = emb (((net.clock i).T ^ q).mulVec (net.clock i).b) j k
+    rw [hpow]
+    by_cases hji : j = i
+    · subst hji; simp [blockB, emb]
+    · simp [blockB, emb, hji]
+  have hx_eq : x = ∑ i : V, (fun j => if h : j = i then h ▸ x i else 0) := by
+    ext j k
+    rw [Finset.sum_apply, Finset.sum_apply, Finset.sum_eq_single j]
+    · simp
+    · intro i _ hij; simp [hij.symm]
+    · intro h; exact absurd (Finset.mem_univ j) h
+  rw [hx_eq]
+  exact Submodule.sum_mem _ fun i _ => hcoord i (x i)
 
 /-- Unobservable subspace `U_unobs = ⋂_{q ≥ 0} ker (C ∘ A^q)` (the largest `A`-invariant
 subspace contained in `ker C`). -/
@@ -720,14 +990,14 @@ over `ℂ`, if every local clock `(c_iᵀ, T_i)` is PBH-observable, the routing 
 `{j → i : d_{ji} ≠ 0}` (no directed cycles and no self-loops), then `U_unobs = ⊥` and
 `d_occ = ∑_i n_i`. -/
 theorem thm_balance_dag_criterion (net : ClockNetwork ℂ V)
-    (dEdge : V → V → (j : V) → (Fin (net.n j) → ℂ))
-    (hJ_form : ∀ x i, net.J x i = ∑ j : V, dotProduct (dEdge j i j) (x j))
+    (dEdge : (j : V) → V → (Fin (net.n j) → ℂ))
+    (hJ_form : ∀ x i, net.J x i = ∑ j : V, dotProduct (dEdge j i) (x j))
     (hobs : ∀ i (ζ : ℂ) (v : Fin (net.n i) → ℂ),
       (net.clock i).T.mulVec v = ζ • v → dotProduct (net.clock i).c v = 0 → v = 0)
     (hdag : ∀ ζ : ℂ, ∃ ord : V → ℕ, ∀ j i : V,
       (net.clock j).Zrestrict.charpoly.eval ζ = 0 →
       (net.clock i).Zrestrict.charpoly.eval ζ = 0 →
-      dEdge j i j ≠ 0 → ord j < ord i) :
+      dEdge j i ≠ 0 → ord j < ord i) :
     net.unobsSubspace = ⊥ ∧
       Module.finrank ℂ net.StateSpace - Module.finrank ℂ net.unobsSubspace =
         ∑ i : V, net.n i := by
@@ -816,7 +1086,7 @@ theorem thm_balance_dag_criterion (net : ClockNetwork ℂ V)
       · have hj_mem : j ∈ supp := Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩
         have hj_root := (hsupp_props j hj_mem).1
         have hle : ord iStar ≤ ord j := hiStar_min j hj_mem
-        have hedge0 : dEdge j iStar j = 0 := by
+        have hedge0 : dEdge j iStar = 0 := by
           by_contra hne_edge
           have hlt := hord j iStar hj_root hiStar_props.1 hne_edge
           omega
@@ -1177,9 +1447,221 @@ theorem thm_gcd_identical_clocks [Nonempty V] {n : ℕ} (hn : 1 ≤ n)
   change (polyListGcd L).natDegree = n - 1
   omega
 
-/-- Concrete headline instance (`Figure 2a`): `V = 3` identical `n = 16` Erlang clocks compress
-from `48` physical states to `33` observable states (`15` canceled modes). -/
-theorem erlang16_three_cycle_occ_dim : 3 * 16 - (16 - 1) = 33 := by norm_num
+/-- **Theorem 2 (`thm:gcd`, Irreducible real column-stochastic routing version)**:
+derives the strictly positive Perron–Frobenius vector `π` and 1D fixed-point space
+`ker (R - I) = span {π}` internally via `perron_frobenius_colStochastic_irreducible_complex`
+from `IsColStochastic R` and `IsIrreducibleRouting R`, eliminating all assumed Perron hypotheses! -/
+theorem thm_gcd_common_survival_zero_irreducible [Nonempty V]
+    (net : ClockNetwork ℂ V)
+    (R : Matrix V V ℝ) (hR : IsColStochastic R) (hirr : IsIrreducibleRouting R)
+    (hJ_R : ∀ x, net.J x = (R.map Complex.ofReal).mulVec (net.blockDexit x))
+    (hobs : ∀ i (ζ : ℂ) (v : Fin (net.n i) → ℂ),
+      (net.clock i).T.mulVec v = ζ • v → dotProduct (net.clock i).c v = 0 → v = 0) :
+    let polyList : List ℂ[X] := (Finset.univ.toList).map fun i => (net.clock i).Zrestrict.charpoly
+    let G : ℂ[X] := polyListGcd polyList
+    ∃ π : V → ℂ, (∀ i : V, π i ≠ 0) ∧
+      (∀ x ∈ net.unobsSubspace, ∀ q : ℕ, ∃ c : ℂ,
+        net.blockDexit ((net.fullA ^ q) x) = c • π) ∧
+      Module.finrank ℂ net.StateSpace - Module.finrank ℂ net.unobsSubspace =
+        (∑ i : V, net.n i) - G.natDegree := by
+  obtain ⟨π, hπ_simp, hπ_pos, _, hR_ker⟩ :=
+    perron_frobenius_colStochastic_irreducible_complex hR hirr
+  let πC : V → ℂ := fun i => (π i : ℂ)
+  have hπC_ne : ∀ i : V, πC i ≠ 0 := fun i => Complex.ofReal_ne_zero.mpr (hπ_pos i).ne'
+  have hmain := thm_gcd_common_survival_zero net (R.map Complex.ofReal) πC hJ_R hπC_ne hR_ker hobs
+  exact ⟨πC, hπC_ne, hmain.1, hmain.2⟩
+
+/-- Pure `n`-stage Erlang local clock of rate `r ≠ 0` (`n ≥ 1`): `T = -r I + r subdiag`,
+`b = e_0`, `c = 𝟏`. -/
+def erlangLocalClock (n : ℕ) [NeZero n] (r : ℂ) : LocalClock ℂ n where
+  T := Matrix.of fun i j =>
+    (if i = j then -r else 0) + (if i.val = j.val + 1 then r else 0)
+  b := Pi.single ⟨0, NeZero.pos n⟩ 1
+  c := fun _ => 1
+  hcb := by simp [dotProduct]
+
+/-- PBH observability and controllability of every nonzero-rate Erlang-`n` clock. -/
+lemma erlangLocalClock_pbh_observable_and_controllable (n : ℕ) [NeZero n] {r : ℂ} (hr : r ≠ 0) :
+    (∀ (ζ : ℂ) (v : Fin n → ℂ),
+      (erlangLocalClock n r).T.mulVec v = ζ • v →
+        dotProduct (erlangLocalClock n r).c v = 0 → v = 0) ∧
+    (∀ (ζ : ℂ) (u : Fin n → ℂ),
+      (erlangLocalClock n r).Tᵀ.mulVec u = ζ • u →
+        dotProduct u (erlangLocalClock n r).b = 0 → u = 0) := by
+  have hTv : ∀ (v : Fin n → ℂ) (k : Fin n),
+      (erlangLocalClock n r).T.mulVec v k =
+        -r * v k + if h : 0 < k.val then r * v ⟨k.val - 1, by omega⟩ else 0 := by
+    intro v k
+    simp only [erlangLocalClock, Matrix.mulVec, dotProduct, Matrix.of_apply, add_mul,
+      Finset.sum_add_distrib, ite_mul, zero_mul]
+    have h1 : ∑ j : Fin n, (if k = j then -r * v j else 0) = -r * v k := by
+      simp
+    rw [h1]
+    congr 1
+    by_cases hk : 0 < k.val
+    · rw [dif_pos hk]
+      let p : Fin n := ⟨k.val - 1, by omega⟩
+      rw [Finset.sum_eq_single p]
+      · have hp : k.val = p.val + 1 := by dsimp [p]; omega
+        simp [hp]
+      · intro j _ hjp
+        have hne : k.val ≠ j.val + 1 := by
+          intro h; apply hjp; ext; dsimp [p]; omega
+        simp [hne]
+      · intro h; exact absurd (Finset.mem_univ p) h
+    · rw [dif_neg hk]
+      refine Finset.sum_eq_zero fun j _ => ?_
+      have hne : k.val ≠ j.val + 1 := by omega
+      simp [hne]
+  constructor
+  · intro ζ v hEig hc0
+    by_cases hzr : ζ + r = 0
+    · have hv_lt : ∀ k : Fin n, k.val + 1 < n → v k = 0 := by
+        intro k hk
+        let kn : Fin n := ⟨k.val + 1, hk⟩
+        have hkn := congrFun hEig kn
+        rw [hTv v kn] at hkn
+        have hpos : 0 < kn.val := by dsimp [kn]; omega
+        rw [dif_pos hpos] at hkn
+        have hprev : (⟨kn.val - 1, by omega⟩ : Fin n) = k := by ext; dsimp [kn]
+        rw [hprev] at hkn
+        simp only [Pi.smul_apply, smul_eq_mul] at hkn
+        have hrv : r * v k = (ζ + r) * v kn := by linear_combination hkn
+        rw [hzr, zero_mul] at hrv
+        exact (mul_eq_zero.mp hrv).resolve_left hr
+      have hlast_idx : n - 1 < n := by have := NeZero.pos n; omega
+      let kl : Fin n := ⟨n - 1, hlast_idx⟩
+      have hsum : ∑ k : Fin n, v k = v kl := by
+        rw [Finset.sum_eq_single kl]
+        · intro k _ hkl
+          exact hv_lt k (by have := k.isLt; have : k.val ≠ n - 1 := fun h => hkl (Fin.ext h); omega)
+        · intro h; exact absurd (Finset.mem_univ kl) h
+      have hvl0 : v kl = 0 := by
+        rw [← hsum]
+        simpa [erlangLocalClock, dotProduct] using hc0
+      ext k
+      by_cases hkl : k = kl
+      · subst hkl; exact hvl0
+      · exact hv_lt k (by have := k.isLt; have : k.val ≠ n - 1 := fun h => hkl (Fin.ext h); omega)
+    · have hzero : ∀ m : ℕ, ∀ hm : m < n, v ⟨m, hm⟩ = 0 := by
+        intro m
+        induction m with
+        | zero =>
+          intro hm
+          have h0 := congrFun hEig ⟨0, hm⟩
+          rw [hTv v ⟨0, hm⟩, dif_neg (by simp)] at h0
+          simp only [Pi.smul_apply, smul_eq_mul, add_zero] at h0
+          have hmul : (ζ + r) * v ⟨0, hm⟩ = 0 := by linear_combination -h0
+          exact (mul_eq_zero.mp hmul).resolve_left hzr
+        | succ m ih =>
+          intro hm
+          have hs := congrFun hEig ⟨m + 1, hm⟩
+          rw [hTv v ⟨m + 1, hm⟩, dif_pos (Nat.succ_pos m)] at hs
+          have hprev : v ⟨m, by omega⟩ = 0 := ih (by omega)
+          simp only [Pi.smul_apply, smul_eq_mul, Nat.add_sub_cancel, hprev, mul_zero, add_zero] at hs
+          have hmul : (ζ + r) * v ⟨m + 1, hm⟩ = 0 := by linear_combination -hs
+          exact (mul_eq_zero.mp hmul).resolve_left hzr
+      ext k; exact hzero k.val k.isLt
+  · -- Controllability: `(Tᵀ u)_k = -r u_k + r u_{k+1}` (for `k + 1 < n`), `u_0 = 0 ⇒ u = 0`
+    intro ζ u hEig hb0
+    have hu0 : u ⟨0, NeZero.pos n⟩ = 0 := by
+      have hdot : dotProduct u (erlangLocalClock n r).b = u ⟨0, NeZero.pos n⟩ := by
+        simp [erlangLocalClock, dotProduct_single]
+      rwa [hdot] at hb0
+    have hTtu : ∀ (k : Fin n) (hk : k.val + 1 < n),
+        (erlangLocalClock n r).Tᵀ.mulVec u k = -r * u k + r * u ⟨k.val + 1, hk⟩ := by
+      intro k hk
+      simp only [erlangLocalClock, Matrix.mulVec, dotProduct, Matrix.transpose_apply,
+        Matrix.of_apply, add_mul, Finset.sum_add_distrib, ite_mul, zero_mul]
+      have h1 : ∑ j : Fin n, (if j = k then -r * u j else 0) = -r * u k := by simp
+      rw [h1]; congr 1
+      let kn : Fin n := ⟨k.val + 1, hk⟩
+      rw [Finset.sum_eq_single kn]
+      · simp [kn]
+      · intro j _ hj
+        have hne : j.val ≠ k.val + 1 := fun h => hj (Fin.ext h)
+        simp [hne]
+      · intro h; exact absurd (Finset.mem_univ kn) h
+    have hzero : ∀ m : ℕ, ∀ hm : m < n, u ⟨m, hm⟩ = 0 := by
+      intro m
+      induction m with
+      | zero => intro _; exact hu0
+      | succ m ih =>
+        intro hm
+        have hprev : u ⟨m, by omega⟩ = 0 := ih (by omega)
+        have hm_eq := congrFun hEig ⟨m, by omega⟩
+        rw [hTtu ⟨m, by omega⟩ hm] at hm_eq
+        simp only [Pi.smul_apply, smul_eq_mul, hprev, mul_zero, zero_add] at hm_eq
+        exact (mul_eq_zero.mp hm_eq).resolve_left hr
+    ext k; exact hzero k.val k.isLt
+
+/-- **Concrete headline instance (`Figure 2a`, Theorems 1 & 2)**:
+the constructed 3-node cyclic network of identical 16-stage Erlang clocks (`erlangLocalClock 16 16`)
+under the irreducible column-stochastic 3-cycle shift matrix `R_3` has `48` physical states,
+`15`-dimensional unobservable subspace, and exact occupation minimal dimension `48 - 15 = 33`
+(proved end-to-end via `thm_gcd_common_survival_zero_irreducible`, NOT `norm_num`)! -/
+theorem erlang16_three_cycle_occ_dim :
+    let R3 : Matrix (Fin 3) (Fin 3) ℝ :=
+      Matrix.of fun i j => if i.val = (j.val + 1) % 3 then 1 else 0
+    let cl := erlangLocalClock 16 (16 : ℂ)
+    let net : ClockNetwork ℂ (Fin 3) :=
+      { n := fun _ => 16
+        clock := fun _ => cl
+        J :=
+          { toFun := fun x => (R3.map Complex.ofReal).mulVec (fun j => dotProduct cl.exitVec (x j))
+            map_add' := fun x y => by
+              have hadd : (fun j => dotProduct cl.exitVec (x j + y j)) =
+                  (fun j => dotProduct cl.exitVec (x j)) + (fun j => dotProduct cl.exitVec (y j)) := by
+                ext j; exact dotProduct_add _ _ _
+              simpa [hadd] using Matrix.mulVec_add (R3.map Complex.ofReal) _ _
+            map_smul' := fun a x => by
+              have hsm : (fun j => dotProduct cl.exitVec (a • x j)) =
+                  a • (fun j => dotProduct cl.exitVec (x j)) := by
+                ext j; simp [dotProduct_smul]
+              simpa [hsm] using Matrix.mulVec_smul (R3.map Complex.ofReal) a _ } }
+    IsColStochastic R3 ∧ IsIrreducibleRouting R3 ∧
+      Module.finrank ℂ net.StateSpace = 48 ∧
+      Module.finrank ℂ net.unobsSubspace = 15 ∧
+      Module.finrank ℂ net.StateSpace - Module.finrank ℂ net.unobsSubspace = 33 := by
+  intro R3 cl net
+  have hR3_col : IsColStochastic R3 := by
+    refine ⟨fun i j => by simp only [R3, Matrix.of_apply]; split_ifs <;> norm_num, fun j => ?_⟩
+    fin_cases j
+    · rw [Fin.sum_univ_three]; norm_num [R3]
+    · rw [Fin.sum_univ_three]; norm_num [R3]
+    · rw [Fin.sum_univ_three]; norm_num [R3]
+  have hR3_irr : IsIrreducibleRouting R3 := by
+    intro S hS_ne hS_univ
+    obtain ⟨j, hjS⟩ := hS_ne
+    let j1 : Fin 3 := ⟨(j.val + 1) % 3, Nat.mod_lt _ (by omega)⟩
+    let j2 : Fin 3 := ⟨(j1.val + 1) % 3, Nat.mod_lt _ (by omega)⟩
+    by_cases h1 : j1 ∉ S
+    · exact ⟨j1, h1, j, hjS, by simp [R3, j1]⟩
+    · push Not at h1
+      by_cases h2 : j2 ∉ S
+      · exact ⟨j2, h2, j1, h1, by simp [R3, j2]⟩
+      · push Not at h2
+        exfalso
+        apply hS_univ
+        ext x
+        simp only [Finset.mem_univ, iff_true]
+        dsimp only [j1, j2] at h1 h2
+        fin_cases j <;> fin_cases x <;> first | exact hjS | exact h1 | exact h2
+  have hobs : ∀ (ζ : ℂ) (v : Fin 16 → ℂ),
+      cl.T.mulVec v = ζ • v → dotProduct cl.c v = 0 → v = 0 :=
+    (erlangLocalClock_pbh_observable_and_controllable 16 (by norm_num : (16 : ℂ) ≠ 0)).1
+  obtain ⟨π, _, hπ_pos, _, hR_ker⟩ :=
+    perron_frobenius_colStochastic_irreducible_complex hR3_col hR3_irr
+  have hident := thm_gcd_identical_clocks (V := Fin 3) (by omega : 1 ≤ 16) cl
+    (R3.map Complex.ofReal) (fun i => (π i : ℂ))
+    (fun i => Complex.ofReal_ne_zero.mpr (hπ_pos i).ne') hR_ker hobs
+  have hdim_X : Module.finrank ℂ net.StateSpace = 48 := by
+    simp [net, ClockNetwork.StateSpace, Module.finrank_pi_fintype]
+  have hdiff : Module.finrank ℂ net.StateSpace - Module.finrank ℂ net.unobsSubspace = 33 := by
+    simpa [net] using hident
+  have hle : Module.finrank ℂ net.unobsSubspace ≤ Module.finrank ℂ net.StateSpace :=
+    Submodule.finrank_le net.unobsSubspace
+  refine ⟨hR3_col, hR3_irr, hdim_X, by omega, hdiff⟩
 
 end TheoremTwoGcd
 

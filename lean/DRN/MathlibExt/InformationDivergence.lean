@@ -196,8 +196,7 @@ lemma midpoint_inSimplex {p₀ p₁ : α → ℝ} (hp₀ : InSimplex p₀) (hp�
   rw [Finset.sum_add_distrib, ← Finset.sum_div, ← Finset.sum_div, hp₀.2, hp₁.2]
   norm_num
 
-/-- Equal-prior average excess log-loss lower bound: `JS(p₀, p₁) ≤ ½ KL(p₀ ‖ q) + ½ KL(p₁ ‖ q)`,
-with equality iff `q = ½(p₀ + p₁)`. -/
+/-- Equal-prior average excess log-loss lower bound: `JS(p₀, p₁) ≤ ½ KL(p₀ ‖ q) + ½ KL(p₁ ‖ q)`. -/
 theorem avg_kl_ge_js {p₀ p₁ q : α → ℝ}
     (hp₀ : InSimplex p₀) (hp₁ : InSimplex p₁) (hq : InSimplex q)
     (hq₀ : ∀ a, p₀ a ≠ 0 → 0 < q a) (hq₁ : ∀ a, p₁ a ≠ 0 → 0 < q a) :
@@ -210,6 +209,37 @@ theorem avg_kl_ge_js {p₀ p₁ q : α → ℝ}
       exact hq₁ a h1
     · exact hq₀ a h0
   linarith [klDiv_nonneg (midpoint_inSimplex hp₀ hp₁) hq hm_supp]
+
+/-- Exact equality attainment and `iff` characterization for the equal-prior average excess
+log-loss: `½ KL(p₀ ‖ q) + ½ KL(p₁ ‖ q) = JS(p₀, p₁) ↔ q = ½(p₀ + p₁)`. -/
+theorem avg_kl_eq_js_iff {p₀ p₁ q : α → ℝ}
+    (hp₀ : InSimplex p₀) (hp₁ : InSimplex p₁) (hq : InSimplex q)
+    (hq₀ : ∀ a, p₀ a ≠ 0 → 0 < q a) (hq₁ : ∀ a, p₁ a ≠ 0 → 0 < q a) :
+    ((1 / 2 : ℝ) * klDiv p₀ q + (1 / 2 : ℝ) * klDiv p₁ q = jsDiv p₀ p₁) ↔
+      q = fun a => (p₀ a + p₁ a) / 2 := by
+  have hm_supp : ∀ a, (p₀ a + p₁ a) / 2 ≠ 0 → 0 < q a := by
+    intro a ha
+    by_cases h0 : p₀ a = 0
+    · have h1 : p₁ a ≠ 0 := by intro h1; apply ha; simp [h0, h1]
+      exact hq₁ a h1
+    · exact hq₀ a h0
+  rw [avg_kl_eq_js_add_kl hp₀ hp₁ hq₀ hq₁, add_eq_left,
+    klDiv_eq_zero_iff (midpoint_inSimplex hp₀ hp₁) hq hm_supp, eq_comm]
+
+/-- Direct attainment of the equal-prior minimum at the midpoint predictor `m = ½(p₀ + p₁)`. -/
+theorem avg_kl_at_midpoint {p₀ p₁ : α → ℝ} (hp₀ : InSimplex p₀) (hp₁ : InSimplex p₁) :
+    let m : α → ℝ := fun a => (p₀ a + p₁ a) / 2
+    InSimplex m ∧
+    (1 / 2 : ℝ) * klDiv p₀ m + (1 / 2 : ℝ) * klDiv p₁ m = jsDiv p₀ p₁ := by
+  intro m
+  refine ⟨midpoint_inSimplex hp₀ hp₁, ?_⟩
+  have hm₀ : ∀ a, p₀ a ≠ 0 → 0 < m a := fun a ha => by
+    have hp0 : 0 < p₀ a := lt_of_le_of_ne (hp₀.1 a) (Ne.symm ha)
+    simp only [m]; linarith [hp₁.1 a]
+  have hm₁ : ∀ a, p₁ a ≠ 0 → 0 < m a := fun a ha => by
+    have hp1 : 0 < p₁ a := lt_of_le_of_ne (hp₁.1 a) (Ne.symm ha)
+    simp only [m]; linarith [hp₀.1 a]
+  exact (avg_kl_eq_js_iff hp₀ hp₁ (midpoint_inSimplex hp₀ hp₁) hm₀ hm₁).mpr rfl
 
 /-- Minimax excess log-loss lower bound: `JS(p₀, p₁) ≤ max(KL(p₀ ‖ q), KL(p₁ ‖ q))`. -/
 theorem minimax_kl_ge_js {p₀ p₁ q : α → ℝ}

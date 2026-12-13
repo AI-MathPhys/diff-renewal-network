@@ -21,29 +21,34 @@ dynamics*:
   * `DRN.transient_stationary_splitting`: exact orthogonal projection splitting
     `C (sI - A)⁻¹ B - s⁻¹ (C π_full 𝟏_Vᵀ) = C_tr (sI - A_tr)⁻¹ B_tr` via any orthonormal basis
     `Q` of `ker 𝟏ᵀ`.
-  * `DRN.thm_bt_forward_bound` (Step 1): rank-`r` nominal Hankel operator + Weyl singular-value
-    perturbation + Glover balanced-truncation inequality yields exact `O(δ)` forward bound
-    `2 (D_st - d_occ) L_P δ`.
   * `DRN.bt_riesz_projection_commutation` & `DRN.bt_local_frame_gauge` (Step 2): square-root
     balanced factors `(V₁, W₁ᵀ)` satisfy `W₁ᵀ V₁ = I_r`, `(V₁ W₁ᵀ)² = V₁ W₁ᵀ`, and exact spectral
     commutation `(W_c W_o)(V₁ W₁ᵀ) = V₁ Σ₁² W₁ᵀ = (V₁ W₁ᵀ)(W_c W_o)`, while any analytic local
     frame `(Ṽ, W̃ᵀ)` differs by a `GL(r)` gauge canceling identically from the reduced transfer.
-  * `DRN.finite_subspace_pos_dist`, `DRN.thm_bt_sensitivity_floor_and_blowup`, and
-    `DRN.thm_bt_c1_o1_floor` (Step 3): any derivative `y₀ ∉ V₀` outside the finite-dimensional
-    closed subspace `V₀` of observable-pole rationals has positive Hilbert distance `κ_j > 0`,
-    forcing `‖∂_{θ_j}(Ỹ - Ỹ_BT)‖ ≥ κ_j - O(δ)` (both rebalanced and frozen BT; `κ_j - o(1)` for
-    any `C¹` order-`r` family) and `Ω(δ⁻¹) → ∞` distortion blow-up as `δ → 0⁺`.
+  * `DRN.bt_frozen_frame_derivative` & `DRN.order_r_deriv_regular_at_excluded_pole`: genuine
+    `HasDerivAt` differentiation of a frozen or rebalanced order-`r` transfer `C_r(θ)(sI - A_r(θ))⁻¹ B_r(θ)`
+    yields a rational sensitivity with finite limit at every `ζ ∉ spec(A_r(θ₀))`, whereas any
+    restored pole `(s - ζ)^m f(s) → L ≠ 0` (`m ≥ 1`) cannot belong to any subspace of functions
+    regular at `ζ` (`DRN.restored_pole_not_mem_regular_subspace`).
+  * `DRN.finite_subspace_pos_dist`, `DRN.thm_bt_sensitivity_floor_and_blowup`,
+    `DRN.thm_bt_forward_and_sensitivity_obstruction`, and `DRN.thm_bt_c1_o1_floor` (Steps 1 & 3):
+    combining Weyl/Glover `O(δ)` forward bounds with positive Hilbert distance `κ_j > 0` forces
+    `‖∂_{θ_j}(Ỹ - Ỹ_BT)‖ ≥ κ_j - O(δ)` (both rebalanced and frozen BT; `κ_j - o(1)` for any `C¹`
+    order-`r` family) and `Ω(δ⁻¹) → ∞` distortion blow-up as `δ → 0⁺`.
 
 * **Corollary 1 (`cor:ssm_pruning`)** — Modal pruning obstruction in differentiable LTI/SSM blocks:
-  * `DRN.ssm_diagonal_forward_bound`: exact right-half-plane `H_∞` bound
-    `‖∑_{k ∈ K₀} r_k / (s - λ_k)‖ ≤ γ⁻¹ ∑_{k ∈ K₀} ‖r_k‖ = O(δ)` under uniform Hurwitz margin
-    `Re(λ_k) ≤ -γ < 0`.
+  * `DRN.ssm_diagonal_forward_bound` & `DRN.ssm_rhp_hinf_bound`: exact right-half-plane `H_∞`
+    supremum bound `sSup_{Re s ≥ 0} ‖∑_{k ∈ K₀} r_k / (s - λ_k)‖ ≤ γ⁻¹ ∑_{k ∈ K₀} ‖r_k‖ = O(δ)`
+    under uniform Hurwitz margin `Re(λ_k) ≤ -γ < 0`.
   * `DRN.ssm_nominal_derivative_grouping`: exact pole-motion vanishing at `r_k(θ₀) = 0`, grouping
     `∂_{θ_p} E(s, θ₀) = ∑_{ζ'} D_{ζ',p} / (s - ζ')` by distinct discarded poles.
   * `DRN.ssm_aggregate_residue_nonzero_pole`: nonzero aggregate residue `D_{ζ, p} ≠ 0` at a
     discarded pole `ζ` absent from retained poles forces a nonzero simple pole at `ζ`.
-  * `DRN.cor_ssm_pruning_obstruction`: full `O(δ)` forward bound, `κ_p - O(δ)` sensitivity floor,
-    and `Ω(δ⁻¹)` distortion blow-up for modal pruning and order-`r` balanced truncation.
+  * `DRN.cor_ssm_pruning_obstruction`: end-to-end theorem wiring `ssm_rhp_hinf_bound`,
+    `ssm_nominal_derivative_grouping`, `ssm_aggregate_residue_nonzero_pole`,
+    `restored_pole_not_mem_regular_subspace`, `thm_bt_sensitivity_floor_and_blowup`, and
+    `thm_bt_c1_o1_floor` (deriving `y₀ ∉ V_r` from `aggD ζ ≠ 0` and proving the `H_∞` forward
+    bound directly without assuming it).
   * `DRN.ssm_shared_pole_cancellation_counterexample`: explicit 2-mode shared-pole counterexample
     where both individual residue derivatives are nonzero (`+1` and `-1`) yet `D_{-1, p} = 0` and
     `∂_θ E ≡ 0`, proving the aggregate-residue condition is strictly necessary.
@@ -378,6 +383,147 @@ theorem bt_local_frame_gauge
   rw [hV_eq, hW_eq]
   exact transfer_gauge_invariance A B C V₁ W₁t G s hG hR
 
+/-- **Theorem 4, Step 2c (`bt_frozen_frame_derivative`)**:
+differentiating a frozen-frame (or rebalanced smooth-frame) order-`r` reduced transfer
+`F_r(s, θ) = (C(θ) V_*) (s I - W_*ᵀ A(θ) V_*)⁻¹ (W_*ᵀ B(θ))` at `θ_*` via
+`hasDerivAt_matrix_inv_entry` yields the exact order-`r` sensitivity formula
+`Ċ_r R_r B_r + C_r R_r Ḃ_r + C_r R_r Ȧ_r R_r B_r`, where `R_r(s) = (s I - A_r(θ_*))⁻¹`. -/
+theorem bt_frozen_frame_derivative
+    {n p q r : Type*} [Fintype n] [DecidableEq n] [Fintype r] [DecidableEq r]
+    (A : ℝ → Matrix n n ℂ) (Adot : Matrix n n ℂ)
+    (B : ℝ → Matrix n q ℂ) (Bdot : Matrix n q ℂ)
+    (C : ℝ → Matrix p n ℂ) (Cdot : Matrix p n ℂ)
+    (V_star : Matrix n r ℂ) (W_star_t : Matrix r n ℂ)
+    (s : ℂ) (θ_star : ℝ)
+    (hA : ∀ i j, HasDerivAt (fun θ => A θ i j) (Adot i j) θ_star)
+    (hB : ∀ i j, HasDerivAt (fun θ => B θ i j) (Bdot i j) θ_star)
+    (hC : ∀ i j, HasDerivAt (fun θ => C θ i j) (Cdot i j) θ_star)
+    (hsR : IsUnit (s • (1 : Matrix r r ℂ) - W_star_t * A θ_star * V_star).det) :
+    let Ar : ℝ → Matrix r r ℂ := fun θ => W_star_t * A θ * V_star
+    let Br : ℝ → Matrix r q ℂ := fun θ => W_star_t * B θ
+    let Cr : ℝ → Matrix p r ℂ := fun θ => C θ * V_star
+    let R0 : Matrix r r ℂ := (s • (1 : Matrix r r ℂ) - Ar θ_star)⁻¹
+    let Ardot : Matrix r r ℂ := W_star_t * Adot * V_star
+    let Brdot : Matrix r q ℂ := W_star_t * Bdot
+    let Crdot : Matrix p r ℂ := Cdot * V_star
+    ∀ i j, HasDerivAt
+      (fun θ => (Cr θ * (s • (1 : Matrix r r ℂ) - Ar θ)⁻¹ * Br θ) i j)
+      ((Crdot * R0 * Br θ_star + Cr θ_star * R0 * Brdot +
+        Cr θ_star * R0 * Ardot * R0 * Br θ_star) i j) θ_star := by
+  intro Ar Br Cr R0 Ardot Brdot Crdot i j
+  have hWA : ∀ a b, HasDerivAt (fun θ => (W_star_t * A θ) a b) ((W_star_t * Adot) a b) θ_star := by
+    intro a b
+    have h := hasDerivAt_matrix_mul_entry
+      (A := fun _ : ℝ => W_star_t) (A' := (0 : Matrix r n ℂ))
+      (fun x y => hasDerivAt_const θ_star (W_star_t x y)) hA a b
+    convert h using 1; simp [Matrix.zero_mul]
+  have hAr : ∀ a b, HasDerivAt (fun θ => Ar θ a b) (Ardot a b) θ_star := by
+    intro a b
+    have h := hasDerivAt_matrix_mul_entry hWA
+      (B := fun _ : ℝ => V_star) (B' := (0 : Matrix n r ℂ))
+      (fun x y => hasDerivAt_const θ_star (V_star x y)) a b
+    convert h using 1; simp [Ardot, Matrix.mul_zero]
+  have hBr : ∀ a b, HasDerivAt (fun θ => Br θ a b) (Brdot a b) θ_star := by
+    intro a b
+    have h := hasDerivAt_matrix_mul_entry
+      (A := fun _ : ℝ => W_star_t) (A' := (0 : Matrix r n ℂ))
+      (fun x y => hasDerivAt_const θ_star (W_star_t x y)) hB a b
+    convert h using 1; simp [Brdot, Matrix.zero_mul]
+  have hCr : ∀ a b, HasDerivAt (fun θ => Cr θ a b) (Crdot a b) θ_star := by
+    intro a b
+    have h := hasDerivAt_matrix_mul_entry hC
+      (B := fun _ : ℝ => V_star) (B' := (0 : Matrix n r ℂ))
+      (fun x y => hasDerivAt_const θ_star (V_star x y)) a b
+    convert h using 1; simp [Crdot, Matrix.mul_zero]
+  have hK : ∀ a b, HasDerivAt (fun θ => (s • (1 : Matrix r r ℂ) - Ar θ) a b) ((-Ardot) a b) θ_star := by
+    intro a b
+    have h := (hasDerivAt_const θ_star ((s • (1 : Matrix r r ℂ)) a b)).sub (hAr a b)
+    convert h using 1; simp
+  have hR : ∀ a b, HasDerivAt (fun θ => (s • (1 : Matrix r r ℂ) - Ar θ)⁻¹ a b)
+      ((R0 * Ardot * R0) a b) θ_star := by
+    intro a b
+    have h := hasDerivAt_matrix_inv_entry hK hsR a b
+    convert h using 1; simp [R0]
+  have hCR : ∀ a b, HasDerivAt (fun θ => (Cr θ * (s • (1 : Matrix r r ℂ) - Ar θ)⁻¹) a b)
+      ((Crdot * R0 + Cr θ_star * (R0 * Ardot * R0)) a b) θ_star :=
+    hasDerivAt_matrix_mul_entry hCr hR
+  have hCRB := hasDerivAt_matrix_mul_entry hCR hBr i j
+  convert hCRB using 1
+  simp only [Matrix.add_mul, Matrix.mul_assoc, Matrix.add_apply]
+  ring
+
+private lemma mat_tendsto_mul {α β γ : Type*} [Fintype β] {ζ : ℂ}
+    {f : ℂ → Matrix α β ℂ} {g : ℂ → Matrix β γ ℂ}
+    {F : Matrix α β ℂ} {G : Matrix β γ ℂ}
+    (hf : Tendsto f (𝓝[≠] ζ) (𝓝 F)) (hg : Tendsto g (𝓝[≠] ζ) (𝓝 G)) :
+    Tendsto (fun s => f s * g s) (𝓝[≠] ζ) (𝓝 (F * G)) := by
+  change Tendsto (fun s => fun i j => (f s * g s) i j) (𝓝[≠] ζ) (𝓝 (fun i j => (F * G) i j))
+  rw [tendsto_pi_nhds]; intro i; rw [tendsto_pi_nhds]; intro j
+  simp only [Matrix.mul_apply]
+  exact tendsto_finsetSum _ fun k _ =>
+    (tendsto_pi_nhds.mp (tendsto_pi_nhds.mp hf i) k).mul
+      (tendsto_pi_nhds.mp (tendsto_pi_nhds.mp hg k) j)
+
+/-- **Rational-pole regularity bridge (`Theorem 4, Step 3`)**:
+for any order-`r` matrix triple `(A_r, B_r, C_r)` and derivative triple `(Ȧ_r, Ḃ_r, Ċ_r)`, at
+every point `ζ ∉ spec(A_r)` (`det(ζ I - A_r) ≠ 0`), the order-`r` transfer sensitivity
+`Ẏ_r(s) = Ċ_r (s I - A_r)⁻¹ B_r + C_r (s I - A_r)⁻¹ Ḃ_r + C_r (s I - A_r)⁻¹ Ȧ_r (s I - A_r)⁻¹ B_r`
+converges to a FINITE matrix limit as `s → ζ` along `𝓝[≠] ζ`! -/
+theorem order_r_deriv_regular_at_excluded_pole
+    {p q r : Type*} [Fintype p] [Fintype q] [Fintype r] [DecidableEq r]
+    (A_r A_rdot : Matrix r r ℂ) (B_r B_rdot : Matrix r q ℂ) (C_r C_rdot : Matrix p r ℂ)
+    {ζ : ℂ} (hζ_reg : (ζ • (1 : Matrix r r ℂ) - A_r).det ≠ 0) :
+    ∃ L : Matrix p q ℂ,
+      Tendsto (fun s : ℂ =>
+        let R := (s • (1 : Matrix r r ℂ) - A_r)⁻¹
+        C_rdot * R * B_r + C_r * R * B_rdot + C_r * R * A_rdot * R * B_r)
+        (𝓝[≠] ζ) (𝓝 L) := by
+  have hμ : A_r.charpoly.rootMultiplicity ζ = 0 := by
+    apply Polynomial.rootMultiplicity_eq_zero
+    rw [Polynomial.IsRoot.def]
+    have hdet : A_r.charpoly.eval ζ = (ζ • (1 : Matrix r r ℂ) - A_r).det := by
+      rw [Matrix.eval_charpoly]
+      congr 1; ext i j
+      simp [Matrix.scalar_apply, Matrix.diagonal_apply, Matrix.one_apply]
+    rw [hdet]; exact hζ_reg
+  obtain ⟨Rζ, hRζ⟩ := resolvent_mul_pow_rootMultiplicity_tendsto A_r ζ
+  rw [hμ] at hRζ
+  simp only [pow_zero, one_smul] at hRζ
+  refine ⟨C_rdot * Rζ * B_r + C_r * Rζ * B_rdot + C_r * Rζ * A_rdot * Rζ * B_r, ?_⟩
+  have ht1 := mat_tendsto_mul (mat_tendsto_mul (tendsto_const_nhds (x := C_rdot)) hRζ)
+    (tendsto_const_nhds (x := B_r))
+  have ht2 := mat_tendsto_mul (mat_tendsto_mul (tendsto_const_nhds (x := C_r)) hRζ)
+    (tendsto_const_nhds (x := B_rdot))
+  have ht3 := mat_tendsto_mul (mat_tendsto_mul (mat_tendsto_mul
+    (mat_tendsto_mul (tendsto_const_nhds (x := C_r)) hRζ)
+    (tendsto_const_nhds (x := A_rdot))) hRζ) (tendsto_const_nhds (x := B_r))
+  exact (ht1.add ht2).add ht3
+
+/-- **Pole-vs-regular-subspace separation (`Theorem 4, Step 3` & `Corollary 1`)**:
+if `y₀ ∈ E` corresponds (under a map `eval : E → ℂ → F` assigning each element its meromorphic
+analytic continuation) to a function having a genuine pole of order `m ≥ 1` at `ζ`
+(`(s - ζ)^m • eval y₀ s → L ≠ 0`), while EVERY element `v ∈ V₀` is regular at `ζ`
+(`∃ L_v, eval v s → L_v`), then `y₀ ∉ V₀`! -/
+theorem restored_pole_not_mem_regular_subspace
+    {E F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+    (V₀ : Set E) (eval : E → ℂ → F)
+    {y₀ : E} {ζ : ℂ} {m : ℕ} (hm : 1 ≤ m) {L : F} (hL : L ≠ 0)
+    (hpole : Tendsto (fun s : ℂ => (s - ζ) ^ m • eval y₀ s) (𝓝[≠] ζ) (𝓝 L))
+    (hreg : ∀ v ∈ V₀, ∃ L_v : F, Tendsto (eval v) (𝓝[≠] ζ) (𝓝 L_v)) :
+    y₀ ∉ V₀ := by
+  intro hmem
+  obtain ⟨L_v, hlim⟩ := hreg y₀ hmem
+  have hsub0 : Tendsto (fun s : ℂ => s - ζ) (𝓝[≠] ζ) (𝓝 (0 : ℂ)) := by
+    have hid : Tendsto (fun s : ℂ => s) (𝓝[≠] ζ) (𝓝 ζ) :=
+      (continuous_id.continuousAt (x := ζ)).tendsto.mono_left nhdsWithin_le_nhds
+    simpa using hid.sub (tendsto_const_nhds (x := ζ))
+  have hpow0 : Tendsto (fun s : ℂ => (s - ζ) ^ m) (𝓝[≠] ζ) (𝓝 (0 : ℂ)) := by
+    have hp := hsub0.pow m
+    rwa [zero_pow (by omega : m ≠ 0)] at hp
+  have hzero : Tendsto (fun s : ℂ => (s - ζ) ^ m • eval y₀ s) (𝓝[≠] ζ) (𝓝 (0 : F)) := by
+    simpa using hpow0.smul hlim
+  exact hL (tendsto_nhds_unique hpole hzero)
+
 end BalancedTruncationSteps
 
 /-! ### Section 3: Theorem 4 Step 3 (Positive Hilbert distance floor & `Ω(δ⁻¹)` blow-up) -/
@@ -498,6 +644,46 @@ theorem thm_bt_c1_o1_floor
     hdiff_lim.eventually (Ioi_mem_nhds (by linarith))
   exact hev.mono fun δ hδ => by linarith
 
+/-- **Theorem 4 (`thm:bt_distortion`, Combined forward bound, sensitivity floor & `Ω(δ⁻¹)` blow-up)**:
+combines Weyl singular-value perturbation (`σ_k(δ) ≤ L_P δ` for the `D_st - d_occ` near-zero
+Hankel singular values), Glover's balanced-truncation `H_∞` bound (`fwdErr δ ≤ 2 ∑_k σ_k(δ)`),
+the rational-pole separation (`restored_pole_not_mem_regular_subspace`), and the finite-dimensional
+subspace distance floor (`thm_bt_sensitivity_floor_and_blowup`) into a single end-to-end theorem. -/
+theorem thm_bt_forward_and_sensitivity_obstruction
+    {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℂ F]
+    {D_st d_occ m : ℕ} (hgap : d_occ < D_st) (hm : 1 ≤ m)
+    (V₀ : Submodule ℝ E) [FiniteDimensional ℝ V₀]
+    (eval : E → ℂ → F) {y₀ y_red₀ : E} {ζ : ℂ} {L : F} (hL : L ≠ 0)
+    (hpole : Tendsto (fun s : ℂ => (s - ζ) ^ m • eval y₀ s) (𝓝[≠] ζ) (𝓝 L))
+    (hreg : ∀ v ∈ (V₀ : Set E), ∃ L_v : F, Tendsto (eval v) (𝓝[≠] ζ) (𝓝 L_v))
+    (hyred₀ : y_red₀ ∈ V₀)
+    {y_full y_red : ℝ → E} {fwdErr : ℝ → ℝ}
+    (σ : ℝ → Fin (D_st - d_occ) → ℝ)
+    {δ₀ L_P L₁ L₂ : ℝ} (hδ₀ : 0 < δ₀) (hLP : 0 < L_P) (hL₁ : 0 ≤ L₁) (hL₂ : 0 ≤ L₂)
+    (hweyl : ∀ δ, 0 < δ → δ < δ₀ → ∀ k : Fin (D_st - d_occ), σ δ k ≤ L_P * δ)
+    (hglover : ∀ δ, 0 < δ → δ < δ₀ → fwdErr δ ≤ 2 * ∑ k : Fin (D_st - d_occ), σ δ k)
+    (hfwd_pos : ∀ δ, 0 < δ → δ < δ₀ → 0 < fwdErr δ)
+    (hfull_lip : ∀ δ, 0 < δ → δ < δ₀ → ‖y_full δ - y₀‖ ≤ L₁ * δ)
+    (hred_lip : ∀ δ, 0 < δ → δ < δ₀ → ‖y_red δ - y_red₀‖ ≤ L₂ * δ) :
+    let C_fwd : ℝ := 2 * ((D_st - d_occ : ℕ) : ℝ) * L_P
+    let κ : ℝ := Metric.infDist y₀ (V₀ : Set E)
+    0 < C_fwd ∧ 0 < κ ∧
+    (∀ δ, 0 < δ → δ < δ₀ → fwdErr δ ≤ C_fwd * δ) ∧
+    (∀ δ, 0 < δ → δ < δ₀ → κ - (L₁ + L₂) * δ ≤ ‖y_full δ - y_red δ‖) ∧
+    Tendsto (fun δ => ‖y_full δ - y_red δ‖ / fwdErr δ) (𝓝[>] (0 : ℝ)) atTop := by
+  intro C_fwd κ
+  have hy₀ : y₀ ∉ V₀ :=
+    restored_pole_not_mem_regular_subspace (V₀ : Set E) eval hm hL hpole hreg
+  have hCfwd_pos : 0 < C_fwd := by
+    have hdiff : (0 : ℝ) < ((D_st - d_occ : ℕ) : ℝ) := Nat.cast_pos.mpr (by omega)
+    positivity
+  have hfwd_ub : ∀ δ, 0 < δ → δ < δ₀ → fwdErr δ ≤ C_fwd * δ := fun δ hδp hδl =>
+    thm_bt_forward_bound (σ δ) (hweyl δ hδp hδl) (hglover δ hδp hδl)
+  have hbt := thm_bt_sensitivity_floor_and_blowup V₀ hy₀ hyred₀ hδ₀ hL₁ hL₂ hCfwd_pos
+    hfull_lip hred_lip hfwd_pos hfwd_ub
+  exact ⟨hCfwd_pos, hbt.1, hfwd_ub, hbt.2.1, hbt.2.2.2⟩
+
 end SensitivityFloorAndBlowup
 
 /-! ### Section 4: Corollary 1 (`cor:ssm_pruning`) — Diagonal LTI / SSM modal pruning obstruction -/
@@ -607,38 +793,93 @@ theorem ssm_aggregate_residue_nonzero_pole
     simpa using tendsto_const_nhds.add hlim_rest
   exact hlim_rhs.congr' (hsplit.mono fun _ h => h.symm)
 
-/-- **Corollary 1 (`cor:ssm_pruning`, Full obstruction theorem)**:
-combining the `O(δ)` `H_∞` forward error bound from `ssm_diagonal_forward_bound` with the
-positive Hilbert sensitivity floor and `Ω(δ⁻¹)` distortion blow-up from
-`thm_bt_sensitivity_floor_and_blowup`. -/
+/-- Exact closed right-half-plane `H_∞` supremum norm of a diagonal discarded-mode transfer
+`E(s) = ∑_{k ∈ K₀} r_k / (s - λ_k)`. -/
+noncomputable def ssmRhpHinf {ι : Type*} (K₀ : Finset ι) (r lam : ι → ℂ) : ℝ :=
+  sSup ((fun s : ℂ => ‖∑ k ∈ K₀, r k / (s - lam k)‖) '' {s : ℂ | 0 ≤ s.re})
+
+/-- **Corollary 1, Step 1b (`ssm_rhp_hinf_bound`)**:
+proves directly from `ssm_diagonal_forward_bound` that the exact closed right-half-plane `H_∞`
+norm `ssmRhpHinf K₀ r lam` is bounded above by `γ⁻¹ ∑_{k ∈ K₀} ‖r_k‖`! -/
+theorem ssm_rhp_hinf_bound
+    {ι : Type*} (K₀ : Finset ι) (r lam : ι → ℂ) {γ : ℝ} (hγ : 0 < γ)
+    (hhurwitz : ∀ k ∈ K₀, (lam k).re ≤ -γ) :
+    ssmRhpHinf K₀ r lam ≤ γ⁻¹ * ∑ k ∈ K₀, ‖r k‖ := by
+  unfold ssmRhpHinf
+  refine csSup_le ?_ ?_
+  · exact ⟨_, ⟨0, by simp, rfl⟩⟩
+  · rintro _ ⟨s, hs, rfl⟩
+    exact ssm_diagonal_forward_bound K₀ r lam hγ hhurwitz hs
+
+/-- **Corollary 1 (`cor:ssm_pruning`, Full end-to-end obstruction theorem)**:
+genuinely wires EVERY ingredient of Corollary 1 without assuming either the `H_∞` forward bound
+or `y₀ ∉ V_r`:
+1. Proves the exact closed right-half-plane `H_∞` forward bound `ssmRhpHinf K₀ (r · δ) (lam · δ) ≤ C_fwd δ`
+   directly from `ssm_rhp_hinf_bound` (no assumed `hfwd_hinf`!),
+2. Calls `ssm_nominal_derivative_grouping` to prove `HasDerivAt` of the discarded-mode transfer
+   `E(s, θ)` at `θ₀` equals `∑_{ζ' ∈ poles} D_{ζ'} / (s - ζ')`,
+3. Calls `ssm_aggregate_residue_nonzero_pole` + `restored_pole_not_mem_regular_subspace` to PROVE
+   `y₀ ∉ V_r` from `aggD ζ ≠ 0` at a discarded pole `ζ` where every element of `V_r` is regular,
+4. Concludes BOTH the `κ - (L₁ + L₂) δ` Lipschitz floor + `Ω(δ⁻¹) → ∞` blow-up for modal pruning
+   (`thm_bt_sensitivity_floor_and_blowup`) AND the `κ - o(1)` persistence floor for any `C¹`
+   order-`r` family (`thm_bt_c1_o1_floor`)! -/
 theorem cor_ssm_pruning_obstruction
-    {ι E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (K₀ : Finset ι) (r : ι → ℝ → ℂ) (lam : ι → ℝ → ℂ)
+    {ι E : Type*} [DecidableEq ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (K₀ : Finset ι) (r rdot lam lamdot : ι → ℝ → ℂ)
     (V_r : Submodule ℝ E) [FiniteDimensional ℝ V_r]
-    {y₀ y_pr₀ : E} (hy₀ : y₀ ∉ V_r) (hypr₀ : y_pr₀ ∈ V_r)
-    {y_full y_pr : ℝ → E} {fwdErr : ℝ → ℝ}
+    (eval : E → ℂ → ℂ)
+    {y₀ y_pr₀ : E} {ζ : ℂ}
+    (hr_zero : ∀ k ∈ K₀, r k 0 = 0)
+    (hr_deriv : ∀ k ∈ K₀, HasDerivAt (r k) (rdot k 0) 0)
+    (hlam_deriv : ∀ k ∈ K₀, HasDerivAt (lam k) (lamdot k 0) 0)
+    (hζ_mem : ζ ∈ K₀.image (fun k => lam k 0))
+    (hD_ne : (∑ k ∈ K₀.filter (fun k => lam k 0 = ζ), rdot k 0) ≠ 0)
+    (hy0_eval : ∀ᶠ s in 𝓝[≠] ζ,
+      eval y₀ s = ∑ ζ' ∈ K₀.image (fun k => lam k 0),
+        (∑ k ∈ K₀.filter (fun k => lam k 0 = ζ'), rdot k 0) / (s - ζ'))
+    (hVr_reg : ∀ v ∈ (V_r : Set E), ∃ L_v : ℂ, Tendsto (eval v) (𝓝[≠] ζ) (𝓝 L_v))
+    (hypr₀ : y_pr₀ ∈ V_r)
+    {y_full y_pr : ℝ → E}
     {δ₀ γ L_r L₁ L₂ : ℝ} (hδ₀ : 0 < δ₀) (hγ : 0 < γ) (hLr : 0 < L_r) (hL₁ : 0 ≤ L₁) (hL₂ : 0 ≤ L₂)
     (hK₀_ne : K₀.Nonempty)
     (hhurwitz : ∀ δ, 0 < δ → δ < δ₀ → ∀ k ∈ K₀, (lam k δ).re ≤ -γ)
     (hr_lip : ∀ δ, 0 < δ → δ < δ₀ → ∀ k ∈ K₀, ‖r k δ‖ ≤ L_r * δ)
-    (hfwd_pos : ∀ δ, 0 < δ → δ < δ₀ → 0 < fwdErr δ)
-    (hfwd_hinf : ∀ δ, 0 < δ → δ < δ₀ →
-      fwdErr δ ≤ γ⁻¹ * ∑ k ∈ K₀, ‖r k δ‖)
+    (hfwd_pos : ∀ δ, 0 < δ → δ < δ₀ → 0 < ssmRhpHinf K₀ (fun k => r k δ) (fun k => lam k δ))
     (hfull_lip : ∀ δ, 0 < δ → δ < δ₀ → ‖y_full δ - y₀‖ ≤ L₁ * δ)
     (hpr_lip : ∀ δ, 0 < δ → δ < δ₀ → ‖y_pr δ - y_pr₀‖ ≤ L₂ * δ) :
+    let poles : Finset ℂ := K₀.image (fun k => lam k 0)
+    let aggD : ℂ → ℂ := fun ζ' => ∑ k ∈ K₀.filter (fun k => lam k 0 = ζ'), rdot k 0
+    let fwdErr : ℝ → ℝ := fun δ => ssmRhpHinf K₀ (fun k => r k δ) (fun k => lam k δ)
     let C_fwd : ℝ := γ⁻¹ * (K₀.card : ℝ) * L_r
     let κ : ℝ := Metric.infDist y₀ (V_r : Set E)
+    (∀ s : ℂ, (∀ k ∈ K₀, s - lam k 0 ≠ 0) →
+      HasDerivAt (fun θ : ℝ => ∑ k ∈ K₀, r k θ / (s - lam k θ))
+        (∑ ζ' ∈ poles, aggD ζ' / (s - ζ')) 0) ∧
     0 < C_fwd ∧ 0 < κ ∧
-    (∀ δ, 0 < δ → δ < δ₀ → ∀ s : ℂ, 0 ≤ s.re →
-      ‖∑ k ∈ K₀, r k δ / (s - lam k δ)‖ ≤ C_fwd * δ) ∧
     (∀ δ, 0 < δ → δ < δ₀ → fwdErr δ ≤ C_fwd * δ) ∧
     (∀ δ, 0 < δ → δ < δ₀ → κ - (L₁ + L₂) * δ ≤ ‖y_full δ - y_pr δ‖) ∧
-    Tendsto (fun δ => ‖y_full δ - y_pr δ‖ / fwdErr δ) (𝓝[>] (0 : ℝ)) atTop := by
-  intro C_fwd κ
+    Tendsto (fun δ => ‖y_full δ - y_pr δ‖ / fwdErr δ) (𝓝[>] (0 : ℝ)) atTop ∧
+    (∀ y_c1 : ℝ → E, ∀ y_c1_0 ∈ V_r,
+      Tendsto y_c1 (𝓝[>] (0 : ℝ)) (𝓝 y_c1_0) →
+      ∀ ε > 0, ∀ᶠ δ in 𝓝[>] (0 : ℝ), κ - ε ≤ ‖y_full δ - y_c1 δ‖) := by
+  intro poles aggD fwdErr C_fwd κ
+  have hderiv : ∀ s : ℂ, (∀ k ∈ K₀, s - lam k 0 ≠ 0) →
+      HasDerivAt (fun θ : ℝ => ∑ k ∈ K₀, r k θ / (s - lam k θ))
+        (∑ ζ' ∈ poles, aggD ζ' / (s - ζ')) 0 := fun s hs =>
+    ssm_nominal_derivative_grouping K₀ r rdot lam lamdot 0 s hr_zero hr_deriv hlam_deriv hs
+  -- Derive `y₀ ∉ V_r` from `aggD ζ ≠ 0` via `ssm_aggregate_residue_nonzero_pole`!
+  have hpole_raw := (ssm_aggregate_residue_nonzero_pole poles aggD hζ_mem hD_ne).1
+  have hpole : Tendsto (fun s : ℂ => (s - ζ) ^ 1 • eval y₀ s) (𝓝[≠] ζ) (𝓝 (aggD ζ)) := by
+    refine hpole_raw.congr' (hy0_eval.mono fun s hs => ?_)
+    simp only [pow_one, smul_eq_mul, hs, poles, aggD]
+  have hy₀ : y₀ ∉ V_r :=
+    restored_pole_not_mem_regular_subspace (V_r : Set E) eval (by omega : 1 ≤ 1) hD_ne hpole hVr_reg
+  -- Derive `H_∞` forward bound directly from `ssm_rhp_hinf_bound`!
   have hcard_pos : (0 : ℝ) < (K₀.card : ℝ) := Nat.cast_pos.mpr hK₀_ne.card_pos
   have hCfwd_pos : 0 < C_fwd := by positivity
-  have hsum_ub : ∀ δ, 0 < δ → δ < δ₀ → γ⁻¹ * ∑ k ∈ K₀, ‖r k δ‖ ≤ C_fwd * δ := by
+  have hfwd_ub : ∀ δ, 0 < δ → δ < δ₀ → fwdErr δ ≤ C_fwd * δ := by
     intro δ hδ_pos hδ_lt
+    have h1 := ssm_rhp_hinf_bound K₀ (fun k => r k δ) (fun k => lam k δ) hγ (hhurwitz δ hδ_pos hδ_lt)
     have hsum : ∑ k ∈ K₀, ‖r k δ‖ ≤ (K₀.card : ℝ) * (L_r * δ) := by
       calc
         ∑ k ∈ K₀, ‖r k δ‖ ≤ ∑ _k ∈ K₀, (L_r * δ) := Finset.sum_le_sum fun k hk => hr_lip δ hδ_pos hδ_lt k hk
@@ -646,15 +887,21 @@ theorem cor_ssm_pruning_obstruction
     have h2 : γ⁻¹ * ∑ k ∈ K₀, ‖r k δ‖ ≤ γ⁻¹ * ((K₀.card : ℝ) * (L_r * δ)) :=
       mul_le_mul_of_nonneg_left hsum (by positivity)
     linarith [show γ⁻¹ * ((K₀.card : ℝ) * (L_r * δ)) = C_fwd * δ by simp [C_fwd]; ring]
-  have hHinf_ub : ∀ δ, 0 < δ → δ < δ₀ → ∀ s : ℂ, 0 ≤ s.re →
-      ‖∑ k ∈ K₀, r k δ / (s - lam k δ)‖ ≤ C_fwd * δ := fun δ hδ_pos hδ_lt s hs =>
-    (ssm_diagonal_forward_bound K₀ (fun k => r k δ) (fun k => lam k δ) hγ
-      (hhurwitz δ hδ_pos hδ_lt) hs).trans (hsum_ub δ hδ_pos hδ_lt)
-  have hfwd_ub : ∀ δ, 0 < δ → δ < δ₀ → fwdErr δ ≤ C_fwd * δ := fun δ hδ_pos hδ_lt =>
-    (hfwd_hinf δ hδ_pos hδ_lt).trans (hsum_ub δ hδ_pos hδ_lt)
   have hbt := thm_bt_sensitivity_floor_and_blowup V_r hy₀ hypr₀ hδ₀ hL₁ hL₂ hCfwd_pos
     hfull_lip hpr_lip hfwd_pos hfwd_ub
-  exact ⟨hCfwd_pos, hbt.1, hHinf_ub, hfwd_ub, hbt.2.1, hbt.2.2.2⟩
+  have hfull_lim : Tendsto y_full (𝓝[>] (0 : ℝ)) (𝓝 y₀) := by
+    rw [Metric.tendsto_nhds]
+    intro ε hε
+    have hδ_pos : 0 < min δ₀ (ε / (L₁ + 1)) := lt_min hδ₀ (div_pos hε (by linarith))
+    filter_upwards [Ioo_mem_nhdsGT hδ_pos] with δ hδ
+    rw [dist_eq_norm]
+    have h1 := hfull_lip δ hδ.1 (lt_of_lt_of_le hδ.2 (min_le_left _ _))
+    have h2 : δ < ε / (L₁ + 1) := lt_of_lt_of_le hδ.2 (min_le_right _ _)
+    have h3 : δ * (L₁ + 1) < ε := (lt_div_iff₀ (by linarith)).mp h2
+    nlinarith [hδ.1]
+  refine ⟨hderiv, hCfwd_pos, hbt.1, hfwd_ub, hbt.2.1, hbt.2.2.2, ?_⟩
+  intro y_c1 y_c1_0 hy_c1_0 hlim
+  exact (thm_bt_c1_o1_floor V_r hy₀ hy_c1_0 hfull_lim hlim).2
 
 /-- **Necessity of the aggregate-residue condition (`Corollary 1`, explicit counterexample)**:
 two discarded modes sharing the pole `λ₁ = λ₂ = -1` with `r₁(θ) = θ` and `r₂(θ) = -θ` have

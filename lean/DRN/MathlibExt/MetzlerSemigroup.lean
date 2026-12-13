@@ -26,8 +26,13 @@ renewal generators acting on column probability vectors:
   column-stochastic for every `t ≥ 0`.
 * `DRN.simplex_nagumo_inward`: Nagumo inward-pointing boundary condition and mass
   conservation for Metzler column-sum-zero generators on the simplex.
-* `DRN.gershgorin_metzler_re_nonpos`: every complex eigenvalue of a Metzler
-  column-sum-zero matrix satisfies `Re(μ) ≤ 0`.
+* `DRN.gershgorin_metzler_re_nonpos` and `DRN.gershgorin_metzler_re_neg_of_ne_zero`: every
+  complex eigenvalue of a Metzler column-sum-zero matrix satisfies `Re(μ) ≤ 0`, and every
+  nonzero eigenvalue satisfies `Re(μ) < 0`.
+* `DRN.IsIrreducibleRouting`, `DRN.perron_frobenius_colStochastic_irreducible`, and
+  `DRN.perron_frobenius_colStochastic_irreducible_complex`: elementary first-principles
+  Perron–Frobenius theorem for irreducible column-stochastic matrices (unique strictly positive
+  stationary distribution `π ∈ Δ^{V-1}` and 1D fixed-point eigenspace over `ℝ` and `ℂ`).
 -/
 
 namespace DRN
@@ -414,13 +419,13 @@ theorem simplex_nagumo_inward {A : Matrix n n ℝ}
             refine Finset.sum_congr rfl fun j _ => by rw [hZ j]
       _ = 0 := by simp
 
-/-- Gershgorin spectral half-plane bound: every complex eigenvalue `μ` (witnessed by a nonzero
-left eigenvector `wᵀ A = μ wᵀ`) of a Metzler column-sum-zero matrix satisfies `μ.re ≤ 0`. -/
-theorem gershgorin_metzler_re_nonpos [DecidableEq n] {A : Matrix n n ℝ}
+/-- Gershgorin disc containment for a Metzler column-sum-zero matrix: every complex eigenvalue
+`μ` lies in some disc `‖μ - A j j‖ ≤ -A j j`. -/
+lemma gershgorin_metzler_disc [DecidableEq n] {A : Matrix n n ℝ}
     (hM : IsMetzler A) (hZ : ColSumZero A)
     {μ : ℂ} {w : n → ℂ} (hw : w ≠ 0)
     (heig : ∀ j : n, ∑ i : n, w i * (A i j : ℂ) = μ * w j) :
-    μ.re ≤ 0 := by
+    ∃ j : n, ‖μ - (A j j : ℂ)‖ ≤ -A j j := by
   have hne_univ : (Finset.univ : Finset n).Nonempty := by
     by_contra hempty
     rw [Finset.not_nonempty_iff_eq_empty] at hempty
@@ -464,11 +469,282 @@ theorem gershgorin_metzler_re_nonpos [DecidableEq n] {A : Matrix n n ℝ}
     have h := hZ j
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ j)] at h
     linarith
+  exact ⟨j, hoff ▸ hdisc⟩
+
+/-- Gershgorin spectral half-plane bound: every complex eigenvalue `μ` (witnessed by a nonzero
+left eigenvector `wᵀ A = μ wᵀ`) of a Metzler column-sum-zero matrix satisfies `μ.re ≤ 0`. -/
+theorem gershgorin_metzler_re_nonpos [DecidableEq n] {A : Matrix n n ℝ}
+    (hM : IsMetzler A) (hZ : ColSumZero A)
+    {μ : ℂ} {w : n → ℂ} (hw : w ≠ 0)
+    (heig : ∀ j : n, ∑ i : n, w i * (A i j : ℂ) = μ * w j) :
+    μ.re ≤ 0 := by
+  obtain ⟨j, hdisc⟩ := gershgorin_metzler_disc hM hZ hw heig
   have hre : μ.re - A j j ≤ ‖μ - (A j j : ℂ)‖ := by
-    have h1 : (μ - (A j j : ℂ)).re ≤ ‖μ - (A j j : ℂ)‖ := Complex.re_le_norm _
-    simpa using h1
+    simpa using Complex.re_le_norm (μ - (A j j : ℂ))
   linarith
 
+/-- Strict left half-plane spectral bound: every **nonzero** complex eigenvalue `μ ≠ 0` of a
+Metzler column-sum-zero matrix satisfies `μ.re < 0` (`Proposition 3`, `spec(A) \ {0} ⊂ {Re z < 0}`). -/
+theorem gershgorin_metzler_re_neg_of_ne_zero [DecidableEq n] {A : Matrix n n ℝ}
+    (hM : IsMetzler A) (hZ : ColSumZero A)
+    {μ : ℂ} {w : n → ℂ} (hw : w ≠ 0)
+    (heig : ∀ j : n, ∑ i : n, w i * (A i j : ℂ) = μ * w j)
+    (hμ : μ ≠ 0) :
+    μ.re < 0 := by
+  obtain ⟨j, hdisc⟩ := gershgorin_metzler_disc hM hZ hw heig
+  have hle : μ.re ≤ 0 := gershgorin_metzler_re_nonpos hM hZ hw heig
+  refine lt_of_le_of_ne hle fun hre0 => hμ ?_
+  have hsq : ‖μ - (A j j : ℂ)‖ ^ 2 ≤ (-A j j) ^ 2 := by
+    have hnn : 0 ≤ -A j j := le_trans (norm_nonneg _) hdisc
+    nlinarith [norm_nonneg (μ - (A j j : ℂ))]
+  have hnormSq : ‖μ - (A j j : ℂ)‖ ^ 2 = (μ.re - A j j) ^ 2 + μ.im ^ 2 := by
+    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
+    simp [sq]
+  rw [hnormSq, hre0] at hsq
+  have him0 : μ.im = 0 := by nlinarith
+  exact Complex.ext hre0 him0
+
 end NagumoAndGershgorin
+
+section PerronFrobenius
+
+variable {V : Type*} [Fintype V] [DecidableEq V]
+
+/-- A column-acting routing matrix `R` is **irreducible** if its directed graph is strongly
+connected: for every proper nonempty subset `S ⊂ V`, there is an edge `j → i` (`R i j > 0`)
+leaving `S` (`j ∈ S`, `i ∉ S`). -/
+def IsIrreducibleRouting (R : Matrix V V ℝ) : Prop :=
+  ∀ S : Finset V, S.Nonempty → S ≠ Finset.univ → ∃ i ∉ S, ∃ j ∈ S, 0 < R i j
+
+/-- For an irreducible nonnegative matrix `R`, any nonnegative fixed vector `R v = v` is either
+identically zero or strictly positive everywhere. -/
+lemma irreducible_fixed_nonneg_eq_zero_or_pos {R : Matrix V V ℝ}
+    (hR_nn : ∀ i j, 0 ≤ R i j) (hirr : IsIrreducibleRouting R)
+    {v : V → ℝ} (hv_nn : ∀ i, 0 ≤ v i) (hfix : R.mulVec v = v) :
+    v = 0 ∨ ∀ i, 0 < v i := by
+  let S : Finset V := Finset.univ.filter fun i => 0 < v i
+  by_cases hSne : S.Nonempty
+  · by_cases hSuniv : S = Finset.univ
+    · right
+      intro i
+      have hi : i ∈ S := hSuniv.symm ▸ Finset.mem_univ i
+      exact (Finset.mem_filter.mp hi).2
+    · exfalso
+      obtain ⟨i, hiS, j, hjS, hRij⟩ := hirr S hSne hSuniv
+      have hvi0 : v i = 0 := by
+        have hnot : ¬ (0 < v i) := fun hp => hiS (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hp⟩)
+        linarith [hv_nn i]
+      have hvj_pos : 0 < v j := (Finset.mem_filter.mp hjS).2
+      have hfix_i : ∑ k : V, R i k * v k = v i := congrFun hfix i
+      have hterm_le : R i j * v j ≤ ∑ k : V, R i k * v k :=
+        Finset.single_le_sum (fun k _ => mul_nonneg (hR_nn i k) (hv_nn k)) (Finset.mem_univ j)
+      have hpos : 0 < R i j * v j := mul_pos hRij hvj_pos
+      linarith
+  · left
+    ext i
+    simp only [Pi.zero_apply]
+    have hnot : ¬ (0 < v i) := fun hp => hSne ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hp⟩⟩
+    linarith [hv_nn i]
+
+omit [DecidableEq V] in
+/-- For a column-stochastic matrix `R`, if `R f = f` then `R |f| = |f|`. -/
+lemma colStochastic_fixed_abs {R : Matrix V V ℝ} (hR : IsColStochastic R)
+    {f : V → ℝ} (hfix : R.mulVec f = f) :
+    R.mulVec (fun i => |f i|) = fun i => |f i| := by
+  have hle : ∀ i : V, |f i| ≤ (R.mulVec (fun j => |f j|)) i := by
+    intro i
+    have hi : f i = ∑ j : V, R i j * f j := (congrFun hfix i).symm
+    rw [hi]
+    calc
+      |∑ j : V, R i j * f j|
+        ≤ ∑ j : V, |R i j * f j| := Finset.abs_sum_le_sum_abs _ _
+      _ = ∑ j : V, R i j * |f j| := by
+            refine Finset.sum_congr rfl fun j _ => ?_
+            rw [abs_mul, abs_of_nonneg (hR.1 i j)]
+      _ = (R.mulVec (fun j => |f j|)) i := rfl
+  have hsum : ∑ i : V, |f i| = ∑ i : V, (R.mulVec (fun j => |f j|)) i := by
+    simp only [Matrix.mulVec, dotProduct]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [← Finset.sum_mul, hR.2 j, one_mul]
+  have heq : ∀ i ∈ (Finset.univ : Finset V), |f i| = (R.mulVec (fun j => |f j|)) i :=
+    (Finset.sum_eq_sum_iff_of_le (fun i _ => hle i)).mp hsum
+  ext i
+  exact (heq i (Finset.mem_univ i)).symm
+
+/-- **First-principles Perron–Frobenius theorem for irreducible column-stochastic matrices**:
+every irreducible column-stochastic matrix `R` on a nonempty finite state space `V` admits a
+unique stationary distribution `π ∈ Δ^{V-1}` which is strictly positive (`∀ i, 0 < π i`),
+satisfies `R *ᵥ π = π`, and spans the entire fixed-point eigenspace `ker (I - R)`. -/
+theorem perron_frobenius_colStochastic_irreducible [Nonempty V]
+    {R : Matrix V V ℝ} (hR : IsColStochastic R) (hirr : IsIrreducibleRouting R) :
+    ∃ π : V → ℝ,
+      InSimplex π ∧
+      (∀ i : V, 0 < π i) ∧
+      R.mulVec π = π ∧
+      (∀ f : V → ℝ, ((1 : Matrix V V ℝ) - R).mulVec f = 0 ↔ ∃ c : ℝ, f = c • π) := by
+  -- Step 1: `1ᵀ (I - R) = 0`, so `(I - R)ᵀ *ᵥ 1 = 0`, hence `det (I - R) = 0`, giving nonzero `f₀`
+  have hdet0 : ((1 : Matrix V V ℝ) - R).det = 0 := by
+    have hT_vec : ((1 : Matrix V V ℝ) - R)ᵀ.mulVec (fun _ => (1 : ℝ)) = 0 := by
+      ext j
+      simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Matrix.sub_apply,
+        Matrix.one_apply, mul_one, Finset.sum_sub_distrib, Finset.sum_ite_eq', Finset.mem_univ,
+        ↓reduceIte, hR.2 j, sub_self, Pi.zero_apply]
+    have hone_ne : (fun _ : V => (1 : ℝ)) ≠ 0 := by
+      intro h
+      obtain ⟨v₀⟩ := ‹Nonempty V›
+      have hv := congrFun h v₀
+      norm_num at hv
+    have hTdet0 : ((1 : Matrix V V ℝ) - R)ᵀ.det = 0 := by
+      by_contra hne
+      have hu : IsUnit ((1 : Matrix V V ℝ) - R)ᵀ.det := isUnit_iff_ne_zero.mpr hne
+      have h0 : (fun _ : V => (1 : ℝ)) = 0 := by
+        have hm := congrArg (((1 : Matrix V V ℝ) - R)ᵀ⁻¹.mulVec) hT_vec
+        rw [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hu, Matrix.one_mulVec,
+          Matrix.mulVec_zero] at hm
+        exact hm
+      exact hone_ne h0
+    rwa [Matrix.det_transpose] at hTdet0
+  have hex_ker : ∃ f : V → ℝ, f ≠ 0 ∧ ((1 : Matrix V V ℝ) - R).mulVec f = 0 := by
+    by_contra hall
+    push Not at hall
+    have hinj : Function.Injective ((1 : Matrix V V ℝ) - R).mulVecLin := by
+      rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
+      intro f hf
+      by_contra hne
+      exact hall f hne hf
+    have hbij : Function.Bijective ((1 : Matrix V V ℝ) - R).mulVecLin :=
+      ⟨hinj, LinearMap.injective_iff_surjective.mp hinj⟩
+    have hu : IsUnit ((1 : Matrix V V ℝ) - R).det := by
+      rw [← Matrix.isUnit_iff_isUnit_det]
+      let hlin := LinearEquiv.ofBijective _ hbij
+      let B : Matrix V V ℝ := LinearMap.toMatrix' hlin.symm.toLinearMap
+      have hAB : ((1 : Matrix V V ℝ) - R) * B = 1 := by
+        apply Matrix.toLin'.injective
+        apply LinearMap.ext
+        intro v
+        rw [Matrix.toLin'_mul, LinearMap.comp_apply, Matrix.toLin'_toMatrix',
+          Matrix.toLin'_one, LinearMap.id_apply]
+        exact hlin.apply_symm_apply v
+      have hBA : B * ((1 : Matrix V V ℝ) - R) = 1 := by
+        apply Matrix.toLin'.injective
+        apply LinearMap.ext
+        intro v
+        rw [Matrix.toLin'_mul, LinearMap.comp_apply, Matrix.toLin'_toMatrix',
+          Matrix.toLin'_one, LinearMap.id_apply]
+        exact hlin.symm_apply_apply v
+      exact ⟨⟨(1 : Matrix V V ℝ) - R, B, hAB, hBA⟩, rfl⟩
+    exact hu.ne_zero hdet0
+  obtain ⟨f₀, hf₀_ne, hf₀_ker⟩ := hex_ker
+  have hf₀_fix : R.mulVec f₀ = f₀ := by
+    have h := hf₀_ker
+    rw [Matrix.sub_mulVec, Matrix.one_mulVec, sub_eq_zero] at h
+    exact h.symm
+  -- Step 2: `|f₀|` is a strictly positive fixed vector; normalize to `π ∈ Δ^{V-1}`
+  have habs_fix : R.mulVec (fun i => |f₀ i|) = fun i => |f₀ i| :=
+    colStochastic_fixed_abs hR hf₀_fix
+  have habs_pos : ∀ i : V, 0 < |f₀ i| := by
+    rcases irreducible_fixed_nonneg_eq_zero_or_pos hR.1 hirr (fun i => abs_nonneg _) habs_fix with
+      h0 | hpos
+    · exfalso
+      apply hf₀_ne
+      ext i
+      exact abs_eq_zero.mp (congrFun h0 i)
+    · exact hpos
+  let Z : ℝ := ∑ i : V, |f₀ i|
+  have hZ_pos : 0 < Z := Finset.sum_pos (fun i _ => habs_pos i) Finset.univ_nonempty
+  let π : V → ℝ := fun i => |f₀ i| / Z
+  have hπ_pos : ∀ i : V, 0 < π i := fun i => div_pos (habs_pos i) hZ_pos
+  have hπ_simplex : InSimplex π := by
+    refine ⟨fun i => (hπ_pos i).le, ?_⟩
+    simp only [π, ← Finset.sum_div]
+    exact div_self hZ_pos.ne'
+  have hπ_fix : R.mulVec π = π := by
+    have hsm : π = Z⁻¹ • (fun i => |f₀ i|) := by ext i; simp [π, div_eq_inv_mul]
+    rw [hsm, Matrix.mulVec_smul, habs_fix]
+  refine ⟨π, hπ_simplex, hπ_pos, hπ_fix, ?_⟩
+  -- Step 3: 1D eigenspace via minimum-ratio subtraction
+  intro f
+  constructor
+  · intro hf_ker
+    have hf_fix : R.mulVec f = f := by
+      rw [Matrix.sub_mulVec, Matrix.one_mulVec, sub_eq_zero] at hf_ker
+      exact hf_ker.symm
+    obtain ⟨i₀, _, hi₀_min⟩ :=
+      Finset.exists_min_image Finset.univ (fun i => f i / π i) Finset.univ_nonempty
+    let c : ℝ := f i₀ / π i₀
+    let v : V → ℝ := f - c • π
+    have hv_nn : ∀ i : V, 0 ≤ v i := by
+      intro i
+      have hle : c ≤ f i / π i := hi₀_min i (Finset.mem_univ i)
+      have hmul : c * π i ≤ f i := (le_div_iff₀ (hπ_pos i)).mp hle
+      simp only [v, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+      linarith
+    have hv_fix : R.mulVec v = v := by
+      simp only [v, Matrix.mulVec_sub, Matrix.mulVec_smul, hf_fix, hπ_fix]
+    have hv_i0 : v i₀ = 0 := by
+      simp only [v, c, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+      rw [div_mul_cancel₀ _ (hπ_pos i₀).ne', sub_self]
+    rcases irreducible_fixed_nonneg_eq_zero_or_pos hR.1 hirr hv_nn hv_fix with hv0 | hvpos
+    · refine ⟨c, ?_⟩
+      ext i
+      have hi := congrFun hv0 i
+      simp only [v, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, sub_eq_zero] at hi
+      exact hi
+    · exact absurd hv_i0 (hvpos i₀).ne'
+  · rintro ⟨c, rfl⟩
+    rw [Matrix.sub_mulVec, Matrix.one_mulVec, Matrix.mulVec_smul, hπ_fix, sub_self]
+
+/-- Complex lift of Perron–Frobenius: for an irreducible column-stochastic real matrix `R`,
+the complex fixed-point eigenspace of `R` is 1-dimensional and spanned by the strictly positive
+real stationary distribution `π`. -/
+theorem perron_frobenius_colStochastic_irreducible_complex [Nonempty V]
+    {R : Matrix V V ℝ} (hR : IsColStochastic R) (hirr : IsIrreducibleRouting R) :
+    ∃ π : V → ℝ,
+      InSimplex π ∧
+      (∀ i : V, 0 < π i) ∧
+      R.mulVec π = π ∧
+      (∀ f : V → ℂ, (R.map Complex.ofReal).mulVec f = f ↔
+        ∃ c : ℂ, f = c • fun i => (π i : ℂ)) := by
+  obtain ⟨π, hsimp, hpos, hfix, hker⟩ := perron_frobenius_colStochastic_irreducible hR hirr
+  refine ⟨π, hsimp, hpos, hfix, fun f => ?_⟩
+  constructor
+  · intro hRf
+    have hre : ((1 : Matrix V V ℝ) - R).mulVec (fun i => (f i).re) = 0 := by
+      rw [Matrix.sub_mulVec, Matrix.one_mulVec, sub_eq_zero]
+      ext i
+      have hi := congrArg Complex.re (congrFun hRf i)
+      simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, Complex.re_sum,
+        Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero] at hi
+      exact hi.symm
+    have him : ((1 : Matrix V V ℝ) - R).mulVec (fun i => (f i).im) = 0 := by
+      rw [Matrix.sub_mulVec, Matrix.one_mulVec, sub_eq_zero]
+      ext i
+      have hi := congrArg Complex.im (congrFun hRf i)
+      simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, Complex.im_sum,
+        Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero] at hi
+      exact hi.symm
+    obtain ⟨c₁, hc₁⟩ := (hker _).mp hre
+    obtain ⟨c₂, hc₂⟩ := (hker _).mp him
+    refine ⟨(c₁ : ℂ) + (c₂ : ℂ) * Complex.I, ?_⟩
+    ext i
+    apply Complex.ext
+    · have hi := congrFun hc₁ i
+      simp only [Pi.smul_apply, smul_eq_mul] at hi
+      simp [hi]
+    · have hi := congrFun hc₂ i
+      simp only [Pi.smul_apply, smul_eq_mul] at hi
+      simp [hi]
+  · rintro ⟨c, rfl⟩
+    rw [Matrix.mulVec_smul]
+    congr 1
+    ext i
+    have hi := congrFun hfix i
+    simp only [Matrix.mulVec, dotProduct] at hi
+    simp only [Matrix.mulVec, dotProduct, Matrix.map_apply]
+    rw [← Complex.ofReal_inj] at hi
+    simpa [Complex.ofReal_sum, Complex.ofReal_mul] using hi
+
+end PerronFrobenius
 
 end DRN

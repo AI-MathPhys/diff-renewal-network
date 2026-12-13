@@ -216,13 +216,13 @@ pytest -q
 
 ### Lean 4 Formal Verification (`lean/`)
 
-All **13 formal manuscript results** (**Propositions 1–5**, **Theorems 1–7**, and **Corollary 1**, plus supplementary results in SI A.4, B.4, and B.5) are machine-verified in **Lean 4.30.0 / Mathlib `v4.30.0`** under [`lean/`](https://github.com/AI-MathPhys/diff-renewal-network/tree/main/lean) (`14` library files, `8,793` lines, `300` declarations, `0 sorry`, `0 admit`, `0 custom axioms`, `0 warnings` under `lake build --wfail`). See [`lean/README.md`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/lean/README.md) for the complete theorem-to-module ledger and reusable `DRN/MathlibExt/` architecture:
+All **13 formal manuscript results** (**Propositions 1–5**, **Theorems 1–7**, and **Corollary 1**, plus supplementary results in SI A.4, B.4, and B.5) are machine-verified in **Lean 4.30.0 / Mathlib `v4.30.0`** under [`lean/`](https://github.com/AI-MathPhys/diff-renewal-network/tree/main/lean) (`14` library files, `14,540` lines, `402` declarations, `0 sorry`, `0 admit`, `0 custom axioms`, `0 warnings` under `lake build --wfail`). See [`lean/README.md`](https://github.com/AI-MathPhys/diff-renewal-network/blob/main/lean/README.md) for the complete theorem-to-module ledger, Scope Notes on classical external hypotheses, and reusable `DRN/MathlibExt/` architecture:
 
 ```bash
 cd lean
 lake exe cache get                        # Fetch prebuilt Mathlib v4.30.0 oleans
 lake build --wfail                        # Zero-warning full build
-lake env lean Audit/DRNAxiomAudit.lean    # Verify all 100 audited theorems use standard axioms only
+lake env lean Audit/DRNAxiomAudit.lean    # Verify all 133 audited theorems use standard axioms only
 python3 scripts/check_lean_placeholders.py # Verify zero sorry / admit / custom axioms
 ```
 

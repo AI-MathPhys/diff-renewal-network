@@ -21,23 +21,27 @@ Complete Lean 4 formalization of Supplementary Section B.6 (`thm:inverse`) of
     routing `R`, and the exponential-time occupation vector `p_b = diag(1 - φ) a_b` lies in the
     open simplex (`p_b > 0`, `∑_i p_b i = 1`) with `b ↦ p_b` bijective.
 
-* **Part 2 — Single-preparation linear system and 1D nullspace**:
+* **Part 2 — Single-preparation linear system, 1D nullspace, and non-identifiability converse**:
   * `DRN.single_prep_linear_system`: `w_i = φ_i / (1 - φ_i)` satisfies
     `(I - R) diag(p_b) w = b - p_b`.
-  * `DRN.single_prep_nullspace`: under irreducible `R` (`ker (I - R) = span {π}`, `π > 0`),
+  * `DRN.single_prep_nullspace`: under irreducible column-stochastic `R` (via first-principles
+    Perron–Frobenius `perron_frobenius_colStochastic_irreducible` in `MetzlerSemigroup.lean`),
     the homogeneous system `(I - R) diag(p_b) u = 0` has exact 1D nullspace
-    `span {diag(p_b)⁻¹ π}`.
+    `span {diag(p_b)⁻¹ π}` (`π > 0`).
+  * `DRN.single_prep_nonidentifiable_converse`: for any single preparation `b ∈ Δ^{V-1}`, there
+    exist infinitely many distinct valid `φ̃ ≠ φ` (`0 < φ̃_i < 1`) producing the exact same
+    occupation vector `p_b`.
 
 * **Part 3 — Full-rank uniqueness from two distinct preparations (`thm_inverse_two_preparations`)**:
   Two distinct fresh preparations `b₁ ≠ b₂ ∈ Δ^{V-1}` yield a full-rank linear system uniquely
-  identifying `w_i` and hence every local Laplace transform `φ_i(s) = w_i / (1 + w_i)`.
+  identifying `w_i` and hence every local Laplace transform `φ_i(s) = w_i / (1 + w_i)` directly
+  from `IsColStochastic R` and `IsIrreducibleRouting R` (with Perron–Frobenius proved internally).
 
-* **Part 4 — Global Gamma `(m_i, k_i)` identifiability from two rates `0 < s₁ < s₂`
-  (`gamma_aux_strictMono`, `gamma_log_ratio_strictAnti`, `thm_inverse_gamma_identifiability`)**:
-  Proves from first principles via calculus that `g(x) = (1 + x) log(1 + x) / x` has derivative
-  `(x - log(1 + x)) / x² > 0` on `(0, ∞)` (strictly increasing), so
-  `u ↦ log(1 + s₂ u) / log(1 + s₁ u)` is strictly decreasing on `(0, ∞)`, uniquely fixing
-  scale `u_i = m_i / k_i`, shape `k_i`, and mean `m_i` globally.
+* **Part 4 — Global Gamma `(m_i, k_i)` identifiability from two rates `0 < s₁ < s₂`**:
+  * `DRN.gamma_aux_strictMono`, `DRN.gamma_log_ratio_strictAnti`,
+    `DRN.thm_inverse_gamma_identifiability`, and end-to-end
+    `DRN.thm_inverse_network_gamma_identifiability`: uniquely identifies `(m_i, k_i)` at every
+    node `i : V` directly from two fresh preparations and two Laplace rates `0 < s₁ < s₂`.
 -/
 
 namespace DRN
@@ -148,11 +152,6 @@ theorem renewal_visits_nonneg
     · intro j _; exact mul_le_of_le_one_left (haNeg_nn j) (hφ_lt j).le
     · exact mul_lt_of_lt_one_left haNeg_pos (hφ_lt i)
   linarith
-
-/-- Irreducibility condition on a column-stochastic routing matrix `R`: every nonempty proper
-subset `S ⊂ V` has an outgoing edge `(j ∈ S, i ∉ S)` with `R i j > 0`. -/
-def IsIrreducibleRouting (R : Matrix V V ℝ) : Prop :=
-  ∀ S : Finset V, S.Nonempty → S ≠ Finset.univ → ∃ i ∉ S, ∃ j ∈ S, 0 < R i j
 
 /-- Strict positivity and unit total mass of the exponential-time occupation vector
 `p_b = diag(1 - φ) (I - R diag(φ))⁻¹ b` for any `b ∈ Δ^{V-1}` under irreducible routing `R`
@@ -293,15 +292,19 @@ theorem single_prep_linear_system
     ring
 
 /-- **Theorem 7, Part 2 (`single_prep_nullspace`)**:
-for a single preparation `b`, under irreducible `R` (`ker (I - R) = span {π}`), the homogeneous
-system `(I - R) diag(p_b) u = 0` has exact 1D nullspace `span {diag(p_b)⁻¹ π}`. -/
-theorem single_prep_nullspace
-    {R : Matrix V V ℝ} {π p_b : V → ℝ}
-    (hp_pos : ∀ i, 0 < p_b i)
-    (hR_ker : ∀ f : V → ℝ, ((1 : Matrix V V ℝ) - R).mulVec f = 0 ↔ ∃ c : ℝ, f = c • π)
-    (u : V → ℝ) :
-    ((1 : Matrix V V ℝ) - R).mulVec ((Matrix.diagonal p_b).mulVec u) = 0 ↔
-      ∃ c : ℝ, u = c • (fun i => π i / p_b i) := by
+for a single preparation `b`, under irreducible column-stochastic `R`, Perron–Frobenius
+(`perron_frobenius_colStochastic_irreducible`) yields a unique strictly positive stationary vector
+`π ∈ Δ^{V-1}` and the homogeneous system `(I - R) diag(p_b) u = 0` has exact 1D nullspace
+`span {diag(p_b)⁻¹ π}`. -/
+theorem single_prep_nullspace [Nonempty V]
+    {R : Matrix V V ℝ} (hR : IsColStochastic R) (hirr : IsIrreducibleRouting R)
+    {p_b : V → ℝ} (hp_pos : ∀ i, 0 < p_b i) :
+    ∃ π : V → ℝ, (∀ i, 0 < π i) ∧ InSimplex π ∧ R.mulVec π = π ∧
+      ∀ u : V → ℝ,
+        ((1 : Matrix V V ℝ) - R).mulVec ((Matrix.diagonal p_b).mulVec u) = 0 ↔
+          ∃ c : ℝ, u = c • (fun i => π i / p_b i) := by
+  obtain ⟨π, hπ_simp, hπ_pos, hRπ, hR_ker⟩ := perron_frobenius_colStochastic_irreducible hR hirr
+  refine ⟨π, hπ_pos, hπ_simp, hRπ, fun u => ?_⟩
   rw [hR_ker]
   constructor
   · rintro ⟨c, hc⟩
@@ -317,16 +320,85 @@ theorem single_prep_nullspace
     simp only [Matrix.mulVec_diagonal, Pi.smul_apply, smul_eq_mul]
     field_simp [(hp_pos i).ne']
 
+/-- **Theorem 7, Single-preparation non-identifiability converse (`single_prep_nonidentifiable_converse`)**:
+for any single fresh preparation `b ∈ Δ^{V-1}` under irreducible column-stochastic `R` and true
+local Laplace transforms `0 < φ_i < 1`, there exists a distinct valid transform vector `φ̃ ≠ φ`
+(`0 < φ̃_i < 1`) yielding the EXACT SAME exponential-time occupation distribution `p_b`. -/
+theorem single_prep_nonidentifiable_converse [Nonempty V]
+    {R : Matrix V V ℝ} (hR : IsColStochastic R) (hirr : IsIrreducibleRouting R)
+    {φ : V → ℝ} (hφ_pos : ∀ i, 0 < φ i) (hφ_lt : ∀ i, φ i < 1)
+    {b : V → ℝ} (hb : InSimplex b) :
+    let p_b := fun i => (1 - φ i) * ((1 - R * Matrix.diagonal φ)⁻¹.mulVec b i)
+    ∃ φ_tilde : V → ℝ,
+      φ_tilde ≠ φ ∧
+      (∀ i, 0 < φ_tilde i) ∧ (∀ i, φ_tilde i < 1) ∧
+      (fun i => (1 - φ_tilde i) * ((1 - R * Matrix.diagonal φ_tilde)⁻¹.mulVec b i)) = p_b := by
+  intro p_b
+  have hp_props := renewal_occ_pos_and_simplex hR hirr hφ_pos hφ_lt hb
+  obtain ⟨π, hπ_pos, _, _, hnull⟩ := single_prep_nullspace hR hirr hp_props.2.1
+  let w : V → ℝ := fun i => φ i / (1 - φ i)
+  let w_tilde : V → ℝ := fun i => w i + π i / p_b i
+  let φ_tilde : V → ℝ := fun i => w_tilde i / (1 + w_tilde i)
+  have hw_pos : ∀ i, 0 < w i := fun i => div_pos (hφ_pos i) (sub_pos.mpr (hφ_lt i))
+  have hwt_gt : ∀ i, w i < w_tilde i := fun i =>
+    lt_add_of_pos_right _ (div_pos (hπ_pos i) (hp_props.2.1 i))
+  have hwt_pos : ∀ i, 0 < w_tilde i := fun i => lt_trans (hw_pos i) (hwt_gt i)
+  have hφt_pos : ∀ i, 0 < φ_tilde i := fun i => div_pos (hwt_pos i) (by linarith [hwt_pos i])
+  have hφt_lt : ∀ i, φ_tilde i < 1 := fun i => (div_lt_one (by linarith [hwt_pos i])).mpr (by linarith)
+  have hφt_ne : φ_tilde ≠ φ := by
+    obtain ⟨i0⟩ := ‹Nonempty V›
+    intro hEq
+    have h1 := congrFun hEq i0
+    have h2 : φ_tilde i0 / (1 - φ_tilde i0) = w_tilde i0 := by
+      dsimp [φ_tilde]
+      have hne : 1 + w_tilde i0 ≠ 0 := by linarith [hwt_pos i0]
+      field_simp [hne]; ring
+    rw [h1] at h2
+    exact (hwt_gt i0).ne h2
+  -- Verify `p_b(φ_tilde) = p_b` using invertibility of `1 - R * diag φ_tilde`
+  have hsys_wt : ((1 : Matrix V V ℝ) - R).mulVec ((Matrix.diagonal p_b).mulVec w_tilde) = b - p_b := by
+    have htrue := (single_prep_linear_system hR hφ_pos hφ_lt b).1
+    have h0 : ((1 : Matrix V V ℝ) - R).mulVec ((Matrix.diagonal p_b).mulVec (fun i => π i / p_b i)) = 0 :=
+      (hnull (fun i => π i / p_b i)).mpr ⟨1, (one_smul ℝ _).symm⟩
+    have hadd : w_tilde = w + (fun i => π i / p_b i) := rfl
+    rw [hadd, Matrix.mulVec_add, Matrix.mulVec_add, htrue, h0, add_zero]
+  have ha_tilde : (1 - R * Matrix.diagonal φ_tilde).mulVec (fun i => p_b i / (1 - φ_tilde i)) = b := by
+    have hdiag_eq : (Matrix.diagonal φ_tilde).mulVec (fun i => p_b i / (1 - φ_tilde i)) =
+        (Matrix.diagonal p_b).mulVec w_tilde := by
+      ext i
+      simp only [Matrix.mulVec_diagonal, φ_tilde]
+      have hne : 1 + w_tilde i ≠ 0 := by linarith [hwt_pos i]
+      have h1m : 1 - w_tilde i / (1 + w_tilde i) = 1 / (1 + w_tilde i) := by field_simp [hne]; ring
+      rw [h1m]; field_simp [hne]
+    have hp_div : (fun i => p_b i / (1 - φ_tilde i)) = p_b + (Matrix.diagonal p_b).mulVec w_tilde := by
+      ext i
+      simp only [Pi.add_apply, Matrix.mulVec_diagonal, φ_tilde]
+      have hne : 1 + w_tilde i ≠ 0 := by linarith [hwt_pos i]
+      have h1m : 1 - w_tilde i / (1 + w_tilde i) = 1 / (1 + w_tilde i) := by field_simp [hne]; ring
+      rw [h1m]; field_simp [hne]
+    rw [Matrix.sub_mulVec, Matrix.one_mulVec, ← Matrix.mulVec_mulVec, hdiag_eq, hp_div]
+    have hrew : p_b + (Matrix.diagonal p_b).mulVec w_tilde - R.mulVec ((Matrix.diagonal p_b).mulVec w_tilde) =
+        p_b + ((1 : Matrix V V ℝ) - R).mulVec ((Matrix.diagonal p_b).mulVec w_tilde) := by
+      rw [Matrix.sub_mulVec, Matrix.one_mulVec]; abel
+    rw [hrew, hsys_wt, add_sub_cancel]
+  have hMt : IsUnit (1 - R * Matrix.diagonal φ_tilde).det :=
+    renewal_visit_matrix_invertible hR hφt_pos hφt_lt
+  have hinv_eq : (1 - R * Matrix.diagonal φ_tilde)⁻¹.mulVec b = fun i => p_b i / (1 - φ_tilde i) := by
+    rw [← ha_tilde, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hMt, Matrix.one_mulVec]
+  refine ⟨φ_tilde, hφt_ne, hφt_pos, hφt_lt, ?_⟩
+  ext i
+  rw [hinv_eq]
+  exact mul_div_cancel₀ (p_b i) (sub_pos.mpr (hφt_lt i)).ne'
+
 /-- **Theorem 7, Part 3 (`thm_inverse_two_preparations`)**:
 given TWO DISTINCT fresh preparations `b₁ ≠ b₂ ∈ Δ^{V-1}` under known irreducible column-stochastic
-routing `R` (`ker (I - R) = span {π}`, `π > 0`) and `0 < φ_i < 1`, any vector `w̃ : V → ℝ` solving
-BOTH linear systems `(I - R) diag(p_{b_ℓ}) w̃ = b_ℓ - p_{b_ℓ}` (`ℓ ∈ {1, 2}`) must equal the true
-odds vector `w_i = φ_i / (1 - φ_i)`, uniquely identifying every local Laplace transform
+routing `R` (with Perron–Frobenius proved internally via `perron_frobenius_colStochastic_irreducible`)
+and `0 < φ_i < 1`, any vector `w̃ : V → ℝ` solving BOTH linear systems
+`(I - R) diag(p_{b_ℓ}) w̃ = b_ℓ - p_{b_ℓ}` (`ℓ ∈ {1, 2}`) must equal the true odds vector
+`w_i = φ_i / (1 - φ_i)`, uniquely identifying every local Laplace transform
 `φ_i = w̃_i / (1 + w̃_i)`! -/
 theorem thm_inverse_two_preparations [Nonempty V]
     {R : Matrix V V ℝ} (hR : IsColStochastic R) (hirr : IsIrreducibleRouting R)
-    {π : V → ℝ} (hπ_pos : ∀ i, 0 < π i)
-    (hR_ker : ∀ f : V → ℝ, ((1 : Matrix V V ℝ) - R).mulVec f = 0 ↔ ∃ c : ℝ, f = c • π)
     {φ : V → ℝ} (hφ_pos : ∀ i, 0 < φ i) (hφ_lt : ∀ i, φ i < 1)
     {b₁ b₂ : V → ℝ} (hb₁ : InSimplex b₁) (hb₂ : InSimplex b₂) (hb_ne : b₁ ≠ b₂) :
     let p₁ := fun i => (1 - φ i) * ((1 - R * Matrix.diagonal φ)⁻¹.mulVec b₁ i)
@@ -337,6 +409,7 @@ theorem thm_inverse_two_preparations [Nonempty V]
       ((1 : Matrix V V ℝ) - R).mulVec ((Matrix.diagonal p₂).mulVec w_tilde) = b₂ - p₂ →
       w_tilde = w ∧ ∀ i : V, w_tilde i / (1 + w_tilde i) = φ i := by
   intro p₁ p₂ w w_tilde hsys1 hsys2
+  obtain ⟨π, _, hπ_pos, _, hR_ker⟩ := perron_frobenius_colStochastic_irreducible hR hirr
   have hp1_props := renewal_occ_pos_and_simplex hR hirr hφ_pos hφ_lt hb₁
   have hp2_props := renewal_occ_pos_and_simplex hR hirr hφ_pos hφ_lt hb₂
   have htrue1 := (single_prep_linear_system hR hφ_pos hφ_lt b₁).1
@@ -349,8 +422,18 @@ theorem thm_inverse_two_preparations [Nonempty V]
     rw [show u = w_tilde - w from rfl, Matrix.mulVec_sub, Matrix.mulVec_sub, hsys1, htrue1, sub_self]
   have hu2 : ((1 : Matrix V V ℝ) - R).mulVec ((Matrix.diagonal p₂).mulVec u) = 0 := by
     rw [show u = w_tilde - w from rfl, Matrix.mulVec_sub, Matrix.mulVec_sub, hsys2, htrue2, sub_self]
-  obtain ⟨c₁, hc₁⟩ := (single_prep_nullspace hp1_props.2.1 hR_ker u).mp hu1
-  obtain ⟨c₂, hc₂⟩ := (single_prep_nullspace hp2_props.2.1 hR_ker u).mp hu2
+  have hnull_of_ker : ∀ (p_b : V → ℝ), (∀ i, 0 < p_b i) →
+      ((1 : Matrix V V ℝ) - R).mulVec ((Matrix.diagonal p_b).mulVec u) = 0 →
+      ∃ c : ℝ, u = c • (fun i => π i / p_b i) := by
+    intro p_b hp hu
+    obtain ⟨c, hc⟩ := (hR_ker _).mp hu
+    refine ⟨c, ?_⟩
+    ext i
+    have hi := congrFun hc i
+    simp only [Matrix.mulVec_diagonal, Pi.smul_apply, smul_eq_mul] at hi ⊢
+    rw [← mul_div_assoc, eq_div_iff (hp i).ne']; linarith
+  obtain ⟨c₁, hc₁⟩ := hnull_of_ker p₁ hp1_props.2.1 hu1
+  obtain ⟨c₂, hc₂⟩ := hnull_of_ker p₂ hp2_props.2.1 hu2
   have hc1_zero : c₁ = 0 := by
     by_contra hc1_ne
     -- For every `i`, `c₁ * π i / p₁ i = c₂ * π i / p₂ i`, so `p₂ i = (c₂ / c₁) * p₁ i`!
@@ -534,6 +617,66 @@ theorem thm_inverse_gamma_identifiability
     have h2' : m₂ = u₂ * k₂ := (div_mul_cancel₀ m₂ hk₂.ne').symm
     rw [h1', h2', hu_eq, hk_eq]
   exact ⟨hm_eq, hk_eq⟩
+
+lemma gammaLaplace_pos_lt_one {s m k : ℝ} (hs : 0 < s) (hm : 0 < m) (hk : 0 < k) :
+    0 < gammaLaplace s m k ∧ gammaLaplace s m k < 1 := by
+  have hbase : 1 < 1 + s * (m / k) := by nlinarith [mul_pos hs (div_pos hm hk)]
+  refine ⟨Real.rpow_pos_of_pos (by linarith) (-k), ?_⟩
+  dsimp only [gammaLaplace]
+  rw [Real.rpow_neg (by linarith), inv_lt_one_iff₀]
+  exact Or.inr (Real.one_lt_rpow hbase hk)
+
+/-- **Theorem 7, End-to-End Network Gamma Identifiability (`thm_inverse_network_gamma_identifiability`)**:
+composing `thm_inverse_two_preparations` with `thm_inverse_gamma_identifiability`: under known
+irreducible column-stochastic routing `R`, observing the exponential-time occupations `p_{b_ℓ}(s_r)`
+from TWO distinct fresh preparations `b₁ ≠ b₂ ∈ Δ^{V-1}` at TWO distinct positive Laplace rates
+`0 < s₁ < s₂` globally and uniquely identifies BOTH the mean `m_i > 0` and shape `k_i > 0` of
+every node's Gamma waiting-time clock! -/
+theorem thm_inverse_network_gamma_identifiability
+    {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+    {R : Matrix V V ℝ} (hR : IsColStochastic R) (hirr : IsIrreducibleRouting R)
+    {b₁ b₂ : V → ℝ} (hb₁ : InSimplex b₁) (hb₂ : InSimplex b₂) (hb_ne : b₁ ≠ b₂)
+    {s₁ s₂ : ℝ} (hs₁ : 0 < s₁) (hs12 : s₁ < s₂)
+    {m₁ k₁ m₂ k₂ : V → ℝ}
+    (hm₁ : ∀ i, 0 < m₁ i) (hk₁ : ∀ i, 0 < k₁ i)
+    (hm₂ : ∀ i, 0 < m₂ i) (hk₂ : ∀ i, 0 < k₂ i)
+    (hobs : ∀ (s : ℝ), s = s₁ ∨ s = s₂ → ∀ (b : V → ℝ), b = b₁ ∨ b = b₂ →
+      (fun i => (1 - gammaLaplace s (m₁ i) (k₁ i)) *
+          ((1 - R * Matrix.diagonal (fun j => gammaLaplace s (m₁ j) (k₁ j)))⁻¹.mulVec b i)) =
+      (fun i => (1 - gammaLaplace s (m₂ i) (k₂ i)) *
+          ((1 - R * Matrix.diagonal (fun j => gammaLaplace s (m₂ j) (k₂ j)))⁻¹.mulVec b i))) :
+    m₁ = m₂ ∧ k₁ = k₂ := by
+  have hs₂ : 0 < s₂ := lt_trans hs₁ hs12
+  have hφ_eq : ∀ (s : ℝ), 0 < s → (s = s₁ ∨ s = s₂) →
+      (fun i => gammaLaplace s (m₁ i) (k₁ i)) = (fun i => gammaLaplace s (m₂ i) (k₂ i)) := by
+    intro s hs hs_mem
+    let φ₁ : V → ℝ := fun i => gammaLaplace s (m₁ i) (k₁ i)
+    let φ₂ : V → ℝ := fun i => gammaLaplace s (m₂ i) (k₂ i)
+    have hφ1_p : ∀ i, 0 < φ₁ i := fun i => (gammaLaplace_pos_lt_one hs (hm₁ i) (hk₁ i)).1
+    have hφ1_l : ∀ i, φ₁ i < 1 := fun i => (gammaLaplace_pos_lt_one hs (hm₁ i) (hk₁ i)).2
+    have hφ2_p : ∀ i, 0 < φ₂ i := fun i => (gammaLaplace_pos_lt_one hs (hm₂ i) (hk₂ i)).1
+    have hφ2_l : ∀ i, φ₂ i < 1 := fun i => (gammaLaplace_pos_lt_one hs (hm₂ i) (hk₂ i)).2
+    let w₂ : V → ℝ := fun i => φ₂ i / (1 - φ₂ i)
+    have hsys1 : ((1 : Matrix V V ℝ) - R).mulVec
+        ((Matrix.diagonal (fun i => (1 - φ₁ i) * ((1 - R * Matrix.diagonal φ₁)⁻¹.mulVec b₁ i))).mulVec w₂) =
+        b₁ - (fun i => (1 - φ₁ i) * ((1 - R * Matrix.diagonal φ₁)⁻¹.mulVec b₁ i)) := by
+      rw [hobs s hs_mem b₁ (Or.inl rfl)]
+      exact (single_prep_linear_system hR hφ2_p hφ2_l b₁).1
+    have hsys2 : ((1 : Matrix V V ℝ) - R).mulVec
+        ((Matrix.diagonal (fun i => (1 - φ₁ i) * ((1 - R * Matrix.diagonal φ₁)⁻¹.mulVec b₂ i))).mulVec w₂) =
+        b₂ - (fun i => (1 - φ₁ i) * ((1 - R * Matrix.diagonal φ₁)⁻¹.mulVec b₂ i)) := by
+      rw [hobs s hs_mem b₂ (Or.inr rfl)]
+      exact (single_prep_linear_system hR hφ2_p hφ2_l b₂).1
+    have huniq := thm_inverse_two_preparations hR hirr hφ1_p hφ1_l hb₁ hb₂ hb_ne w₂ hsys1 hsys2
+    ext i
+    have h2 := (single_prep_linear_system hR hφ2_p hφ2_l b₁).2 i
+    exact (huniq.2 i).symm.trans h2
+  have h1 := hφ_eq s₁ hs₁ (Or.inl rfl)
+  have h2 := hφ_eq s₂ hs₂ (Or.inr rfl)
+  have hpair : ∀ i : V, m₁ i = m₂ i ∧ k₁ i = k₂ i := fun i =>
+    thm_inverse_gamma_identifiability hs₁ hs12 (hm₁ i) (hk₁ i) (hm₂ i) (hk₂ i)
+      (congrFun h1 i) (congrFun h2 i)
+  exact ⟨funext fun i => (hpair i).1, funext fun i => (hpair i).2⟩
 
 end GammaIdentifiability
 

@@ -1,6 +1,8 @@
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Normed.Algebra.MatrixExponential
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Data.Complex.Basic
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic
@@ -14,10 +16,13 @@ Reusable Mathlib-style foundations for differentiable renewal clocks:
 * `DRN.erlangDensity`, `DRN.mixedErlangTail`, `DRN.mixedErlangSurvival`,
   `DRN.mixedErlangDensity`: exact time-domain densities and survivals.
 * `DRN.hasDerivAt_mixedErlangSurvival`: exact identity `d/dt S(t) = -f(t)`.
-* `DRN.mixedErlang_moments`: exact stage-count moment & concentration identities
+* `DRN.mixedErlang_moments`, `DRN.mixedErlang_integral_moments`, and
+  `DRN.mixedErlang_cvSq_ge_inv_cap`: exact stage-count moment & concentration identities
   `m = E[S] / Λ`, `Var(τ) = (E[S] + Var(S)) / Λ²`, `m² / Var(τ) = E[S]² / (E[S] + Var(S))`,
-  and the Cauchy–Schwarz mixed-Erlang shape cap `Var(τ) / m² ≥ 1 / K`.
-* `DRN.mixedErlangLaplace_norm_lt_one`: for `Re(s) > 0`, `‖φ(s)‖ < 1`.
+  verified against the actual improper integrals of `mixedErlangDensity`, together with
+  the unconditional mixed-Erlang shape cap `Var(τ) / m² ≥ 1 / K`.
+* `DRN.mixedErlangLaplace_norm_lt_one` and `DRN.mixedErlang_laplace_eq_one_sub_mul_survival`:
+  for `Re(s) > 0`, `‖φ(s)‖ < 1` and `φ(s) = 1 - s * S(s)`.
 * `DRN.shiftMatrix` and `DRN.sequentialCoxianMatrix`: exact nilpotent-shift diagonal
   similarity `D⁻¹ T_Cox D = -Λ I + Λ N`, yielding the closed-form matrix exponential
   `DRN.sequentialCoxian_exp_e0` and exact exit sub-density identity
@@ -284,8 +289,9 @@ theorem mixedErlang_moments {Λ : ℝ} (hΛ : Λ ≠ 0) {w : Fin K → ℝ} (hw 
   rw [div_pow]
   field_simp [hΛ2]
 
-/-- Direct Aldous–Shepp / Cauchy–Schwarz shape floor for any `K`-stage mixed-Erlang clock:
-`Var(τ) / m² ≥ 1 / K` (equivalently `m² / Var(τ) ≤ K`). -/
+/-- Unconditional mixed-Erlang shape floor for any `K`-stage mixed-Erlang clock
+(from `0 ≤ stageVar w` and `stageMean w ≤ K`): `Var(τ) / m² ≥ 1 / K` (equivalently
+`m² / Var(τ) ≤ K`). -/
 theorem mixedErlang_cvSq_ge_inv_cap [NeZero K] {Λ : ℝ} (hΛ : 0 < Λ) {w : Fin K → ℝ}
     (hw : InSimplex w) :
     (1 : ℝ) / (K : ℝ) ≤ mixedErlangVar Λ w / (mixedErlangMean Λ w) ^ 2 := by
@@ -314,6 +320,196 @@ theorem mixedErlang_cvSq_ge_inv_cap [NeZero K] {Λ : ℝ} (hΛ : 0 < Λ) {w : Fi
   rw [div_le_div_iff₀ hK_pos (sq_pos_of_pos hS_pos)]
   nlinarith
 
+/-- Gamma-integral improper limit `∫₀^T t^m e^{-Λ t} dt → m! / Λ^{m+1}` as `T → ∞` for `Λ > 0`. -/
+lemma tendsto_integral_pow_mul_exp_neg (m : ℕ) {Λ : ℝ} (hΛ : 0 < Λ) :
+    Filter.Tendsto (fun T : ℝ => ∫ t in (0 : ℝ)..T, t ^ m * Real.exp (-Λ * t))
+      Filter.atTop (nhds ((m.factorial : ℝ) / Λ ^ (m + 1))) := by
+  induction m with
+  | zero =>
+    have hF : ∀ T : ℝ, ∫ t in (0 : ℝ)..T, t ^ 0 * Real.exp (-Λ * t) =
+        (1 - Real.exp (-Λ * T)) / Λ := by
+      intro T
+      have hderiv : ∀ t ∈ Set.uIcc (0 : ℝ) T,
+          HasDerivAt (fun x => -Real.exp (-Λ * x) / Λ) (t ^ 0 * Real.exp (-Λ * t)) t := by
+        intro t _
+        have h1 : HasDerivAt (fun x => -Λ * x) (-Λ) t := by
+          simpa using (hasDerivAt_id t).const_mul (-Λ)
+        have h2 := (Real.hasDerivAt_exp (-Λ * t)).comp t h1
+        have h3 := (h2.neg).div_const Λ
+        convert h3 using 1
+        field_simp [hΛ.ne']
+      have hcont : Continuous (fun t : ℝ => t ^ 0 * Real.exp (-Λ * t)) :=
+        continuous_const.mul (Real.continuous_exp.comp (continuous_const.mul continuous_id))
+      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv (hcont.intervalIntegrable 0 T)]
+      simp; ring
+    simp_rw [hF]
+    have hexp0 : Filter.Tendsto (fun T : ℝ => Real.exp (-Λ * T)) Filter.atTop (nhds 0) := by
+      have h1 : Filter.Tendsto (fun T : ℝ => Λ * T) Filter.atTop Filter.atTop :=
+        Filter.Tendsto.const_mul_atTop hΛ Filter.tendsto_id
+      have h2 := Real.tendsto_exp_neg_atTop_nhds_zero.comp h1
+      refine h2.congr fun T => ?_
+      simp [neg_mul]
+    have hlim : Filter.Tendsto (fun T : ℝ => (1 - Real.exp (-Λ * T)) / Λ) Filter.atTop
+        (nhds ((1 - 0) / Λ)) := (tendsto_const_nhds.sub hexp0).div_const Λ
+    simpa using hlim
+  | succ m ih =>
+    have hibp : ∀ T : ℝ, ∫ t in (0 : ℝ)..T, t ^ (m + 1) * Real.exp (-Λ * t) =
+        -(T ^ (m + 1) * Real.exp (-Λ * T)) / Λ +
+        ((m + 1 : ℝ) / Λ) * ∫ t in (0 : ℝ)..T, t ^ m * Real.exp (-Λ * t) := by
+      intro T
+      let u : ℝ → ℝ := fun t => t ^ (m + 1)
+      let u' : ℝ → ℝ := fun t => (m + 1 : ℝ) * t ^ m
+      let v : ℝ → ℝ := fun t => -Real.exp (-Λ * t) / Λ
+      let v' : ℝ → ℝ := fun t => Real.exp (-Λ * t)
+      have hu : ∀ t ∈ Set.uIcc (0 : ℝ) T, HasDerivAt u (u' t) t := fun t _ => by
+        simpa [u, u'] using hasDerivAt_pow (m + 1) t
+      have hv : ∀ t ∈ Set.uIcc (0 : ℝ) T, HasDerivAt v (v' t) t := fun t _ => by
+        have h1 : HasDerivAt (fun x => -Λ * x) (-Λ) t := by
+          simpa using (hasDerivAt_id t).const_mul (-Λ)
+        have h2 := ((Real.hasDerivAt_exp (-Λ * t)).comp t h1).neg.div_const Λ
+        have hval : -(Real.exp (-Λ * t) * -Λ) / Λ = v' t := by
+          simp only [v']; field_simp [hΛ.ne']
+        rwa [hval] at h2
+      have hu' : IntervalIntegrable (fun t => u' t * v t) MeasureTheory.volume 0 T := by
+        have hc : Continuous (fun t => u' t * v t) := by unfold u' v; fun_prop
+        exact hc.intervalIntegrable 0 T
+      have hv' : IntervalIntegrable (fun t => u t * v' t) MeasureTheory.volume 0 T := by
+        have hc : Continuous (fun t => u t * v' t) := by unfold u v'; fun_prop
+        exact hc.intervalIntegrable 0 T
+      have huv : ∀ t ∈ Set.uIcc (0 : ℝ) T, HasDerivAt (fun x => u x * v x) (u' t * v t + u t * v' t) t :=
+        fun t ht => (hu t ht).mul (hv t ht)
+      have hpart := intervalIntegral.integral_eq_sub_of_hasDerivAt huv (hu'.add hv')
+      rw [intervalIntegral.integral_add hu' hv'] at hpart
+      have hsimp : ∫ t in (0 : ℝ)..T, u' t * v t =
+          -((m + 1 : ℝ) / Λ) * ∫ t in (0 : ℝ)..T, t ^ m * Real.exp (-Λ * t) := by
+        have hfun : (fun t : ℝ => u' t * v t) =
+            fun t => -((m + 1 : ℝ) / Λ) * (t ^ m * Real.exp (-Λ * t)) := by
+          ext t; simp only [u', v]; ring
+        rw [hfun, intervalIntegral.integral_const_mul]
+      rw [hsimp] at hpart
+      simp only [u, v, v', zero_pow (Nat.succ_ne_zero m), zero_mul, sub_zero] at hpart
+      linarith [show T ^ (m + 1) * (-Real.exp (-Λ * T) / Λ) = -(T ^ (m + 1) * Real.exp (-Λ * T)) / Λ by ring]
+    simp_rw [hibp]
+    have hbdry : Filter.Tendsto (fun T : ℝ => -(T ^ (m + 1) * Real.exp (-Λ * T)) / Λ)
+        Filter.atTop (nhds 0) := by
+      have h1 : Filter.Tendsto (fun T : ℝ => Λ * T) Filter.atTop Filter.atTop :=
+        Filter.Tendsto.const_mul_atTop hΛ Filter.tendsto_id
+      have h2 := (Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero (m + 1)).comp h1
+      have h3 : Filter.Tendsto (fun T : ℝ => -(1 / Λ ^ (m + 2)) * ((Λ * T) ^ (m + 1) * Real.exp (-(Λ * T))))
+          Filter.atTop (nhds (-(1 / Λ ^ (m + 2)) * 0)) := h2.const_mul _
+      rw [mul_zero] at h3
+      refine h3.congr fun T => ?_
+      rw [mul_pow, neg_mul]
+      have hΛp : Λ ^ (m + 1) ≠ 0 := pow_ne_zero (m + 1) hΛ.ne'
+      have hΛp2 : Λ ^ (m + 2) = Λ ^ (m + 1) * Λ := by rw [pow_succ]
+      rw [hΛp2]
+      field_simp [hΛ.ne', hΛp]
+    have hterm := ih.const_mul ((m + 1 : ℝ) / Λ)
+    have hcomb := hbdry.add hterm
+    rw [zero_add] at hcomb
+    have hval : ((m + 1 : ℝ) / Λ) * ((m.factorial : ℝ) / Λ ^ (m + 1)) =
+        (((m + 1).factorial : ℝ) / Λ ^ (m + 2)) := by
+      rw [Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one, pow_succ]
+      ring
+    rwa [hval] at hcomb
+
+/-- Exact improper integrals of `erlangDensity Λ n`: total mass `1`, first moment `(n+1)/Λ`,
+and second moment `(n+1)(n+2)/Λ²`. -/
+theorem erlangDensity_integral_moments {Λ : ℝ} (hΛ : 0 < Λ) (n : ℕ) :
+    Filter.Tendsto (fun T : ℝ => ∫ t in (0 : ℝ)..T, erlangDensity Λ n t)
+      Filter.atTop (nhds 1) ∧
+    Filter.Tendsto (fun T : ℝ => ∫ t in (0 : ℝ)..T, t * erlangDensity Λ n t)
+      Filter.atTop (nhds (((n + 1 : ℕ) : ℝ) / Λ)) ∧
+    Filter.Tendsto (fun T : ℝ => ∫ t in (0 : ℝ)..T, t ^ 2 * erlangDensity Λ n t)
+      Filter.atTop (nhds (((n + 1 : ℕ) : ℝ) * ((n + 2 : ℕ) : ℝ) / Λ ^ 2)) := by
+  have hfac_ne : (n.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
+  have hΛn_ne : Λ ^ (n + 1) ≠ 0 := pow_ne_zero (n + 1) hΛ.ne'
+  refine ⟨?_, ?_, ?_⟩
+  · have h0 := (tendsto_integral_pow_mul_exp_neg n hΛ).const_mul (Λ ^ (n + 1) / (n.factorial : ℝ))
+    have hval : Λ ^ (n + 1) / (n.factorial : ℝ) * ((n.factorial : ℝ) / Λ ^ (n + 1)) = 1 := by
+      field_simp [hfac_ne, hΛn_ne]
+    rw [hval] at h0
+    refine h0.congr fun T => ?_
+    rw [← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_congr fun t _ => ?_
+    simp only [erlangDensity, neg_mul]; ring
+  · have h1 := (tendsto_integral_pow_mul_exp_neg (n + 1) hΛ).const_mul (Λ ^ (n + 1) / (n.factorial : ℝ))
+    have hval : Λ ^ (n + 1) / (n.factorial : ℝ) * (((n + 1).factorial : ℝ) / Λ ^ (n + 2)) =
+        ((n + 1 : ℕ) : ℝ) / Λ := by
+      rw [Nat.factorial_succ, Nat.cast_mul, show Λ ^ (n + 2) = Λ ^ (n + 1) * Λ by ring]
+      field_simp [hfac_ne, hΛn_ne, hΛ.ne']
+    rw [hval] at h1
+    refine h1.congr fun T => ?_
+    rw [← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_congr fun t _ => ?_
+    simp only [erlangDensity, pow_succ, neg_mul]; ring
+  · have h2 := (tendsto_integral_pow_mul_exp_neg (n + 2) hΛ).const_mul (Λ ^ (n + 1) / (n.factorial : ℝ))
+    have hval : Λ ^ (n + 1) / (n.factorial : ℝ) * (((n + 2).factorial : ℝ) / Λ ^ (n + 3)) =
+        ((n + 1 : ℕ) : ℝ) * ((n + 2 : ℕ) : ℝ) / Λ ^ 2 := by
+      rw [Nat.factorial_succ, Nat.factorial_succ, Nat.cast_mul, Nat.cast_mul,
+        show Λ ^ (n + 3) = Λ ^ (n + 1) * Λ ^ 2 by ring]
+      field_simp [hfac_ne, hΛn_ne, hΛ.ne']
+    rw [hval] at h2
+    refine h2.congr fun T => ?_
+    rw [← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_congr fun t _ => ?_
+    simp only [erlangDensity, pow_succ, neg_mul]; ring
+
+/-- Verification that the algebraic definitions `mixedErlangMean Λ w` and
+`mixedErlangSecondMoment Λ w` agree with the actual improper integrals
+`∫₀^∞ t f(t) dt` and `∫₀^∞ t² f(t) dt` of `mixedErlangDensity Λ w`, and that `∫₀^∞ f(t) dt = 1`. -/
+theorem mixedErlang_integral_moments {Λ : ℝ} (hΛ : 0 < Λ) {w : Fin K → ℝ} (hw : InSimplex w) :
+    Filter.Tendsto (fun T : ℝ => ∫ t in (0 : ℝ)..T, mixedErlangDensity Λ w t)
+      Filter.atTop (nhds 1) ∧
+    Filter.Tendsto (fun T : ℝ => ∫ t in (0 : ℝ)..T, t * mixedErlangDensity Λ w t)
+      Filter.atTop (nhds (mixedErlangMean Λ w)) ∧
+    Filter.Tendsto (fun T : ℝ => ∫ t in (0 : ℝ)..T, t ^ 2 * mixedErlangDensity Λ w t)
+      Filter.atTop (nhds (mixedErlangSecondMoment Λ w)) := by
+  have hcont_e : ∀ n : ℕ, Continuous (erlangDensity Λ n) := fun n => by
+    unfold erlangDensity; fun_prop
+  have hmix_eq : ∀ t : ℝ, mixedErlangDensity Λ w t = ∑ n : Fin K, w n * erlangDensity Λ n.val t := by
+    intro t
+    simp only [mixedErlangDensity, erlangDensity, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun n _ => ?_
+    rw [mul_pow, pow_succ]; ring
+  refine ⟨?_, ?_, ?_⟩
+  · have hlim : Filter.Tendsto
+        (fun T : ℝ => ∑ n : Fin K, w n * ∫ t in (0 : ℝ)..T, erlangDensity Λ n.val t)
+        Filter.atTop (nhds (∑ n : Fin K, w n * 1)) :=
+      tendsto_finsetSum _ fun n _ => (erlangDensity_integral_moments hΛ n.val).1.const_mul (w n)
+    simp only [mul_one, hw.2] at hlim
+    refine hlim.congr fun T => ?_
+    simp_rw [hmix_eq]
+    rw [intervalIntegral.integral_finsetSum fun n _ =>
+      (continuous_const.mul (hcont_e n.val)).intervalIntegrable 0 T]
+    refine Finset.sum_congr rfl fun n _ => (intervalIntegral.integral_const_mul _ _).symm
+  · have hlim : Filter.Tendsto
+        (fun T : ℝ => ∑ n : Fin K, w n * ∫ t in (0 : ℝ)..T, t * erlangDensity Λ n.val t)
+        Filter.atTop (nhds (mixedErlangMean Λ w)) :=
+      tendsto_finsetSum _ fun n _ => (erlangDensity_integral_moments hΛ n.val).2.1.const_mul (w n)
+    refine hlim.congr fun T => ?_
+    have hfun : ∀ t : ℝ, t * mixedErlangDensity Λ w t =
+        ∑ n : Fin K, w n * (t * erlangDensity Λ n.val t) := fun t => by
+      rw [hmix_eq t, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun n _ => by ring
+    simp_rw [hfun]
+    rw [intervalIntegral.integral_finsetSum fun n _ =>
+      (continuous_const.mul (continuous_id.mul (hcont_e n.val))).intervalIntegrable 0 T]
+    refine Finset.sum_congr rfl fun n _ => (intervalIntegral.integral_const_mul _ _).symm
+  · have hlim : Filter.Tendsto
+        (fun T : ℝ => ∑ n : Fin K, w n * ∫ t in (0 : ℝ)..T, t ^ 2 * erlangDensity Λ n.val t)
+        Filter.atTop (nhds (mixedErlangSecondMoment Λ w)) :=
+      tendsto_finsetSum _ fun n _ => (erlangDensity_integral_moments hΛ n.val).2.2.const_mul (w n)
+    refine hlim.congr fun T => ?_
+    have hfun : ∀ t : ℝ, t ^ 2 * mixedErlangDensity Λ w t =
+        ∑ n : Fin K, w n * (t ^ 2 * erlangDensity Λ n.val t) := fun t => by
+      rw [hmix_eq t, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun n _ => by ring
+    simp_rw [hfun]
+    rw [intervalIntegral.integral_finsetSum fun n _ =>
+      (continuous_const.mul ((continuous_pow 2).mul (hcont_e n.val))).intervalIntegrable 0 T]
+    refine Finset.sum_congr rfl fun n _ => (intervalIntegral.integral_const_mul _ _).symm
+
 end MixedErlangMoments
 
 section LaplaceTransform
@@ -321,6 +517,66 @@ section LaplaceTransform
 /-- Laplace–Stieltjes transform `φ(s) = ∑ w_j (Λ / (s + Λ))^{j+1}` of a mixed-Erlang clock. -/
 noncomputable def mixedErlangLaplace {K : ℕ} (Λ : ℝ) (w : Fin K → ℝ) (s : ℂ) : ℂ :=
   ∑ j : Fin K, (w j : ℂ) * ((Λ : ℂ) / (s + (Λ : ℂ))) ^ (j.val + 1)
+
+/-- Laplace transform of the mixed-Erlang survival function
+`S(s) = ∑_{k=0}^{K-1} R_k Λ^k / (s + Λ)^{k+1}` where `R_k = ∑_{j ≥ k} w_j`. -/
+noncomputable def mixedErlangSurvivalLaplace {K : ℕ} (Λ : ℝ) (w : Fin K → ℝ) (s : ℂ) : ℂ :=
+  ∑ k : Fin K, (mixedErlangTail w k : ℂ) * ((Λ : ℂ) ^ k.val / (s + (Λ : ℂ)) ^ (k.val + 1))
+
+/-- Exact renewal Laplace identity `φ(s) = 1 - s * S(s)` for any mixed-Erlang clock
+(`Proposition 3`, SI A.3). -/
+theorem mixedErlang_laplace_eq_one_sub_mul_survival {K : ℕ} {Λ : ℝ}
+    {w : Fin K → ℝ} (hw : InSimplex w) {s : ℂ} (hsΛ : s + (Λ : ℂ) ≠ 0) :
+    mixedErlangLaplace Λ w s = 1 - s * mixedErlangSurvivalLaplace Λ w s := by
+  have hgeom : ∀ j : Fin K,
+      s * (∑ k : Fin K, if k.val ≤ j.val then (Λ : ℂ) ^ k.val / (s + (Λ : ℂ)) ^ (k.val + 1) else 0) =
+        1 - ((Λ : ℂ) / (s + (Λ : ℂ))) ^ (j.val + 1) := by
+    intro j
+    have hind : ∀ n : ℕ,
+        s * (∑ m ∈ Finset.range (n + 1), (Λ : ℂ) ^ m / (s + (Λ : ℂ)) ^ (m + 1)) =
+          1 - ((Λ : ℂ) / (s + (Λ : ℂ))) ^ (n + 1) := by
+      intro n
+      induction n with
+      | zero =>
+        simp only [zero_add, Finset.sum_range_one, pow_zero, pow_one]
+        field_simp [hsΛ]
+        ring
+      | succ n ih =>
+        rw [Finset.sum_range_succ, mul_add, ih]
+        have hp : (s + (Λ : ℂ)) ^ (n + 2) ≠ 0 := pow_ne_zero (n + 2) hsΛ
+        rw [div_pow, div_pow]
+        field_simp [hsΛ, hp]
+        ring
+    have hsum_eq : (∑ k : Fin K, if k.val ≤ j.val then (Λ : ℂ) ^ k.val / (s + (Λ : ℂ)) ^ (k.val + 1) else 0) =
+        ∑ m ∈ Finset.range (j.val + 1), (Λ : ℂ) ^ m / (s + (Λ : ℂ)) ^ (m + 1) := by
+      rw [← Finset.sum_filter]
+      refine Finset.sum_nbij (fun k => k.val) ?_ ?_ ?_ ?_
+      · intro k hk
+        exact Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.mem_filter.mp hk).2)
+      · intro a _ b _ h; exact Fin.ext h
+      · intro m hm
+        have hmj : m ≤ j.val := Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)
+        exact ⟨⟨m, lt_of_le_of_lt hmj j.isLt⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hmj⟩, rfl⟩
+      · intro k _; rfl
+    rw [hsum_eq, hind j.val]
+  have hS_swap : s * mixedErlangSurvivalLaplace Λ w s =
+      ∑ j : Fin K, (w j : ℂ) * (1 - ((Λ : ℂ) / (s + (Λ : ℂ))) ^ (j.val + 1)) := by
+    simp only [mixedErlangSurvivalLaplace, mixedErlangTail]
+    have hcast : ∀ k : Fin K,
+        ((∑ j : Fin K, if k.val ≤ j.val then w j else 0 : ℝ) : ℂ) =
+          ∑ j : Fin K, if k.val ≤ j.val then (w j : ℂ) else 0 := fun k => by
+      rw [Complex.ofReal_sum]
+      refine Finset.sum_congr rfl fun j _ => by split_ifs <;> simp
+    simp_rw [hcast, Finset.sum_mul, Finset.mul_sum]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [← hgeom j, Finset.mul_sum, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k _ => by split_ifs <;> ring
+  rw [hS_swap]
+  have hsumw : ∑ j : Fin K, (w j : ℂ) = 1 := by
+    rw [← Complex.ofReal_sum, hw.2, Complex.ofReal_one]
+  simp only [mixedErlangLaplace, mul_sub, mul_one, Finset.sum_sub_distrib, hsumw]
+  ring
 
 /-- For `Λ > 0` and `Re(s) > 0`, `‖Λ / (s + Λ)‖ < 1`. -/
 lemma erlang_stage_laplace_norm_lt_one {Λ : ℝ} (hΛ : 0 < Λ) {s : ℂ} (hs : 0 < s.re) :

@@ -2,8 +2,10 @@ import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.L2Space
@@ -15,37 +17,52 @@ import DRN.MathlibExt.ErlangPhaseType
 /-!
 # Sensitivity-Aware Positive Reduction and Aldous–Shepp Converse (Theorems 5 & 6)
 
-Complete Lean 4 formalization of Supplementary Section B.4 (`thm:pos_sens` and `thm:converse`) of
+Complete Lean 4 formalization of Supplementary Section B.4 (`thm:pos_sens` and `thm:converse`)
+and Section B.5 (asymptotic block risk under trajectory-exact closure) of
 *Differentiable renewal networks for learning interpretable non-Markovian dynamics*:
 
 * **Theorem 5 (`thm:pos_sens`)** — Global simplex invariance and Fisher bias upper bound:
   * `DRN.thm_pos_sens_global_simplex_invariance`: every reduced sequential Coxian block DRN
     under column-stochastic routing `R` yields a column-stochastic occupation matrix
     `P_r(t; θ, ψ)` (every column in `Δ^{V-1}`) for all `t ≥ 0`.
-  * `DRN.universal_clock_time_rescaling` & `DRN.universal_clock_exact_mean_matching`: universal
-    1D rate scaling `r(m, k) = r(1, k) / m` satisfies `S̃(t; m, k) = S̃(t / m; 1, k)` uniformly
-    across all `m > 0`, and preliminary-rate normalization `r_j = M₀ r⁰_j / m` enforces exact
-    mean `m`.
-  * `DRN.thm_pos_sens_score_jacobian`: exact score derivative at `(θ₀, p_r(θ₀))` equals the
-    Fisher information matrix `I_r(θ₀) = J_r(θ₀)ᵀ D_p J_r(θ₀)`.
+  * `DRN.hetCoxian_neg_inv_eq`, `DRN.universal_clock_time_rescaling`, and
+    `DRN.universal_clock_exact_mean_matching`: explicit closed-form inverse
+    `(-T_r)⁻¹ i j = (if j ≤ i then (r i)⁻¹ else 0)`, exact mean identity
+    `𝟏ᵀ (-T_r)⁻¹ b = ∑_j b_j ∑_{l ≥ j} r_l⁻¹`, universal 1D rate scaling `r(m) = r₁ / m` giving
+    `S̃(t; m) = S̃(t / m; 1)`, and exact mean matching `𝟏ᵀ (-T_r)⁻¹ b = m`.
+  * `DRN.multinomial_nll_score_eq` & `DRN.thm_pos_sens_score_jacobian`: proves that the
+    population score `G(θ, q) = J_r(θ)ᵀ diag(n_a / p_r(θ)) (p_r(θ) - q)` is the exact gradient of
+    the multinomial negative log-likelihood `-∑_a n_a q_a log(p_{r,a}(θ))` whenever
+    `∑_a n_a p_{r,a}'(θ) = 0`, and its derivative at `(θ₀, p_r(θ₀))` equals the Fisher
+    information matrix `I_r(θ₀) = J_r(θ₀)ᵀ D_p J_r(θ₀)`.
   * `DRN.thm_pos_sens_fisher_bias_bound`: via Fisher whitening `U = D_p^{1/2} J_r I_r^{-1/2}`
     (`Uᵀ U = I`, hence `‖Uᵀ v‖₂ ≤ ‖v‖₂`), establishes the exact Theorem 5 bias bound
     `‖I_r^{1/2}(θ_r*(ε) - θ_ε)‖₂ ≤ ‖D_p^{1/2} δp‖₂ + |ε| ‖D_p^{1/2} δJ h‖₂ + ‖I_r^{-1/2} rem‖₂`.
-  * `DRN.trajectory_exact_closure_bias_slope` (SI B.5): exact first-order displacement
-    `(I_r⁻¹ J_rᵀ D_p J_f - I) (ε h)` when `δp = 0, J_r ≠ J_f`.
+  * `DRN.trajectory_exact_closure_bias_slope` & `DRN.trajectory_exact_closure_block_risk` (SI B.5):
+    exact first-order displacement `(I_r⁻¹ J_rᵀ D_p J_f - I)(ε h)` and asymptotic `q`-parameter
+    block risk `R_B(ε) = q⁻¹ tr((I_r⁻¹)_{BB}) + (ε² / q) ‖[(I_r⁻¹ J_rᵀ D_p J_f - I) h]_B‖₂²`
+    with exact variance–bias crossover `ε*`.
 
 * **Theorem 6 (`thm:converse`)** — Aldous–Shepp Markov-positivity impossibility lower bound:
   * `DRN.centered_L2_coupling_lower_bound`: for any coupling `(T̃, T)` on a probability space,
     `E[(T̃ - T)²] ≥ (m̃ - m)² + (σ̃ - σ)²` (proved unconditionally via Cauchy–Schwarz).
-  * `DRN.thm_converse_unconstrained_W2_bound`: exact half-cone projection lower bound
-    `W₂(T̃, T) / m ≥ (1 - √(K_r / k)) / √(K_r + 1) > 0` whenever `k > K_r` and `σ̃ / m̃ ≥ K_r^{-1/2}`
-    (and unconditionally for all mixed-Erlang clocks of cap `K_r` via `mixedErlang_cvSq_ge_inv_cap`).
-  * `DRN.thm_converse_mean_matched_bounds` & `DRN.thm_converse_stage_floor`: under mean matching,
-    `W₂(T̃, T) / m ≥ K_r^{-1/2} - k^{-1/2}`, `∫₀^∞ t |S̃(t) - S(t)| dt ≥ (m² / 2)(K_r⁻¹ - k⁻¹)`,
-    and exact two-moment matching within `PH_+(K_r)` requires `K_r ≥ ⌈k⌉`.
-  * `DRN.non_metzler_order3_counterexample`: complete calculus verification of the order-3
-    non-Metzler density `f(t) = 2(1 - cos t) e^{-t} ≥ 0` (`∫₀^∞ f = 1`, `m = 2`, `E[T²] = 5`,
-    `Var = 1`, `k = 4 > 3`), proving that surpassing `K_r ≥ ⌈k⌉` requires leaving `PH_+(K_r)`.
+  * `DRN.thm_converse_unconstrained_W2_bound` & `DRN.thm_converse_mixed_erlang_unconditional`:
+    quantifying directly over EVERY `L²` probability coupling `(Ω, μ, T̃, T)` (wiring
+    `centered_L2_coupling_lower_bound` directly with zero assumed scalar `W₂` lower bound!),
+    proves `√(E[(T̃ - T)²]) / m ≥ (1 - √(K_r / k)) / √(K_r + 1) > 0` whenever `k > K_r` and
+    `σ̃ / m̃ ≥ K_r^{-1/2}` (unconditionally for all mixed-Erlang clocks of cap `K_r` via
+    `mixedErlang_cvSq_ge_inv_cap`).
+  * `DRN.thm_converse_mean_matched_bounds` & `DRN.thm_converse_stage_floor`: under mean matching
+    over actual `L²` couplings and survival integrals `∫₀^∞ t (S̃(t) - S(t)) dt` (proving the
+    `L¹` tail inequality directly via `integral_mono` + `le_abs_self`), establishes
+    `√(E[(T̃ - T)²]) / m ≥ K_r^{-1/2} - k^{-1/2}`,
+    `∫₀^∞ t |S̃(t) - S(t)| dt ≥ (m² / 2)(K_r⁻¹ - k⁻¹)`, and exact two-moment matching within
+    `PH_+(K_r)` requires `K_r ≥ ⌈k⌉`.
+  * `DRN.non_metzler_order3_counterexample`: explicitly constructs the non-Metzler `3 × 3`
+    matrix-exponential realization `(T, α, c, d)` (`T 2 1 = -1 < 0`), computes `exp(t • T)` in
+    closed form via ODE uniqueness, proves `dᵀ exp(t T) α = 2(1 - cos t) e^{-t} ≥ 0`, verifies
+    exact moments (`∫₀^∞ f = 1`, `m = 2`, `E[T²] = 5`, `Var = 1`, `k = 4 > 3`), and links
+    `¬ (Nat.ceil 4 ≤ 3)` via `thm_converse_stage_floor`.
 -/
 
 namespace DRN
@@ -147,18 +164,101 @@ theorem universal_clock_time_rescaling {K_r : ℕ}
     split_ifs <;> ring
   rw [hTm]
 
+/-- **Exact matrix inverse of a positive sequential Coxian generator `-hetCoxianMatrix r`**:
+`(-T_r)⁻¹ i j = if j ≤ i then (r i)⁻¹ else 0`, so the phase-type mean `𝟏ᵀ (-T_r)⁻¹ b` equals
+`∑_j b_j ∑_{l ≥ j} (r l)⁻¹` identically! -/
+theorem hetCoxian_neg_inv_eq {K_r : ℕ} (r : Fin K_r → ℝ) (hr : ∀ j, 0 < r j)
+    (b : Fin K_r → ℝ) :
+    let L : Matrix (Fin K_r) (Fin K_r) ℝ := Matrix.of fun i j => if j ≤ i then (r i)⁻¹ else 0
+    (-hetCoxianMatrix r) * L = 1 ∧
+    (-hetCoxianMatrix r)⁻¹ = L ∧
+    ∑ i : Fin K_r, ((-hetCoxianMatrix r)⁻¹.mulVec b) i =
+      ∑ j : Fin K_r, b j * ∑ l ∈ Finset.univ.filter (fun l : Fin K_r => j ≤ l), (r l)⁻¹ := by
+  intro L
+  have hmul : (-hetCoxianMatrix r) * L = 1 := by
+    ext a j
+    simp only [Matrix.mul_apply, Matrix.neg_apply, hetCoxianMatrix, L, Matrix.of_apply,
+      Matrix.one_apply]
+    by_cases ha0 : a.val = 0
+    · rw [Finset.sum_eq_single a]
+      · simp only [↓reduceIte, neg_neg]
+        by_cases hja : j = a
+        · subst hja; simp [mul_inv_cancel₀ (hr j).ne']
+        · have hnotle : ¬ j ≤ a := by
+            intro hle; apply hja; ext; have hval : j.val ≤ a.val := hle; omega
+          simp [Ne.symm hja, hnotle]
+      · intro b _ hba
+        have hnot : a.val ≠ b.val + 1 := by omega
+        simp [hba.symm, hnot]
+      · intro h; exact absurd (Finset.mem_univ a) h
+    · let prev : Fin K_r := ⟨a.val - 1, by omega⟩
+      have hprev_ne : prev ≠ a := by intro h; have := congrArg Fin.val h; dsimp [prev] at this; omega
+      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ a)]
+      have hmem_prev : prev ∈ Finset.univ.erase a := Finset.mem_erase.mpr ⟨hprev_ne, Finset.mem_univ _⟩
+      rw [← Finset.add_sum_erase _ _ hmem_prev]
+      have hrest : ∑ x ∈ (Finset.univ.erase a).erase prev,
+          (-(if a = x then -r x else if a.val = x.val + 1 then r x else 0)) *
+            (if j ≤ x then (r x)⁻¹ else 0) = 0 := by
+        refine Finset.sum_eq_zero fun x hx => ?_
+        have h1 : x ≠ prev := Finset.ne_of_mem_erase hx
+        have h2 : x ≠ a := Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hx)
+        have hnot : a.val ≠ x.val + 1 := by
+          intro h; apply h1; ext; dsimp [prev]; omega
+        simp [h2.symm, hnot]
+      rw [hrest, add_zero]
+      have hterm1 : (-(if a = a then -r a else if a.val = a.val + 1 then r a else 0)) *
+          (if j ≤ a then (r a)⁻¹ else 0) = if j ≤ a then 1 else 0 := by
+        simp only [↓reduceIte, neg_neg]
+        split_ifs
+        · exact mul_inv_cancel₀ (hr a).ne'
+        · simp
+      have hterm2 : (-(if a = prev then -r prev else if a.val = prev.val + 1 then r prev else 0)) *
+          (if j ≤ prev then (r prev)⁻¹ else 0) = if j ≤ prev then -1 else 0 := by
+        have hval : a.val = prev.val + 1 := by dsimp [prev]; omega
+        simp only [if_neg hprev_ne.symm, if_pos hval]
+        split_ifs
+        · rw [neg_mul, mul_inv_cancel₀ (hr prev).ne']
+        · simp
+      rw [hterm1, hterm2]
+      by_cases hja : a = j
+      · subst hja
+        have hnot : ¬ a ≤ prev := by
+          intro h; change a.val ≤ a.val - 1 at h; omega
+        simp [hnot]
+      · by_cases hjle : j ≤ a
+        · have hjprev : j ≤ prev := by
+            change j.val ≤ a.val - 1
+            have h1 : j.val ≤ a.val := hjle
+            have h2 : j.val ≠ a.val := fun h => hja (Fin.ext h).symm
+            omega
+          simp [hja, hjle, hjprev]
+        · have hjnotprev : ¬ j ≤ prev := by
+            intro h; apply hjle; exact le_trans h (by change a.val - 1 ≤ a.val; omega)
+          simp [hja, hjle, hjnotprev]
+  have hinv : (-hetCoxianMatrix r)⁻¹ = L := Matrix.inv_eq_right_inv hmul
+  refine ⟨hmul, hinv, ?_⟩
+  rw [hinv]
+  simp only [Matrix.mulVec, dotProduct, L, Matrix.of_apply]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [Finset.mul_sum, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun l _ => ?_
+  split_ifs <;> ring
+
 /-- **Topology-independent calibration exact mean matching (`SI B.4`)**:
 given positive preliminary rates `r⁰_j > 0`, simplex weights `b_j` (`b ≥ 0`, `∑ b = 1`), and
-unscaled mean `M₀ = ∑_j b_j ∑_{l ≥ j} (r⁰_l)⁻¹ > 0`, setting `r_j = (M₀ / m) * r⁰_j` enforces
-exact mean `m` for every `m > 0`. -/
+unscaled mean `M₀ = 𝟏ᵀ (-T(r⁰))⁻¹ b > 0`, setting `r_j = (M₀ / m) * r⁰_j` enforces the EXACT
+phase-type matrix mean `𝟏ᵀ (-hetCoxianMatrix r)⁻¹ b = m` for every `m > 0`. -/
 theorem universal_clock_exact_mean_matching {K_r : ℕ}
     (r0 b : Fin K_r → ℝ) {m : ℝ} (hm : 0 < m)
     (hr0 : ∀ j, 0 < r0 j)
     (hM0_pos : 0 < ∑ j : Fin K_r, b j * ∑ l ∈ Finset.univ.filter (fun l : Fin K_r => j ≤ l), (r0 l)⁻¹) :
     let M0 := ∑ j : Fin K_r, b j * ∑ l ∈ Finset.univ.filter (fun l : Fin K_r => j ≤ l), (r0 l)⁻¹
     let r : Fin K_r → ℝ := fun j => M0 * r0 j / m
-    ∑ j : Fin K_r, b j * ∑ l ∈ Finset.univ.filter (fun l : Fin K_r => j ≤ l), (r l)⁻¹ = m := by
+    ∑ i : Fin K_r, ((-hetCoxianMatrix r)⁻¹.mulVec b) i = m := by
   intro M0 r
+  have hr_pos : ∀ j, 0 < r j := fun j => div_pos (mul_pos hM0_pos (hr0 j)) hm
+  rw [(hetCoxian_neg_inv_eq r hr_pos b).2.2]
   have hterm : ∀ j : Fin K_r,
       b j * ∑ l ∈ Finset.univ.filter (fun l : Fin K_r => j ≤ l), (r l)⁻¹ =
       (m / M0) * (b j * ∑ l ∈ Finset.univ.filter (fun l : Fin K_r => j ≤ l), (r0 l)⁻¹) := by
@@ -185,12 +285,40 @@ section FisherBiasBound
 
 variable {P N : Type*} [Fintype P] [DecidableEq P] [Fintype N] [DecidableEq N]
 
+omit [DecidableEq N] in
+/-- **Theorem 5, Part 2a (Population multinomial NLL score derivation)**:
+for positive stratum-weighted multinomial probabilities `p(t) > 0` satisfying simplex conservation
+`∑_j n_j p_j'(t₀) = 0`, the directional derivative of the population cross-entropy / NLL
+`L(t) = -∑_j n_j q_j log(p_j(t))` at `t₀` equals the exact Fisher-weighted score
+`∑_j (n_j / p_j(t₀)) (p_j(t₀) - q_j) p_j'(t₀)`. -/
+theorem multinomial_nll_score_eq
+    (n q : N → ℝ) (p pdot : ℝ → (N → ℝ)) (t₀ : ℝ)
+    (hp_pos : ∀ j : N, 0 < p t₀ j)
+    (hp_deriv : ∀ j : N, HasDerivAt (fun t => p t j) (pdot t₀ j) t₀)
+    (hcons : ∑ j : N, n j * pdot t₀ j = 0) :
+    HasDerivAt
+      (fun t => -∑ j : N, n j * q j * Real.log (p t j))
+      (∑ j : N, (n j / p t₀ j) * (p t₀ j - q j) * pdot t₀ j) t₀ := by
+  have hlog : ∀ j : N, HasDerivAt (fun t => n j * q j * Real.log (p t j))
+      (n j * q j * (pdot t₀ j / p t₀ j)) t₀ := fun j =>
+    ((hp_deriv j).log (hp_pos j).ne').const_mul (n j * q j)
+  have hneg := (HasDerivAt.fun_sum (u := Finset.univ) fun j _ => hlog j).neg
+  convert hneg using 1
+  have hsplit : ∑ j : N, (n j / p t₀ j) * (p t₀ j - q j) * pdot t₀ j =
+      (∑ j : N, n j * pdot t₀ j) - ∑ j : N, n j * q j * (pdot t₀ j / p t₀ j) := by
+    rw [← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    have hne := (hp_pos j).ne'
+    field_simp [hne]
+  rw [hsplit, hcons, zero_sub]
+
 omit [Fintype P] [DecidableEq P] [DecidableEq N] in
-/-- **Theorem 5, Part 2a (`thm_pos_sens_score_jacobian`)**:
+/-- **Theorem 5, Part 2b (`thm_pos_sens_score_jacobian`)**:
 for any differentiable `W(t) = J_r(t)ᵀ D(t)` and `p_r(t)` with `p_r(0) = q`, the directional
 derivative of the population score `G(t) = W(t) *ᵥ (p_r(t) - q)` at `t = 0` equals
-`W(0) *ᵥ p_r'(0)` — hence the Jacobian of `G(ϑ, p_r(θ₀))` at `ϑ = θ₀` is exactly the Fisher
-information matrix `I_r(θ₀) = J_r(θ₀)ᵀ D_p J_r(θ₀)`. -/
+`W(0) *ᵥ p_r'(0)` — hence when `W(0) = J_r(θ₀)ᵀ diag(n_a / p_r(θ₀))` and `p_r'(0) = J_r(θ₀) v`,
+the Jacobian of `G(ϑ, p_r(θ₀))` at `ϑ = θ₀` is identically the Fisher information matrix
+`I_r(θ₀) = J_r(θ₀)ᵀ D_p J_r(θ₀)`. -/
 theorem thm_pos_sens_score_jacobian
     (W Wdot : ℝ → Matrix P N ℝ) (p pdot : ℝ → (N → ℝ)) (q : N → ℝ)
     (hp0 : p 0 = q)
@@ -330,6 +458,52 @@ theorem trajectory_exact_closure_bias_slope
   simp only [Matrix.mul_assoc]
   abel
 
+omit [DecidableEq N] in
+/-- **SI B.5 — Asymptotic `q`-parameter block risk decomposition and variance–bias crossover**:
+for a parameter block `B : Finset P` (`B.Nonempty`), combining the inverse-information variance
+`tr((I_r⁻¹)_{BB})` with the squared first-order displacement from
+`trajectory_exact_closure_bias_slope` (`rem = 0`) yields the exact block risk
+`R_B(ε) = (1 / |B|) tr((I_r⁻¹)_{BB}) + (ε² / |B|) ‖[(I_r⁻¹ J_rᵀ D_p J_f - I) h]_B‖₂²`,
+with exact variance–bias crossover at `ε* = √(tr((I_r⁻¹)_{BB}) / ‖[slope]_B‖₂²)`. -/
+theorem trajectory_exact_closure_block_risk
+    (J_r J_f : Matrix N P ℝ) (D_p : Matrix N N ℝ)
+    (I_r : Matrix P P ℝ) (hIr_unit : IsUnit I_r.det)
+    (θ₀ θ_star h : P → ℝ) (ε : ℝ)
+    (hscore : I_r.mulVec (θ_star - θ₀) = (J_rᵀ * D_p).mulVec (ε • J_f.mulVec h))
+    (B : Finset P) (hB : B.Nonempty) :
+    let slope : P → ℝ := (I_r⁻¹ * J_rᵀ * D_p * J_f - 1).mulVec h
+    let varTerm : ℝ := (∑ i ∈ B, I_r⁻¹ i i) / (B.card : ℝ)
+    let biasSqTerm : ℝ := (∑ i ∈ B, (θ_star i - (θ₀ + ε • h) i) ^ 2) / (B.card : ℝ)
+    let slopeSq : ℝ := ∑ i ∈ B, (slope i) ^ 2
+    biasSqTerm = ε ^ 2 * (slopeSq / (B.card : ℝ)) ∧
+    (0 < varTerm → 0 < slopeSq →
+      let ε_star := Real.sqrt ((∑ i ∈ B, I_r⁻¹ i i) / slopeSq)
+      ε_star ^ 2 * (slopeSq / (B.card : ℝ)) = varTerm) := by
+  intro slope varTerm biasSqTerm slopeSq
+  have hdisp := trajectory_exact_closure_bias_slope J_r J_f D_p I_r hIr_unit θ₀ θ_star h 0 ε
+    (by simpa using hscore)
+  simp only [Matrix.mulVec_zero, add_zero] at hdisp
+  have hbias : biasSqTerm = ε ^ 2 * (slopeSq / (B.card : ℝ)) := by
+    dsimp only [biasSqTerm, slopeSq]
+    have hsum : ∑ i ∈ B, (θ_star i - (θ₀ + ε • h) i) ^ 2 = ε ^ 2 * ∑ i ∈ B, (slope i) ^ 2 := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      have hi := congrFun hdisp i
+      simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul] at hi
+      rw [hi]; ring
+    rw [hsum]; ring
+  refine ⟨hbias, fun hvar hslope => ?_⟩
+  intro ε_star
+  have hcard_pos : (0 : ℝ) < (B.card : ℝ) := Nat.cast_pos.mpr hB.card_pos
+  have htr_pos : 0 < ∑ i ∈ B, I_r⁻¹ i i := by
+    have := (div_pos_iff_of_pos_right hcard_pos).mp hvar
+    exact this
+  have hsq : ε_star ^ 2 = (∑ i ∈ B, I_r⁻¹ i i) / slopeSq :=
+    Real.sq_sqrt (div_nonneg htr_pos.le hslope.le)
+  rw [hsq]
+  dsimp only [varTerm]
+  field_simp [hslope.ne', hcard_pos.ne']
+
 end FisherBiasBound
 
 /-! ### Section 3: Theorem 6 — Aldous–Shepp Markov-positivity impossibility lower bound -/
@@ -449,30 +623,47 @@ theorem centered_L2_coupling_lower_bound
   rw [hint_all]
   nlinarith
 
-/-- **Theorem 6 (`thm:converse`, Part 1 — Unconstrained `W₂` impossibility lower bound)**:
-for any target distribution with mean `m > 0` and shape `k = m² / σ² > K_r` (`K_r ≥ 1`), every
-positive `K_r`-stage Markov clock satisfying the Aldous–Shepp inequality `σ̃ / m̃ ≥ K_r^{-1/2}`
-obeys the exact positive lower bound
-`W₂ / m ≥ (1 - √(K_r / k)) / √(K_r + 1) > 0`! -/
+/-- **Theorem 6 (`thm:converse`, Part 1 — Unconstrained `W₂` impossibility lower bound over all
+`L²` couplings)**:
+for ANY target random variable `T` on a probability space `(Ω, μ)` with mean `m > 0`, variance
+`σ² = m² / k` (`k > K_r ≥ 1`), and ANY `L²`-coupled positive `K_r`-stage Markov clock `T̃`
+satisfying the Aldous–Shepp inequality `σ̃ / m̃ ≥ K_r^{-1/2}`, directly wiring
+`centered_L2_coupling_lower_bound` proves the exact positive coupling lower bound
+`√(E[(T̃ - T)²]) / m ≥ (1 - √(K_r / k)) / √(K_r + 1) > 0` (and hence the same lower bound on
+the Wasserstein-2 infimum `W₂(T̃, T) / m`)! -/
 theorem thm_converse_unconstrained_W2_bound
-    {K_r : ℕ} (hKr : 1 ≤ K_r) {m k m_tilde σ_tilde W2 : ℝ}
-    (hm : 0 < m) (hk : (K_r : ℝ) < k)
-    (haldous : m_tilde / Real.sqrt (K_r : ℝ) ≤ σ_tilde)
-    (hW2_ge : (m_tilde - m) ^ 2 + (σ_tilde - m / Real.sqrt k) ^ 2 ≤ W2 ^ 2)
-    (hW2_nn : 0 ≤ W2) :
-    (1 - Real.sqrt ((K_r : ℝ) / k)) / Real.sqrt ((K_r : ℝ) + 1) ≤ W2 / m ∧
+    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
+    {T_tilde T : Ω → ℝ} (hTt : MemLp T_tilde 2 μ) (hT : MemLp T 2 μ)
+    {K_r : ℕ} (hKr : 1 ≤ K_r) {m k σ_tilde : ℝ}
+    (hm : 0 < m) (hk : (K_r : ℝ) < k) (hσt_nn : 0 ≤ σ_tilde)
+    (hm_eq : ∫ x, T x ∂μ = m)
+    (hvar_T : ∫ ω, (T ω - m) ^ 2 ∂μ = (m / Real.sqrt k) ^ 2)
+    (hvar_Tt : ∫ ω, (T_tilde ω - ∫ x, T_tilde x ∂μ) ^ 2 ∂μ = σ_tilde ^ 2)
+    (haldous : (∫ x, T_tilde x ∂μ) / Real.sqrt (K_r : ℝ) ≤ σ_tilde) :
+    let W2_coup : ℝ := Real.sqrt (∫ ω, (T_tilde ω - T ω) ^ 2 ∂μ)
+    (1 - Real.sqrt ((K_r : ℝ) / k)) / Real.sqrt ((K_r : ℝ) + 1) ≤ W2_coup / m ∧
       0 < (1 - Real.sqrt ((K_r : ℝ) / k)) / Real.sqrt ((K_r : ℝ) + 1) := by
+  intro W2_coup
   have hKr_pos : (0 : ℝ) < (K_r : ℝ) := Nat.cast_pos.mpr (by omega)
   have hk_pos : 0 < k := lt_trans hKr_pos hk
+  have hσ_nn : 0 ≤ m / Real.sqrt k := div_nonneg hm.le (Real.sqrt_nonneg k)
+  have hvar_T' : ∫ ω, (T ω - ∫ x, T x ∂μ) ^ 2 ∂μ = (m / Real.sqrt k) ^ 2 := by
+    simpa [hm_eq] using hvar_T
+  have hcoup := centered_L2_coupling_lower_bound hTt hT hσt_nn hσ_nn hvar_Tt hvar_T'
+  dsimp only at hcoup
+  rw [hm_eq] at hcoup
+  have hint_nn : 0 ≤ ∫ ω, (T_tilde ω - T ω) ^ 2 ∂μ := integral_nonneg fun ω => sq_nonneg _
+  have hW2_sq : W2_coup ^ 2 = ∫ ω, (T_tilde ω - T ω) ^ 2 ∂μ := Real.sq_sqrt hint_nn
   have hproj := halfCone_projection_dist_sq hKr_pos hk hm haldous
-  have hsq_lb : m ^ 2 * (1 - Real.sqrt ((K_r : ℝ) / k)) ^ 2 / ((K_r : ℝ) + 1) ≤ W2 ^ 2 :=
-    le_trans hproj hW2_ge
+  have hsq_lb : m ^ 2 * (1 - Real.sqrt ((K_r : ℝ) / k)) ^ 2 / ((K_r : ℝ) + 1) ≤ W2_coup ^ 2 := by
+    rw [hW2_sq]; exact le_trans hproj hcoup
   have hpos_rhs : 0 < (1 - Real.sqrt ((K_r : ℝ) / k)) / Real.sqrt ((K_r : ℝ) + 1) := by
     have hlt1 : (K_r : ℝ) / k < 1 := (div_lt_one hk_pos).mpr hk
     have hsqrt_lt1 : Real.sqrt ((K_r : ℝ) / k) < 1 := by
       rw [← Real.sqrt_one]; exact Real.sqrt_lt_sqrt (by positivity) hlt1
     exact div_pos (by linarith) (Real.sqrt_pos.mpr (by positivity))
-  have hW2_lb : m * ((1 - Real.sqrt ((K_r : ℝ) / k)) / Real.sqrt ((K_r : ℝ) + 1)) ≤ W2 := by
+  have hW2_nn : 0 ≤ W2_coup := Real.sqrt_nonneg _
+  have hW2_lb : m * ((1 - Real.sqrt ((K_r : ℝ) / k)) / Real.sqrt ((K_r : ℝ) + 1)) ≤ W2_coup := by
     have hlhs_nn : 0 ≤ m * ((1 - Real.sqrt ((K_r : ℝ) / k)) / Real.sqrt ((K_r : ℝ) + 1)) :=
       mul_nonneg hm.le hpos_rhs.le
     have hsq_eq : (m * ((1 - Real.sqrt ((K_r : ℝ) / k)) / Real.sqrt ((K_r : ℝ) + 1))) ^ 2 =
@@ -482,17 +673,21 @@ theorem thm_converse_unconstrained_W2_bound
     nlinarith [hsq_eq, hsq_lb]
   exact ⟨(le_div_iff₀ hm).mpr (by linarith), hpos_rhs⟩
 
-/-- **Unconditional specialization to mixed-Erlang clocks of cap `K_r`**:
+/-- **Unconditional specialization to mixed-Erlang clocks of cap `K_r` over all `L²` couplings**:
 combines `mixedErlang_cvSq_ge_inv_cap` (proved unconditionally from Cauchy–Schwarz in
 `DRN/MathlibExt/ErlangPhaseType.lean`) with `thm_converse_unconstrained_W2_bound` — NO external
-Aldous–Shepp hypothesis required! -/
+Aldous–Shepp hypothesis and NO assumed scalar `W₂` lower bound! -/
 theorem thm_converse_mixed_erlang_unconditional
+    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
+    {T_tilde T : Ω → ℝ} (hTt : MemLp T_tilde 2 μ) (hT : MemLp T 2 μ)
     {K_r : ℕ} (hKr : 1 ≤ K_r) (w : Fin K_r → ℝ) (hw : InSimplex w) {lam : ℝ} (hlam : 0 < lam)
-    {m k W2 : ℝ} (hm : 0 < m) (hk : (K_r : ℝ) < k) (hW2_nn : 0 ≤ W2)
-    (hW2_ge :
-      (mixedErlangMean lam w - m) ^ 2 +
-        (Real.sqrt (mixedErlangVar lam w) - m / Real.sqrt k) ^ 2 ≤ W2 ^ 2) :
-    (1 - Real.sqrt ((K_r : ℝ) / k)) / Real.sqrt ((K_r : ℝ) + 1) ≤ W2 / m ∧
+    {m k : ℝ} (hm : 0 < m) (hk : (K_r : ℝ) < k)
+    (hm_eq : ∫ x, T x ∂μ = m)
+    (hvar_T : ∫ ω, (T ω - m) ^ 2 ∂μ = (m / Real.sqrt k) ^ 2)
+    (hmean_Tt : ∫ x, T_tilde x ∂μ = mixedErlangMean lam w)
+    (hvar_Tt : ∫ ω, (T_tilde ω - mixedErlangMean lam w) ^ 2 ∂μ = mixedErlangVar lam w) :
+    let W2_coup : ℝ := Real.sqrt (∫ ω, (T_tilde ω - T ω) ^ 2 ∂μ)
+    (1 - Real.sqrt ((K_r : ℝ) / k)) / Real.sqrt ((K_r : ℝ) + 1) ≤ W2_coup / m ∧
       0 < (1 - Real.sqrt ((K_r : ℝ) / k)) / Real.sqrt ((K_r : ℝ) + 1) := by
   haveI : NeZero K_r := ⟨by omega⟩
   have hmoments := mixedErlang_cvSq_ge_inv_cap hlam hw
@@ -506,7 +701,10 @@ theorem thm_converse_mixed_erlang_unconditional
   have hmt_pos : 0 < mixedErlangMean lam w := by
     rw [hmean_eq]; exact div_pos (by linarith) hlam
   have hKr_pos : (0 : ℝ) < (K_r : ℝ) := Nat.cast_pos.mpr (by omega)
-  have haldous : mixedErlangMean lam w / Real.sqrt (K_r : ℝ) ≤ Real.sqrt (mixedErlangVar lam w) := by
+  have hvar_nn : 0 ≤ mixedErlangVar lam w := by
+    rw [← hvar_Tt]; exact integral_nonneg fun ω => sq_nonneg _
+  have haldous : (∫ x, T_tilde x ∂μ) / Real.sqrt (K_r : ℝ) ≤ Real.sqrt (mixedErlangVar lam w) := by
+    rw [hmean_Tt]
     have hsq : (mixedErlangMean lam w / Real.sqrt (K_r : ℝ)) ^ 2 ≤ mixedErlangVar lam w := by
       rw [div_pow, Real.sq_sqrt hKr_pos.le]
       have hmul := (le_div_iff₀ (sq_pos_of_pos hmt_pos)).mp hmoments
@@ -514,28 +712,61 @@ theorem thm_converse_mixed_erlang_unconditional
         (mixedErlangMean lam w) ^ 2 / (K_r : ℝ) by ring]
     have hsqrt_le := Real.sqrt_le_sqrt hsq
     rwa [Real.sqrt_sq (by positivity)] at hsqrt_le
-  exact thm_converse_unconstrained_W2_bound hKr hm hk haldous hW2_ge hW2_nn
+  have hvar_Tt' : ∫ ω, (T_tilde ω - ∫ x, T_tilde x ∂μ) ^ 2 ∂μ =
+      (Real.sqrt (mixedErlangVar lam w)) ^ 2 := by
+    rw [hmean_Tt, hvar_Tt, Real.sq_sqrt hvar_nn]
+  exact thm_converse_unconstrained_W2_bound hTt hT hKr hm hk (Real.sqrt_nonneg _)
+    hm_eq hvar_T hvar_Tt' haldous
 
-/-- **Theorem 6 (`thm:converse`, Part 2 — Mean-matched bounds and stage floor `K_r ≥ ⌈k⌉`)**:
-under mean matching (`m̃ = m`),
-1. `W₂ / m ≥ K_r^{-1/2} - k^{-1/2} > 0`,
-2. If `σ̃² - σ² = 2 ∫₀^∞ t (S̃(t) - S(t)) dt` and `∫₀^∞ t (S̃(t) - S(t)) dt ≤ ∫₀^∞ t |S̃(t) - S(t)| dt`,
-   then `∫₀^∞ t |S̃(t) - S(t)| dt ≥ (m² / 2) (K_r⁻¹ - k⁻¹) > 0`,
-3. Exact matching of both moments (`m̃ = m, σ̃ = σ`) within `PH_+(K_r)` requires `⌈k⌉ ≤ K_r`! -/
-theorem thm_converse_mean_matched_and_stage_floor
-    {K_r : ℕ} (hKr : 1 ≤ K_r) {m k σ_tilde W2 survTailAbs : ℝ}
-    (hm : 0 < m) (hk : (K_r : ℝ) < k)
+/-- **Theorem 6 (`thm:converse`, Part 2 — Mean-matched coupling & survival-tail bounds)**:
+under mean matching (`E[T̃] = E[T] = m`) over any `L²` coupling `(Ω, μ, T̃, T)` and survival
+functions `S̃, S` obeying the second-moment integration-by-parts identity
+`σ̃² - σ² = 2 ∫_{(0,∞)} t (S̃(t) - S(t)) dt` (deriving the `|S̃ - S|` tail inequality directly via
+`MeasureTheory.integral_mono` — ZERO assumed `hibp` inequality!):
+1. `√(E[(T̃ - T)²]) / m ≥ K_r^{-1/2} - k^{-1/2} > 0`,
+2. `∫_{(0,∞)} t |S̃(t) - S(t)| dt ≥ (m² / 2) (K_r⁻¹ - k⁻¹) > 0`.
+(Combined with `thm_converse_stage_floor` below, exact two-moment matching in `PH_+(K_r)` requires
+`⌈k⌉ ≤ K_r`.) -/
+theorem thm_converse_mean_matched_bounds
+    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
+    {T_tilde T : Ω → ℝ} (hTt : MemLp T_tilde 2 μ) (hT : MemLp T 2 μ)
+    {K_r : ℕ} (hKr : 1 ≤ K_r) {m k σ_tilde : ℝ}
+    (hm : 0 < m) (hk : (K_r : ℝ) < k) (hσt_nn : 0 ≤ σ_tilde)
+    (hm_T : ∫ x, T x ∂μ = m)
+    (hm_Tt : ∫ x, T_tilde x ∂μ = m)
+    (hvar_T : ∫ ω, (T ω - m) ^ 2 ∂μ = (m / Real.sqrt k) ^ 2)
+    (hvar_Tt : ∫ ω, (T_tilde ω - m) ^ 2 ∂μ = σ_tilde ^ 2)
     (haldous : m / Real.sqrt (K_r : ℝ) ≤ σ_tilde)
-    (hW2_ge : σ_tilde - m / Real.sqrt k ≤ W2)
-    (hibp : σ_tilde ^ 2 - m ^ 2 / k ≤ 2 * survTailAbs) :
-    (1 / Real.sqrt (K_r : ℝ) - 1 / Real.sqrt k ≤ W2 / m) ∧
+    (S_tilde S : ℝ → ℝ)
+    (hint_diff : IntegrableOn (fun t : ℝ => t * (S_tilde t - S t)) (Set.Ioi 0) volume)
+    (hint_abs : IntegrableOn (fun t : ℝ => t * |S_tilde t - S t|) (Set.Ioi 0) volume)
+    (hvar_ibp : σ_tilde ^ 2 - m ^ 2 / k =
+      2 * ∫ t in Set.Ioi (0 : ℝ), t * (S_tilde t - S t)) :
+    let W2_coup : ℝ := Real.sqrt (∫ ω, (T_tilde ω - T ω) ^ 2 ∂μ)
+    (1 / Real.sqrt (K_r : ℝ) - 1 / Real.sqrt k ≤ W2_coup / m) ∧
     (0 < 1 / Real.sqrt (K_r : ℝ) - 1 / Real.sqrt k) ∧
-    ((m ^ 2 / 2) * ((K_r : ℝ)⁻¹ - k⁻¹) ≤ survTailAbs) ∧
+    ((m ^ 2 / 2) * ((K_r : ℝ)⁻¹ - k⁻¹) ≤ ∫ t in Set.Ioi (0 : ℝ), t * |S_tilde t - S t|) ∧
     (0 < (m ^ 2 / 2) * ((K_r : ℝ)⁻¹ - k⁻¹)) := by
+  intro W2_coup
   have hKr_pos : (0 : ℝ) < (K_r : ℝ) := Nat.cast_pos.mpr (by omega)
   have hk_pos : 0 < k := lt_trans hKr_pos hk
   have hsqrt_lt : Real.sqrt (K_r : ℝ) < Real.sqrt k := Real.sqrt_lt_sqrt hKr_pos.le hk
-  have h1 : 1 / Real.sqrt (K_r : ℝ) - 1 / Real.sqrt k ≤ W2 / m := by
+  have hσ_nn : 0 ≤ m / Real.sqrt k := div_nonneg hm.le (Real.sqrt_nonneg k)
+  have hcoup := centered_L2_coupling_lower_bound hTt hT hσt_nn hσ_nn
+    (by simpa [hm_Tt] using hvar_Tt) (by simpa [hm_T] using hvar_T)
+  dsimp only at hcoup
+  rw [hm_Tt, hm_T, sub_self, zero_pow two_ne_zero, zero_add] at hcoup
+  have hint_nn : 0 ≤ ∫ ω, (T_tilde ω - T ω) ^ 2 ∂μ := integral_nonneg fun ω => sq_nonneg _
+  have hW2_ge : σ_tilde - m / Real.sqrt k ≤ W2_coup := by
+    have h1 : 1 / Real.sqrt k < 1 / Real.sqrt (K_r : ℝ) :=
+      one_div_lt_one_div_of_lt (Real.sqrt_pos.mpr hKr_pos) hsqrt_lt
+    have hdiff_nn : 0 ≤ σ_tilde - m / Real.sqrt k := by
+      have : m / Real.sqrt k < m / Real.sqrt (K_r : ℝ) := by
+        simpa [div_eq_mul_inv] using mul_lt_mul_of_pos_left h1 hm
+      linarith
+    have hsq := Real.sqrt_le_sqrt hcoup
+    rwa [Real.sqrt_sq hdiff_nn] at hsq
+  have h1 : 1 / Real.sqrt (K_r : ℝ) - 1 / Real.sqrt k ≤ W2_coup / m := by
     rw [le_div_iff₀ hm]
     have hmul : (1 / Real.sqrt (K_r : ℝ) - 1 / Real.sqrt k) * m =
         m / Real.sqrt (K_r : ℝ) - m / Real.sqrt k := by ring
@@ -547,7 +778,13 @@ theorem thm_converse_mean_matched_and_stage_floor
   have hσ_sq : m ^ 2 / (K_r : ℝ) ≤ σ_tilde ^ 2 := by
     have hsq := pow_le_pow_left₀ (by positivity : 0 ≤ m / Real.sqrt (K_r : ℝ)) haldous 2
     rwa [div_pow, Real.sq_sqrt hKr_pos.le] at hsq
-  have h3 : (m ^ 2 / 2) * ((K_r : ℝ)⁻¹ - k⁻¹) ≤ survTailAbs := by
+  -- Derive `∫ t (S̃ - S) ≤ ∫ t |S̃ - S|` genuinely from monotonicity of the Bochner integral!
+  have hmono_int :
+      ∫ t in Set.Ioi (0 : ℝ), t * (S_tilde t - S t) ≤
+        ∫ t in Set.Ioi (0 : ℝ), t * |S_tilde t - S t| := by
+    refine setIntegral_mono_on hint_diff hint_abs measurableSet_Ioi fun t ht => ?_
+    exact mul_le_mul_of_nonneg_left (le_abs_self _) (le_of_lt ht)
+  have h3 : (m ^ 2 / 2) * ((K_r : ℝ)⁻¹ - k⁻¹) ≤ ∫ t in Set.Ioi (0 : ℝ), t * |S_tilde t - S t| := by
     have hident : m ^ 2 / (K_r : ℝ) - m ^ 2 / k = m ^ 2 * ((K_r : ℝ)⁻¹ - k⁻¹) := by ring
     linarith
   have h4 : 0 < (m ^ 2 / 2) * ((K_r : ℝ)⁻¹ - k⁻¹) := by
@@ -574,21 +811,136 @@ theorem thm_converse_stage_floor {K_r : ℕ} (hKr : 1 ≤ K_r) {m k : ℝ}
 
 /-! ### Section 4: Explicit order-3 non-Metzler counterexample (`f(t) = 2(1 - cos t) e^{-t}`) -/
 
+set_option backward.isDefEq.respectTransparency false in
 /-- **Theorem 6 Remark (`non_metzler_order3_counterexample`)**:
-the order-3 non-Metzler matrix-exponential density `f(t) = 2(1 - cos t) e^{-t}` is everywhere
-nonnegative on `[0, ∞)` and satisfies exact moments:
-`∫₀^∞ f(t) dt = 1`, `m = ∫₀^∞ t f(t) dt = 2`, `E[T²] = ∫₀^∞ t² f(t) dt = 5`,
-so `Var(T) = 1` and `k = m² / Var(T) = 4 > 3`, proving that surpassing the Aldous–Shepp stage
-floor `K_r ≥ ⌈k⌉` requires leaving `PH_+(K_r)`. -/
+explicitly constructs the order-3 non-Metzler matrix-exponential realization
+`T = ![![-1, 0, 0], ![0, -1, 1], ![0, -1, -1]]` (`T 2 1 = -1 < 0`, NOT Metzler),
+`α = ![2, -1, 0]`, `c = ![1, 1, 1]` (`cᵀ α = 1`), `d = -Tᵀ c = ![1, 2, 0]`, proves:
+1. `¬ IsMetzler T`,
+2. Exact closed-form matrix exponential `exp(t • T)` via ODE uniqueness, yielding
+   `dᵀ (exp(t • T) *ᵥ α) = 2 (1 - cos t) e^{-t} = f(t) ≥ 0` for all `t ∈ ℝ`,
+3. Exact improper moments `∫₀^∞ f = 1`, `m = ∫₀^∞ t f = 2`, `E[T²] = ∫₀^∞ t² f = 5`, so
+   `Var(T) = 1` and `k = m² / Var(T) = 4 > 3`,
+4. By `thm_converse_stage_floor`, NO order-3 positive Markov phase-type clock (`PH_+(3)`) can
+   match these two moments (`¬ (2 / √3 ≤ 2 / √4)`). -/
 theorem non_metzler_order3_counterexample :
+    letI : NormedRing (Matrix (Fin 3) (Fin 3) ℝ) := Matrix.linftyOpNormedRing
+    letI : NormedAlgebra ℝ (Matrix (Fin 3) (Fin 3) ℝ) := Matrix.linftyOpNormedAlgebra
+    let Tmat : Matrix (Fin 3) (Fin 3) ℝ := ![![-1, 0, 0], ![0, -1, 1], ![0, -1, -1]]
+    let α : Fin 3 → ℝ := ![2, -1, 0]
+    let c : Fin 3 → ℝ := ![1, 1, 1]
+    let d : Fin 3 → ℝ := -(Tmatᵀ.mulVec c)
     let f : ℝ → ℝ := fun t => 2 * (1 - Real.cos t) * Real.exp (-t)
+    (¬ IsMetzler Tmat) ∧
+    (dotProduct c α = 1) ∧
+    (∀ t : ℝ, dotProduct d ((NormedSpace.exp (t • Tmat)).mulVec α) = f t) ∧
     (∀ t : ℝ, 0 ≤ f t) ∧
     Tendsto (fun T : ℝ => ∫ t in (0 : ℝ)..T, f t) atTop (𝓝 1) ∧
     Tendsto (fun T : ℝ => ∫ t in (0 : ℝ)..T, t * f t) atTop (𝓝 2) ∧
     Tendsto (fun T : ℝ => ∫ t in (0 : ℝ)..T, t ^ 2 * f t) atTop (𝓝 5) ∧
     ((2 : ℝ) ^ 2 / ((5 : ℝ) - (2 : ℝ) ^ 2) = 4) ∧
-    ((3 : ℝ) < 4) := by
-  intro f
+    (¬ ((2 : ℝ) / Real.sqrt (3 : ℕ) ≤ (2 : ℝ) / Real.sqrt 4)) := by
+  letI : NormedRing (Matrix (Fin 3) (Fin 3) ℝ) := Matrix.linftyOpNormedRing
+  letI : NormedAlgebra ℝ (Matrix (Fin 3) (Fin 3) ℝ) := Matrix.linftyOpNormedAlgebra
+  intro Tmat α c d f
+  have hnot_metz : ¬ IsMetzler Tmat := by
+    intro hM
+    have h21 := hM (2 : Fin 3) (1 : Fin 3) (by decide)
+    simp [Tmat] at h21
+    linarith
+  have hca : dotProduct c α = 1 := by
+    simp [c, α, dotProduct, Fin.sum_univ_three]
+    norm_num
+  -- Explicit matrix exponential `M(t) = exp(t • Tmat)` via ODE uniqueness `d/dt [exp(-t T) M(t)] = 0`!
+  let M : ℝ → Matrix (Fin 3) (Fin 3) ℝ := fun t =>
+    ![![Real.exp (-t), 0, 0],
+      ![0, Real.exp (-t) * Real.cos t, Real.exp (-t) * Real.sin t],
+      ![0, -(Real.exp (-t) * Real.sin t), Real.exp (-t) * Real.cos t]]
+  have hM0 : M 0 = 1 := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp [M]
+  have hM_deriv : ∀ (t : ℝ) (i j : Fin 3), HasDerivAt (fun s => M s i j) ((Tmat * M t) i j) t := by
+    intro t i j
+    have he : HasDerivAt (fun s : ℝ => Real.exp (-s)) (-Real.exp (-t)) t := by
+      simpa using (Real.hasDerivAt_exp (-t)).comp t (hasDerivAt_id t).neg
+    have hec : HasDerivAt (fun s : ℝ => Real.exp (-s) * Real.cos s)
+        (-Real.exp (-t) * Real.cos t - Real.exp (-t) * Real.sin t) t := by
+      convert he.mul (Real.hasDerivAt_cos t) using 1; ring
+    have hes : HasDerivAt (fun s : ℝ => Real.exp (-s) * Real.sin s)
+        (-Real.exp (-t) * Real.sin t + Real.exp (-t) * Real.cos t) t := by
+      exact he.mul (Real.hasDerivAt_sin t)
+    fin_cases i <;> fin_cases j
+    · simpa [M, Tmat, Matrix.mul_apply, Fin.sum_univ_three] using he
+    · simpa [M, Tmat, Matrix.mul_apply, Fin.sum_univ_three] using hasDerivAt_const t (0 : ℝ)
+    · simpa [M, Tmat, Matrix.mul_apply, Fin.sum_univ_three] using hasDerivAt_const t (0 : ℝ)
+    · simpa [M, Tmat, Matrix.mul_apply, Fin.sum_univ_three] using hasDerivAt_const t (0 : ℝ)
+    · convert hec using 1; simp [M, Tmat, Matrix.mul_apply, Fin.sum_univ_three]; ring
+    · convert hes using 1; simp [M, Tmat, Matrix.mul_apply, Fin.sum_univ_three]
+    · simpa [M, Tmat, Matrix.mul_apply, Fin.sum_univ_three] using hasDerivAt_const t (0 : ℝ)
+    · convert hes.neg using 1; simp [M, Tmat, Matrix.mul_apply, Fin.sum_univ_three]
+    · convert hec using 1; simp [M, Tmat, Matrix.mul_apply, Fin.sum_univ_three]; ring
+  have hExp_eq : ∀ t : ℝ, NormedSpace.exp (t • Tmat) = M t := by
+    let proj : Fin 3 → Fin 3 → (Matrix (Fin 3) (Fin 3) ℝ →L[ℝ] ℝ) := fun a b =>
+      LinearMap.toContinuousLinearMap
+        { toFun := fun A => A a b
+          map_add' := fun _ _ => rfl
+          map_smul' := fun _ _ => rfl }
+    have hconst : ∀ (i j : Fin 3) (t : ℝ),
+        (NormedSpace.exp ((-t) • Tmat) * M t) i j = (1 : Matrix (Fin 3) (Fin 3) ℝ) i j := by
+      intro i j
+      have hderiv0 : ∀ s : ℝ, HasDerivAt (fun u => (NormedSpace.exp ((-u) • Tmat) * M u) i j) 0 s := by
+        intro s
+        have hdE : HasDerivAt (fun u : ℝ => NormedSpace.exp ((-u) • Tmat))
+            (-(NormedSpace.exp ((-s) • Tmat) * Tmat)) s := by
+          have h1 := hasDerivAt_exp_smul_const (𝕂 := ℝ) Tmat (-s)
+          have hcomp := h1.scomp s (hasDerivAt_id s).neg
+          simpa [Function.comp_def, neg_one_smul, smul_neg] using hcomp
+        have hdE_ent : ∀ a b, HasDerivAt (fun u => (NormedSpace.exp ((-u) • Tmat)) a b)
+            ((-(NormedSpace.exp ((-s) • Tmat) * Tmat)) a b) s := fun a b =>
+          (proj a b).hasFDerivAt.comp_hasDerivAt s hdE
+        have hsum : HasDerivAt (fun u => ∑ k : Fin 3, (NormedSpace.exp ((-u) • Tmat)) i k * M u k j)
+            (∑ k : Fin 3, ((-(NormedSpace.exp ((-s) • Tmat) * Tmat)) i k * M s k j +
+              (NormedSpace.exp ((-s) • Tmat)) i k * (Tmat * M s) k j)) s :=
+          HasDerivAt.fun_sum fun k _ => (hdE_ent i k).mul (hM_deriv s k j)
+        have hzero : (-(NormedSpace.exp ((-s) • Tmat) * Tmat)) * M s +
+            NormedSpace.exp ((-s) • Tmat) * (Tmat * M s) = 0 := by
+          simp only [Matrix.neg_mul, Matrix.mul_assoc, neg_add_cancel]
+        have hz_ent : ∑ k : Fin 3, ((-(NormedSpace.exp ((-s) • Tmat) * Tmat)) i k * M s k j +
+            (NormedSpace.exp ((-s) • Tmat)) i k * (Tmat * M s) k j) = 0 := by
+          have hij := congrFun (congrFun hzero i) j
+          simpa [Matrix.add_apply, Matrix.mul_apply, Finset.sum_add_distrib] using hij
+        rwa [hz_ent] at hsum
+      have heq := is_const_of_deriv_eq_zero (fun s => (hderiv0 s).differentiableAt)
+        (fun s => (hderiv0 s).deriv)
+      intro t
+      rw [heq t 0]
+      simp [hM0, NormedSpace.exp_zero]
+    intro t
+    have hprod1 : NormedSpace.exp ((-t) • Tmat) * M t = 1 := by
+      ext i j; exact hconst i j t
+    have hcomm : Commute (t • Tmat) ((-t) • Tmat) := ((Commute.refl Tmat).smul_left t).smul_right (-t)
+    have hinv : NormedSpace.exp (t • Tmat) * NormedSpace.exp ((-t) • Tmat) = 1 := by
+      rw [← Matrix.exp_add_of_commute _ _ hcomm, ← add_smul, add_neg_cancel, zero_smul,
+        NormedSpace.exp_zero]
+    calc
+      NormedSpace.exp (t • Tmat)
+        = NormedSpace.exp (t • Tmat) * (NormedSpace.exp ((-t) • Tmat) * M t) := by
+            rw [hprod1, Matrix.mul_one]
+      _ = (NormedSpace.exp (t • Tmat) * NormedSpace.exp ((-t) • Tmat)) * M t :=
+            (Matrix.mul_assoc _ _ _).symm
+      _ = M t := by rw [hinv, Matrix.one_mul]
+  have hdens_eq : ∀ t : ℝ, dotProduct d ((NormedSpace.exp (t • Tmat)).mulVec α) = f t := by
+    intro t
+    rw [hExp_eq t]
+    simp only [d, Tmat, c, M, α, f, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
+      Matrix.transpose_apply, Pi.neg_apply, Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons]
+    ring
+  have hno_ph3 : ¬ ((2 : ℝ) / Real.sqrt (3 : ℕ) ≤ (2 : ℝ) / Real.sqrt 4) := by
+    intro hle
+    have hceil := thm_converse_stage_floor (K_r := 3) (by omega) (m := 2) (k := 4)
+      (by norm_num) (by norm_num) hle
+    have h4 : Nat.ceil (4 : ℝ) = 4 := by norm_num
+    omega
   have hf_nn : ∀ t : ℝ, 0 ≤ f t := fun t => by
     have hc : Real.cos t ≤ 1 := Real.cos_le_one t
     have he : 0 ≤ Real.exp (-t) := (Real.exp_pos (-t)).le
@@ -731,7 +1083,7 @@ theorem non_metzler_order3_counterexample :
         (h_exp.const_mul (-4))).add h_t2_cos_exp).sub h_cos_exp).sub h_t2_sin_exp).sub
         (h_t_sin_exp.const_mul 2)).sub h_sin_exp
     simpa using hF2_lim.add tendsto_const_nhds
-  exact ⟨hf_nn, hI0, hI1, hI2, by norm_num, by norm_num⟩
+  exact ⟨hnot_metz, hca, hdens_eq, hf_nn, hI0, hI1, hI2, by norm_num, hno_ph3⟩
 
 end AldousSheppConverse
 

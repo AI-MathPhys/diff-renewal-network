@@ -2,14 +2,22 @@ import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Charpoly.Basic
 import Mathlib.LinearAlgebra.Dimension.Finrank
+import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Analysis.Normed.Field.ProperSpace
 import Mathlib.Tactic
 
 /-!
 # Linear Realizations, Resolvent Algebra, Matrix Determinant Lemma, and Kalman Canonical Form
 
-Reusable algebraic and linear-system foundations supporting Theorems 1–4 and Corollary 1:
+Reusable algebraic and linear-system foundations supporting Propositions 3 and Theorems 1–4 / Corollary 1:
 
-* `DRN.resolvent_sub_identity`: `(s I - A')⁻¹ - (s I - A)⁻¹ = (s I - A')⁻¹ (A' - A) (s I - A)⁻¹`.
+* `DRN.matrix_inv_sub_identity` and `DRN.resolvent_sub_identity`:
+  `M'⁻¹ - M⁻¹ = -M'⁻¹ (M' - M) M⁻¹` and `(s I - A')⁻¹ - (s I - A)⁻¹ = (s I - A')⁻¹ (A' - A) (s I - A)⁻¹`.
+* `DRN.hasDerivAt_matrix_inv_entry` and `DRN.hasDerivAt_matrix_mul_entry`: entrywise matrix
+  differentiation `d/dθ (M(θ)⁻¹) = -M(θ₀)⁻¹ M'(θ₀) M(θ₀)⁻¹` and product rule over `ℂ`.
 * `DRN.transfer_gauge_invariance`: exact `GL(r)` gauge invariance of reduced realizations
   `(C V G)(s I - G⁻¹ Wᵀ A V G)⁻¹ (G⁻¹ Wᵀ B) = (C V)(s I - Wᵀ A V)⁻¹ (Wᵀ B)` (`Theorem 4`).
 * `DRN.matrix_determinant_lemma_rank1`: exact determinant identity
@@ -31,6 +39,19 @@ section ResolventAlgebra
 variable {K : Type*} [Field K]
 variable {n p q r : Type*} [Fintype n] [DecidableEq n] [Fintype r] [DecidableEq r]
 
+/-- Exact matrix-inverse difference identity:
+`M'⁻¹ - M⁻¹ = -(M'⁻¹ * (M' - M) * M⁻¹)` for any two nonsingular matrices `M, M'`. -/
+theorem matrix_inv_sub_identity {M M' : Matrix n n K}
+    (hM : IsUnit M.det) (hM' : IsUnit M'.det) :
+    M'⁻¹ - M⁻¹ = -(M'⁻¹ * (M' - M) * M⁻¹) := by
+  have h1 : M'⁻¹ * M' = 1 := Matrix.nonsing_inv_mul _ hM'
+  have h2 : M * M⁻¹ = 1 := Matrix.mul_nonsing_inv _ hM
+  calc
+    M'⁻¹ - M⁻¹
+      = M'⁻¹ * 1 - 1 * M⁻¹ := by simp
+    _ = M'⁻¹ * (M * M⁻¹) - (M'⁻¹ * M') * M⁻¹ := by rw [h2, h1]
+    _ = -(M'⁻¹ * (M' - M) * M⁻¹) := by noncomm_ring
+
 /-- Exact resolvent difference identity:
 `L' - L = L' (A' - A) L` whenever `L = (s I - A)⁻¹` and `L' = (s I - A')⁻¹`. -/
 theorem resolvent_sub_identity {A A' : Matrix n n K} {s : K}
@@ -42,26 +63,10 @@ theorem resolvent_sub_identity {A A' : Matrix n n K} {s : K}
     (Matrix.isUnit_iff_isUnit_det _).mp hL
   have hL'det : IsUnit (s • (1 : Matrix n n K) - A').det :=
     (Matrix.isUnit_iff_isUnit_det _).mp hL'
-  have h2 : (s • (1 : Matrix n n K) - A')⁻¹ * (s • (1 : Matrix n n K) - A') = 1 :=
-    Matrix.nonsing_inv_mul _ hL'det
-  have h3 : (s • (1 : Matrix n n K) - A) * (s • (1 : Matrix n n K) - A)⁻¹ = 1 :=
-    Matrix.mul_nonsing_inv _ hLdet
-  have hdiff : (s • (1 : Matrix n n K) - A) - (s • (1 : Matrix n n K) - A') = A' - A := by
+  rw [matrix_inv_sub_identity hLdet hL'det]
+  have hdiff : (s • (1 : Matrix n n K) - A') - (s • (1 : Matrix n n K) - A) = -(A' - A) := by
     abel
-  calc
-    (s • (1 : Matrix n n K) - A')⁻¹ - (s • (1 : Matrix n n K) - A)⁻¹
-      = (s • (1 : Matrix n n K) - A')⁻¹ * 1 - 1 * (s • (1 : Matrix n n K) - A)⁻¹ := by
-          simp
-    _ = (s • (1 : Matrix n n K) - A')⁻¹ *
-          ((s • (1 : Matrix n n K) - A) * (s • (1 : Matrix n n K) - A)⁻¹) -
-        ((s • (1 : Matrix n n K) - A')⁻¹ * (s • (1 : Matrix n n K) - A')) *
-          (s • (1 : Matrix n n K) - A)⁻¹ := by rw [h3, h2]
-    _ = (s • (1 : Matrix n n K) - A')⁻¹ *
-          ((s • (1 : Matrix n n K) - A) - (s • (1 : Matrix n n K) - A')) *
-          (s • (1 : Matrix n n K) - A)⁻¹ := by
-          noncomm_ring
-    _ = (s • (1 : Matrix n n K) - A')⁻¹ * (A' - A) * (s • (1 : Matrix n n K) - A)⁻¹ := by
-          rw [hdiff]
+  rw [hdiff, Matrix.mul_neg, Matrix.neg_mul, neg_neg]
 
 omit [DecidableEq n] in
 /-- Exact `GL(r)` gauge invariance of a biorthogonal reduced realization (`Theorem 4, Step 2`):
@@ -373,5 +378,120 @@ theorem kalman_four_block_resolvent_C
       simp only [Matrix.mul_assoc]
 
 end KalmanFourBlock
+
+section MatrixDifferentiation
+
+open Filter Topology
+
+/-- Entrywise matrix product rule over `ℂ`: if `A(θ)` has entrywise derivative `A'` and `B(θ)`
+has entrywise derivative `B'` at `θ₀ : ℝ`, then `(A(θ) * B(θ)) i j` has derivative
+`(A' * B θ₀ + A θ₀ * B') i j` at `θ₀`. -/
+theorem hasDerivAt_matrix_mul_entry {m n p : Type*} [Fintype n]
+    {A : ℝ → Matrix m n ℂ} {B : ℝ → Matrix n p ℂ}
+    {A' : Matrix m n ℂ} {B' : Matrix n p ℂ} {θ₀ : ℝ}
+    (hA : ∀ i k, HasDerivAt (fun θ => A θ i k) (A' i k) θ₀)
+    (hB : ∀ k j, HasDerivAt (fun θ => B θ k j) (B' k j) θ₀) :
+    ∀ i j, HasDerivAt (fun θ => (A θ * B θ) i j) ((A' * B θ₀ + A θ₀ * B') i j) θ₀ := by
+  intro i j
+  have hsum : HasDerivAt (fun θ => ∑ k : n, A θ i k * B θ k j)
+      (∑ k : n, (A' i k * B θ₀ k j + A θ₀ i k * B' k j)) θ₀ :=
+    HasDerivAt.fun_sum fun k _ => (hA i k).mul (hB k j)
+  simpa [Matrix.mul_apply, Matrix.add_apply, Finset.sum_add_distrib] using hsum
+
+/-- Entrywise continuity of the matrix determinant for a continuous family `M : ℝ → Matrix n n ℂ`. -/
+lemma continuousAt_matrix_det {n : Type*} [Fintype n] [DecidableEq n]
+    {M : ℝ → Matrix n n ℂ} {θ₀ : ℝ}
+    (hM : ∀ i j, ContinuousAt (fun θ => M θ i j) θ₀) :
+    ContinuousAt (fun θ => (M θ).det) θ₀ := by
+  have hfun : (fun θ => (M θ).det) =
+      fun θ => ∑ σ : Equiv.Perm n, ((Equiv.Perm.sign σ : ℤ) : ℂ) * ∏ k : n, M θ (σ k) k := by
+    ext θ; simp [Matrix.det_apply, Units.smul_def, zsmul_eq_mul]
+  rw [hfun, ContinuousAt]
+  refine tendsto_finsetSum _ fun σ _ => tendsto_const_nhds.mul ?_
+  exact tendsto_finsetProd _ fun k _ => (hM (σ k) k).tendsto
+
+/-- Entrywise continuity of the matrix adjugate for a continuous family `M : ℝ → Matrix n n ℂ`. -/
+lemma continuousAt_matrix_adjugate_entry {n : Type*} [Fintype n] [DecidableEq n]
+    {M : ℝ → Matrix n n ℂ} {θ₀ : ℝ}
+    (hM : ∀ i j, ContinuousAt (fun θ => M θ i j) θ₀) (i j : n) :
+    ContinuousAt (fun θ => (M θ).adjugate i j) θ₀ := by
+  have hfun : (fun θ => (M θ).adjugate i j) =
+      fun θ => ((M θ).updateRow j (Pi.single i 1)).det := by
+    ext θ; simp [Matrix.adjugate_apply]
+  rw [hfun]
+  refine continuousAt_matrix_det fun a b => ?_
+  simp only [Matrix.updateRow_apply]
+  split_ifs
+  · exact continuousAt_const
+  · exact hM a b
+
+/-- Entrywise continuity of the matrix inverse at a nonsingular point `θ₀`. -/
+lemma continuousAt_matrix_inv_entry {n : Type*} [Fintype n] [DecidableEq n]
+    {M : ℝ → Matrix n n ℂ} {θ₀ : ℝ}
+    (hM : ∀ i j, ContinuousAt (fun θ => M θ i j) θ₀)
+    (hdet : (M θ₀).det ≠ 0) (i j : n) :
+    ContinuousAt (fun θ => (M θ)⁻¹ i j) θ₀ := by
+  have hfun : (fun θ => (M θ)⁻¹ i j) = fun θ => ((M θ).det)⁻¹ * (M θ).adjugate i j := by
+    ext θ; simp [Matrix.inv_def, Ring.inverse_eq_inv']
+  rw [hfun]
+  exact ((continuousAt_matrix_det hM).inv₀ hdet).mul (continuousAt_matrix_adjugate_entry hM i j)
+
+/-- **Exact entrywise matrix-inverse derivative over `ℂ`**:
+if `M : ℝ → Matrix n n ℂ` is entrywise differentiable at `θ₀` with derivative `M'` and
+`IsUnit (M θ₀).det`, then `(M θ)⁻¹` is entrywise differentiable at `θ₀` with exact derivative
+`-(M θ₀)⁻¹ * M' * (M θ₀)⁻¹` (proved directly from `matrix_inv_sub_identity` and slope limits). -/
+theorem hasDerivAt_matrix_inv_entry {n : Type*} [Fintype n] [DecidableEq n]
+    {M : ℝ → Matrix n n ℂ} {M' : Matrix n n ℂ} {θ₀ : ℝ}
+    (hM : ∀ i j, HasDerivAt (fun θ => M θ i j) (M' i j) θ₀)
+    (hunit : IsUnit (M θ₀).det) :
+    ∀ i j, HasDerivAt (fun θ => (M θ)⁻¹ i j) ((-(M θ₀)⁻¹ * M' * (M θ₀)⁻¹) i j) θ₀ := by
+  have hMcont : ∀ i j, ContinuousAt (fun θ => M θ i j) θ₀ := fun i j => (hM i j).continuousAt
+  have hdet_ne : (M θ₀).det ≠ 0 := hunit.ne_zero
+  have hev_unit : ∀ᶠ θ in 𝓝[≠] θ₀, IsUnit (M θ).det := by
+    have hcont_det := continuousAt_matrix_det hMcont
+    have hne : ∀ᶠ θ in 𝓝[≠] θ₀, (M θ).det ≠ 0 :=
+      nhdsWithin_le_nhds (hcont_det.eventually_ne hdet_ne)
+    exact hne.mono fun _ h => isUnit_iff_ne_zero.mpr h
+  have hinv_tendsto : ∀ a b, Tendsto (fun θ => (M θ)⁻¹ a b) (𝓝[≠] θ₀) (𝓝 ((M θ₀)⁻¹ a b)) :=
+    fun a b => (continuousAt_matrix_inv_entry hMcont hdet_ne a b).tendsto.mono_left nhdsWithin_le_nhds
+  have hslope_M : ∀ a b,
+      Tendsto (fun θ : ℝ => (θ - θ₀)⁻¹ • (M θ a b - M θ₀ a b)) (𝓝[≠] θ₀) (𝓝 (M' a b)) := by
+    intro a b
+    exact (hasDerivAt_iff_tendsto_slope.mp (hM a b)).congr fun θ => by
+      simp [slope_def_module]
+  intro i j
+  rw [hasDerivAt_iff_tendsto_slope]
+  have hev_eq : ∀ᶠ θ in 𝓝[≠] θ₀,
+      slope (fun θ => (M θ)⁻¹ i j) θ₀ θ =
+        -∑ a : n, ∑ b : n,
+          (M θ)⁻¹ i a * ((θ - θ₀)⁻¹ • (M θ a b - M θ₀ a b)) * (M θ₀)⁻¹ b j := by
+    filter_upwards [hev_unit] with θ hθ
+    have hsub := matrix_inv_sub_identity hunit hθ
+    have hij := congrFun (congrFun hsub i) j
+    rw [slope_def_module, ← Matrix.sub_apply, hij, Matrix.neg_apply, smul_neg]
+    congr 1
+    simp only [Matrix.mul_apply, Matrix.sub_apply, Finset.sum_mul, Finset.smul_sum]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
+    simp only [Complex.real_smul]
+    ring
+  have hlim_rhs : Tendsto
+      (fun θ : ℝ => -∑ a : n, ∑ b : n,
+        (M θ)⁻¹ i a * ((θ - θ₀)⁻¹ • (M θ a b - M θ₀ a b)) * (M θ₀)⁻¹ b j)
+      (𝓝[≠] θ₀)
+      (𝓝 (-∑ a : n, ∑ b : n, (M θ₀)⁻¹ i a * M' a b * (M θ₀)⁻¹ b j)) := by
+    refine Tendsto.neg ?_
+    refine tendsto_finsetSum _ fun a _ => tendsto_finsetSum _ fun b _ => ?_
+    exact ((hinv_tendsto i a).mul (hslope_M a b)).mul tendsto_const_nhds
+  have hval : (-∑ a : n, ∑ b : n, (M θ₀)⁻¹ i a * M' a b * (M θ₀)⁻¹ b j) =
+      (-(M θ₀)⁻¹ * M' * (M θ₀)⁻¹) i j := by
+    simp only [Matrix.neg_mul, Matrix.neg_apply, Matrix.mul_apply, ← Finset.sum_neg_distrib,
+      Finset.sum_mul]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => by ring
+  rw [← hval]
+  exact hlim_rhs.congr' (hev_eq.mono fun _ h => h.symm)
+
+end MatrixDifferentiation
 
 end DRN
